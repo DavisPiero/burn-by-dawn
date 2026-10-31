@@ -907,10 +907,10 @@ Each action: its button, its rollover, and what it says when it cannot be done.
 - H19 | Go to ground: +‹2› concealment on this hex only, and it ends his turn. It does not cover the hexes he crossed to get here. Here: ‹what hiding does here›
 - H20 | Fire back at an enemy that has him in its sights. It keeps its head down — it will not see, fire or move until its next go — so he can get away, or a gunner can kill it. Only a gunner fires first. Loud: alert +‹2›, and the patrols in earshot come.
 - H21 | Fire on an enemy he can see. It keeps its head down — it will not see, fire or move until its next go — so the others can slip past, or a gunner can kill it. Loud: alert +‹2›, and the patrols in earshot come.
-- H22 | From behind, without a sound: an enemy beside him that is looking the other way. No alert and no noise. It leaves a body, and it takes his whole turn: he must start the turn beside it, before he moves. Not while he is spotted. The reserve squad cannot be killed. +‹1› score, ‹-1› if its body is found. Press N, then click the enemy
+- H22 | From behind, without a sound: an enemy beside him that is looking the other way. No alert and no noise. It leaves a body, and it takes his whole turn: he must start the turn beside it, before he moves. Not while he is spotted. ‹The reserve squad cannot be killed.› +‹1› score, ‹-1› if its body is found. Press N, then click the enemy
 - H23 | From behind: an enemy beside him that is looking the other way. Not silent here: he cries out, alert +‹1›, heard ‹2› hexes off, and the patrols in earshot come.
 - H24 | it ends his turn
-- H25 | Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. The reserve squad cannot be killed. +‹1› score, ‹-1› if its body is found.
+- H25 | Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. ‹The reserve squad cannot be killed.› +‹1› score, ‹-1› if its body is found.
 - H26 | He stays put and lobs a stone up to ‹3› hexes, over anything. Sentries in earshot turn to face it at once, for the rest of this turn; patrols walk over to look in the enemy phase. It turns a sentry’s back now, or pulls a patrol off your path. Alert +‹1›. Press T, then click where it lands
 - H27 | Dress the wound of a man beside him: it takes his whole turn, and the wounded man gets his full AP back. He is still one hit from death
 - H28 | Signal the boat in early from beside the water: it lands ‹2› turns from now and stays only ‹3›. It asks first

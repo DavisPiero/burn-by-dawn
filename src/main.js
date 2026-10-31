@@ -21,7 +21,7 @@ import {
   objectiveAt, objectiveForChargeHex, swimTargets, blastsOfCharge, caughtBy, chainFrom, laterBlasts, offeredPencil, pencilWithTheOthers, pencils,
 } from './sabotage.js';
 import { canPlay, chargeToSpareFor, isWinTarget, missionById, missionEnemyTypes, missionFromQuery, missionLevels, missionRoster, missionRules, ratingOf, validateMissions, winShortfall, winTargets, winMet, winWords } from './missions.js';
-import { aidPrompts, aidWords, diversionPrompt, ordersWords, pointedHints } from './hints.js';
+import { aidPrompts, aidWords, diversionPrompt, ordersWords, pointedHints, reserveWords } from './hints.js';
 import { dangerWash, firedOn, hideSaves } from './sight.js';
 import { alertOrigins, canSwimHere, canSwimNow, getClear, opportunities, wayOut } from './cues.js';
 import { POINT_KINDS, advance, allows, back, beginLesson, hold, caughtOut, lessonLandings, lessonStart, live, qualifications, stepMet, stepStart, umpireSays, validateLessons } from './lessons.js';
@@ -604,7 +604,7 @@ function deriveView() {
     const fills = printFillsTurn(print, rules);
     view.hoverTrail = print.trail;
     view.site = { title: `${print.name}'s tracks`, rows: [
-      { label: 'HERE', text: `found by an enemy on or next to any of them: alert +${rules.tracks.alert}, and his whole trail from that move goes` },
+      { label: 'HERE', text: `found by an enemy on or looking at any of them: alert +${rules.tracks.alert}, and his whole trail from that move goes` },
       { label: 'FILLS', text: fills === state.turn ? 'snowed over at the end of this turn' : `snowed over at the end of turn ${fills}` },
       finder
         ? { label: 'NEXT', text: `found next turn by the ${finder.toLowerCase()}`, tone: 'danger' }
@@ -1290,9 +1290,9 @@ function actionsFor(unit) {
     {
       id: 'knife', key: 'N', label: 'Knife', ...withCost(knife.reason === 'pick an enemy beside him' ? { ...knife, reason: 'no enemy beside him' } : knife, rules.actions.knife.fullTurn ? () => 'full turn' : ap),
       help: `${knifeNoiseWords('help')}`
-        + `It leaves a body, and ${knifeTurnWords()}. Not while he is spotted. The reserve squad cannot be killed. ${killScoreWords()} Press N, then click the enemy`,
+        + `It leaves a body, and ${knifeTurnWords()}. Not while he is spotted. ${reserveWords(baseMap.enemyTypes)}${killScoreWords()} Press N, then click the enemy`,
     },
-    { id: 'kill', key: 'K', label: 'Kill', help: `Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. The reserve squad cannot be killed. ${killScoreWords()}`, ...withCost(kill.reason === 'pick an enemy' ? { ...kill, reason: 'no suppressed enemy in range and sight' } : kill, ap) },
+    { id: 'kill', key: 'K', label: 'Kill', help: `Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. ${reserveWords(baseMap.enemyTypes)}${killScoreWords()}`, ...withCost(kill.reason === 'pick an enemy' ? { ...kill, reason: 'no suppressed enemy in range and sight' } : kill, ap) },
     {
       id: 'stone', key: 'T', label: 'Throw stone', short: 'Stone', ...withCost(stoneCheck, ap),
       help: `He stays put and lobs a stone up to ${rules.actions.throwStone.range} hexes, over anything. Sentries in earshot turn to face it at once, for the rest of this turn; patrols walk over to look in the enemy phase. It turns a sentry's back now, or pulls a patrol off your path. Alert +${rules.alert.stone}. Press T, then click where it lands`,
@@ -2955,7 +2955,7 @@ function describeBriefing(which, view) {
         `That is ${stays} ${stays === 1 ? 'turn' : 'turns'} on the beach for every man who is going: anyone not aboard by then is left behind, and the mission ends.`,
         ...(job ? [job] : []),
         ...(elsewhere.length ? [`Not near the beach yet: ${elsewhere.join(', ')}.`] : []),
-        `Unsignalled, it comes on turn ${rules.exfil.opensTurn} and leaves at the end of turn ${rules.turnLimit}. Once sent, the signal cannot be taken back after this turn.`,
+        `Unsignalled, it comes on turn ${rules.exfil.opensTurn} and leaves at the end of turn ${lastTurn(state, rules)}. Once sent, the signal cannot be taken back after this turn.`,
       ]],
       sections: [],
       confirm: { label: `${man.shortName} SIGNALS [Enter]`, onConfirm: confirmSignal },
