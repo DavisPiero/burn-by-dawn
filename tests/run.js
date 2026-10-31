@@ -3,6 +3,7 @@
 
 import airfieldTests from './airfield.test.js';
 import aqueductTests from './aqueduct.test.js';
+import assetTests from './assets.test.js';
 import canisterTests from './canisters.test.js';
 import combatTests from './combat.test.js';
 import cueTests from './cues.test.js';
@@ -25,7 +26,7 @@ import trackTests from './tracks.test.js';
 import trainTests from './train.test.js';
 import traitTests from './traits.test.js';
 
-const suites = [['traits', traitTests], ['enemies', enemyTests], ['combat', combatTests], ['sabotage', sabotageTests], ['drop', dropTests], ['speech', speechTests], ['hints', hintTests], ['difficulty', difficultyTests], ['missions', missionTests], ['airfield', airfieldTests], ['train', trainTests], ['canisters', canisterTests], ['aqueduct', aqueductTests], ['sight', sightTests], ['cues', cueTests], ['lessons', lessonTests], ['help', helpTests], ['layout', layoutTests], ['playtest', playtestTests], ['tracks', trackTests], ['gunnerside', gunnersideTests], ['panels', panelTests], ['sound', soundTests]];
+const suites = [['traits', traitTests], ['enemies', enemyTests], ['combat', combatTests], ['sabotage', sabotageTests], ['drop', dropTests], ['speech', speechTests], ['hints', hintTests], ['difficulty', difficultyTests], ['missions', missionTests], ['airfield', airfieldTests], ['train', trainTests], ['canisters', canisterTests], ['aqueduct', aqueductTests], ['sight', sightTests], ['cues', cueTests], ['lessons', lessonTests], ['help', helpTests], ['layout', layoutTests], ['playtest', playtestTests], ['tracks', trackTests], ['gunnerside', gunnersideTests], ['panels', panelTests], ['sound', soundTests], ['assets', assetTests]];
 
 const list = document.getElementById('results');
 const summary = document.getElementById('summary');
