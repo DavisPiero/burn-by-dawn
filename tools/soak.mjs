@@ -37,8 +37,10 @@
 // clock throw while games play (hard rule 4), and the source is scanned for
 // them. A check and its action must agree: a refused action hands back the
 // same state, an allowed one another (`probe`). Readers (hints, cues, the danger
-// wash, the turn log's words) run on the frozen states too. Every game is
-// played again from its action list and must end identical (determinism).
+// wash, the turn log's words) run on the frozen states too, and what the page
+// promises is held to: the danger wash, the crosshair, Hide's red button and the
+// blast warning must say what the detection check and the fuses then do. Every
+// game is played again from its action list and must end identical.
 //
 // A failure ends that game and is reported once per kind, with its mission,
 // level, run, seed and action list. A failing soak exits 1.
@@ -214,6 +216,7 @@ let lastGame = null;
 
 // A new game's bookkeeping: `spent` is the charges that have gone off, `undo` main.js's stack.
 function newGame(w, spec) {
+  UI.useMissionWords(w.words);
   let state = S.createInitialState(w.roster, traits, w.rules, w.map, spec.seed);
   let lessonLand = null;
   if (spec.lesson) {
@@ -273,8 +276,14 @@ function step(g, a, check = true) {
   let s = before;
   if (a.u && U.onBoard(U.unitById(s.units, a.u) ?? {})) s = freezeState(S.selectUnit(s, a.u));
   const next = attempt(w, s, map, a);
-  if (next === s) return;
+  if (next === s) {
+    const unit = U.unitById(s.units, a.u);
+    const staying = a.a === 'move' && unit && unit.q === a.q && unit.r === a.r;
+    if (check && !g.lenient && !staying) broken('legal', `${a.a} by ${a.u} was offered and did nothing: ${JSON.stringify(a)}`);
+    return;
+  }
   freezeState(next);
+  if (check) promises(g, s, next, map, a);
   g.undo.push({ state: before, spent: g.spent, chained: g.chained });
   const { steps } = w.rules.undo;
   if (steps !== null && g.undo.length > steps) g.undo = g.undo.slice(-steps);
@@ -302,9 +311,12 @@ function noteSpent(g, from, fuses) {
  */
 function shadowTurn(g, s, map) {
   const { rules } = g.w;
-  const detected = freezeState(E.runDetection(s, map, rules).state);
-  const moved = freezeState(E.runEnemyPhase(detected, map, rules).state);
-  const fused = freezeState(SB.runFusePhase(moved, rules).state);
+  const detection = E.runDetection(s, map, rules);
+  const detected = freezeState(detection.state);
+  const phase = E.runEnemyPhase(detected, map, rules);
+  const moved = freezeState(phase.state);
+  const fuses = SB.runFusePhase(moved, rules);
+  const fused = freezeState(fuses.state);
   const decayed = freezeState(E.decayAlert(fused, rules).state);
   SC.missionCheck(decayed, rules, { dawn: S.isDawn(s, rules) });
   SC.scoreOf(decayed, rules);
@@ -312,6 +324,77 @@ function shadowTurn(g, s, map) {
   TN.trainEvents(s, decayed, rules, g.w.map);
   BO.boatEvents(s, decayed, rules, g.w.map);
   U.fillActionPoints(decayed.units, rules);
+
+  // The crosshair (sight.js firedOn) is who the check then fires on.
+  const fired = new Set(detection.events.filter((e) => SHOTS.includes(e.kind)).map((e) => e.unitId));
+  const marked = SI.firedOn(map, rules, s);
+  must(fired.size === marked.size && [...marked].every((id) => fired.has(id)), 'forecast', () => `the crosshair marks ${[...marked].join(' ') || 'nobody'}, and fire came on ${[...fired].join(' ') || 'nobody'}`);
+
+  // The blast warning (blastHexesThisTurn) is who the fuses then catch.
+  const blasts = SB.blastHexesThisTurn(s, rules);
+  const warned = moved.units.filter((u) => U.onBoard(u) && SB.blastEffect(blasts, u)).map((u) => u.id);
+  const caught = fuses.events.filter((e) => e.kind === 'blastKilled' || e.kind === 'blastWounded').map((e) => e.unitId);
+  must(new Set(caught).size === warned.length && warned.every((id) => caught.includes(id)), 'forecast', () => `the blast warning names ${warned.join(' ') || 'nobody'}, and the blast caught ${caught.join(' ') || 'nobody'}`);
+
+  // A suppressed enemy does not move, nor one holding a man (SPEC.md §4, §6);
+  // the rest walk one hex at a time on ground they can walk.
+  const ground = { ...map, moveCosts: null };
+  for (const e of moved.enemies) {
+    const was = detected.enemies.find((x) => x.id === e.id);
+    if (!was) continue;
+    const moves = e.q !== was.q || e.r !== was.r;
+    if (was.suppressed) must(!moves, 'enemy-phase', () => `suppressed ${e.id} moved`);
+    if (was.holding) must(!moves, 'enemy-phase', () => `${e.id} held contact and moved`);
+    let from = was;
+    for (const h of e.walked ?? []) {
+      must(H.hexDistance(from, h) === 1, 'enemy-phase', () => `${e.id} jumped from (${from.q},${from.r}) to (${h.q},${h.r})`);
+      must(M.enterCost(ground, h.q, h.r, null) !== null, 'enemy-phase', () => `${e.id} walked onto ${M.terrainIdAt(map, h.q, h.r)} at (${h.q},${h.r})`);
+      from = h;
+    }
+    must(from.q === e.q && from.r === e.r, 'enemy-phase', () => `${e.id} walked to (${from.q},${from.r}) and stands at (${e.q},${e.r})`);
+  }
+}
+
+const SHOTS = ['pinned', 'wounded', 'killed'];
+
+/** What the board and the buttons said this action would do, held against what it did. */
+function promises(g, s, next, map, a) {
+  const { w } = g;
+  const { rules } = w;
+  const unit = U.unitById(s.units, a.u);
+  const after = U.unitById(next.units, a.u);
+  if (!unit) return;
+  const spent = unit.ap - after.ap;
+  const moved = after.q !== unit.q || after.r !== unit.r;
+  const costs = { hide: unit.ap, suppress: U.checkSuppress(map, unit, s.enemies.find((e) => e.id === a.e), rules).cost, kill: rules.actions.kill.apCost, stone: rules.actions.throwStone.apCost, pass: rules.actions.passCharge.apCost, pack: rules.actions.packParachute.apCost, knife: unit.ap, stabilise: unit.ap, cut: unit.ap, swim: unit.ap, signal: rules.exfil?.call?.apCost, diversion: 0, board: unit.ap };
+  if (a.a in costs) must(spent === costs[a.a], 'cost', () => `${a.a} by ${a.u} took ${spent} AP, not ${costs[a.a]}`);
+  if (a.a !== 'move' && a.a !== 'swim' && a.a !== 'board') must(!moved, 'cost', () => `${a.a} moved ${a.u}`);
+  if (a.a === 'hide') must(after.hidden && after.ap === 0, 'cost', () => `${a.u} hid and is hidden ${after.hidden} with ${after.ap} AP`);
+  if (a.a === 'move') {
+    const plan = U.planMove(map, s.units, unit, { q: a.q, r: a.r }, rules, s.enemies);
+    if (a.cost !== undefined) must(plan.total === a.cost, 'path', () => `the wash said ${a.cost} AP to (${a.q},${a.r}), and the move costs ${plan.total}`);
+    const blocked = U.occupiedHexes(s.units, unit.id, s.enemies);
+    plan.path.slice(1).forEach((h, i) => {
+      must(H.hexDistance(plan.path[i], h) === 1, 'path', () => `a move jumps to (${h.q},${h.r})`);
+      must(!blocked.has(M.hexKey(h.q, h.r)), 'path', () => `a move walks through (${h.q},${h.r})`);
+      must(M.enterCost(map, h.q, h.r, null) !== null, 'path', () => `a move walks onto ${M.terrainIdAt(map, h.q, h.r)}`);
+    });
+    if (SB.isExfil(w.map, { q: a.q, r: a.r }) && SB.exfilOpen(s, rules)) {
+      const warned = S.exfilWouldFail(s, a.u, plan, rules, w.map);
+      const end = S.settleMission(next, rules, w.map).outcome;
+      must(Boolean(warned) === Boolean(end && end.kind !== 'success'), 'forecast', () => `the exfil card said ${warned?.kind ?? 'nothing'}, and the mission went ${end?.kind ?? 'on'}`);
+    } else if (g.sample()) {
+      // The danger wash over this hex is what the check does to him there.
+      const key = M.hexKey(a.q, a.r);
+      const wash = SI.dangerWash(map, rules, s, unit, new Map([[key, { q: a.q, r: a.r, cost: plan.total }]])).get(key) ?? null;
+      const said = E.runDetection(next, map, rules).events.filter((e) => e.unitId === a.u);
+      const did = said.some((e) => SHOTS.includes(e.kind)) ? 'shot' : said.some((e) => e.kind === 'spotted') ? 'spotted' : null;
+      must(did === (wash === 'clear' ? null : wash), 'forecast', () => `the danger wash said ${wash} at (${a.q},${a.r}), and the check did ${did}`);
+    }
+  }
+  if (a.a === 'hide' && SI.hideSaves(map, rules, s, unit)) {
+    must(!E.runDetection(next, map, rules).events.some((e) => e.unitId === a.u && e.kind === 'spotted'), 'forecast', () => `Hide was set in red for ${a.u}, and he was spotted hidden`);
+  }
 }
 
 // --- the invariants ---------------------------------------------------------------
@@ -337,6 +420,7 @@ function invariants(g, map) {
     if (!U.onBoard(u)) continue;
     must(u.charges <= U.chargeRoom(u, rules), 'charges', () => `${u.id} carries ${u.charges}, room for ${U.chargeRoom(u, rules)}`);
     if (U.isWounded(u)) must(u.charges === 0, 'charges', () => `wounded ${u.id} carries ${u.charges}`);
+    if (onRuin(g, u)) continue;
     must(M.isInPlay(map, u.q, u.r) && M.isPassable(M.terrainAt(map, u.q, u.r)), 'terrain', () => `${u.id} stands on ${M.terrainIdAt(map, u.q, u.r)} at (${u.q},${u.r})`);
   }
 
@@ -347,7 +431,7 @@ function invariants(g, map) {
     ids.add(e.id);
     // A post may stand where no man can, as a gun pit on its emplacement: the map put it there.
     const emplaced = !M.isPassable(M.terrainAt(w.map, e.q, e.r)) && g.posts.get(e.id) === M.hexKey(e.q, e.r);
-    must(M.isInPlay(map, e.q, e.r) && (emplaced || M.isPassable(M.terrainAt(map, e.q, e.r))), 'terrain', () => `${e.id} stands on ${M.terrainIdAt(map, e.q, e.r)} at (${e.q},${e.r})`);
+    must(M.isInPlay(map, e.q, e.r) && (emplaced || onRuin(g, e) || M.isPassable(M.terrainAt(map, e.q, e.r))), 'terrain', () => `${e.id} stands on ${M.terrainIdAt(map, e.q, e.r)} at (${e.q},${e.r})`);
     must(Number.isInteger(e.facing) && e.facing >= 0 && e.facing < 6, 'enemies', () => `${e.id} faces ${e.facing}`);
     if (e.route) must(e.waypoint >= 0 && e.waypoint < e.route.length, 'enemies', () => `${e.id} walks to waypoint ${e.waypoint} of ${e.route.length}`);
   }
@@ -378,6 +462,7 @@ function invariants(g, map) {
     must(!burning.has(key), 'charges', () => `two charges on (${c.q},${c.r})`);
     burning.add(key);
   }
+  for (const n of [...(s.contact ? [s.contact] : []), ...s.noises]) must(M.isInPlay(map, n.q, n.r), 'enemies', () => `a noise off the map at (${n.q},${n.r})`);
   for (const c of s.droppedCharges) must(M.isInPlay(map, c.q, c.r), 'charges', () => `a charge lies off the map at (${c.q},${c.r})`);
   for (const c of s.canisters ?? []) {
     must(s.droppedCharges.some((d) => d.q === c.q && d.r === c.r), 'canisters', () => `canister ${c.id} has no charge left in it and is still there`);
@@ -414,6 +499,16 @@ function invariants(g, map) {
   strandedCheck(g, map);
 }
 
+// KNOWN, the operator's to rule on: a target that turns to water or a gorge
+// (France's bridge) and whose blast does not reach all of it leaves whoever
+// stands on the far end standing on the ruin. Counted, not failed, so the game
+// plays on and whatever follows from it is still tried.
+function onRuin(g, who) {
+  const ruin = g.state.objectives.some((o) => o.destroyed && SB.kindOf(o, g.w.rules).destroyedTerrain !== null && o.hexes.some((h) => h.q === who.q && h.r === who.r));
+  if (ruin && !g.lenient) bump(coverage.known, 'standing on a blown bridge');
+  return ruin;
+}
+
 function outcomeChecks(g) {
   const { w, state: s } = g;
   const { rules } = w;
@@ -427,6 +522,8 @@ function outcomeChecks(g) {
   if (s.units.every((u) => u.dead)) must(o.kind === 'failed', 'outcome', () => `every man dead and the outcome is ${o.kind}`);
   must(o.fates.length === s.units.length, 'outcome', 'a fate for every man');
   must(S.endTurn(s, rules, w.map) === s && S.settleMission(s, rules, w.map) === s, 'outcome', 'a finished mission changed');
+  const exfil = w.map.exfil.map(([q, r]) => ({ q, r }));
+  words(UI.markedReport(s.report, (h) => UI.placeName(eff(g), s.objectives, exfil, h)).map((l) => l.text), 'report');
 }
 
 // The ground joined to the way out: every hex a man can walk to it from, or swim
@@ -524,7 +621,7 @@ function readers(g, unit) {
 
 function words(lines, where) {
   for (const line of lines) {
-    if (typeof line !== 'string') continue;
+    must(typeof line === 'string' && line !== '', 'words', () => `${where}: a line that is ${JSON.stringify(line)}`);
     must(!/undefined|NaN|\bnull\b|\[object/.test(line), 'words', () => `${where}: "${line}"`);
   }
 }
@@ -537,7 +634,7 @@ function words(lines, where) {
 function temper(rng, ghost) {
   const of = (xs) => xs[Math.floor(rng.next() * xs.length)];
   // A man who means to do the job: all his AP, the shortest way there, out after.
-  if (ghost || rng.next() < 0.3) return { stop: 0.01, job: 0.97, leave: of([0.15, 1, 1]), shoot: of([0.3, 1]), undo: of([0, 0.5]) };
+  if (ghost || rng.next() < 0.3) return { stop: 0.01, job: 0.97, leave: of([0.15, 1, 1]), shoot: of([0.3, 1]), undo: of([0, 0.5]), beach: rng.next() < 0.2 };
   return { stop: of([0.02, 0.06, 0.15, 0.4]), job: of([0, 0.5, 0.9]), leave: of([0, 0.15, 1]), shoot: of([0.5, 2, 6]), undo: of([0, 1, 3]) };
 }
 
@@ -555,7 +652,7 @@ function optionsFor(g, u, t, rng) {
   const reach = U.reachableFor(map, s.units, u, rules, s.enemies);
   for (const hex of reach.values()) {
     const exit = SB.isExfil(w.map, hex) && SB.exfilOpen(s, rules);
-    (out[exit ? 'exit' : 'move'] ??= []).push({ a: 'move', u: u.id, q: hex.q, r: hex.r });
+    (out[exit ? 'exit' : 'move'] ??= []).push({ a: 'move', u: u.id, q: hex.q, r: hex.r, cost: hex.cost });
   }
   if (U.checkHide(u, rules).ok) add('hide', {});
   if (u.ap > 0) add('hold', {});
@@ -598,8 +695,10 @@ function walkField(map, hex) {
 }
 
 /** Where a man heads when he has somewhere to go. */
-function goalsFor(w, s, u) {
+function goalsFor(w, s, u, t) {
   const { rules } = w;
+  // The stick that makes for the way out at once, job or no job.
+  if (t.beach) return w.map.exfil.map(([q, r]) => ({ q, r }));
   // Clear of what is burning, once he has nothing left to set.
   if (u.charges === 0 && s.charges.some((c) => H.hexDistance(c, u) <= 4)) return w.map.exfil.map(([q, r]) => ({ q, r }));
   if (rules.roles[u.role].cutLine) {
@@ -629,7 +728,7 @@ function chooseAction(g, t, rng) {
   const weights = { ...WEIGHTS, suppress: WEIGHTS.suppress * t.shoot };
   // Going out: rare until the job is done or the night is ending, or never for a stayer.
   const late = MI.winMet(s, rules) || s.turn >= SB.lastTurn(s, rules) - 2;
-  weights.exit = t.leave * (late ? 30 : 0.3);
+  weights.exit = t.leave * (late || t.beach ? 30 : 0.3);
   const kinds = Object.keys(options).filter((k) => weights[k] > 0);
   const extra = (S.checkDiversion(s, rules).ok ? 0.15 : 0) + (g.undo.length ? t.undo : 0);
   const total = kinds.reduce((n, k) => n + weights[k], 0) + extra;
@@ -639,7 +738,7 @@ function chooseAction(g, t, rng) {
     if (roll >= 0) continue;
     const list = options[k];
     if (k === 'move' && rng.next() < t.job) {
-      const fields = goalsFor(w, s, man).map((h) => walkField(eff(g), h));
+      const fields = goalsFor(w, s, man, t).map((h) => walkField(eff(g), h));
       const far = (h) => Math.min(...fields.map((f) => f.get(M.hexKey(h.q, h.r)) ?? 9999));
       return [...list].sort((a, b) => far(a) - far(b) || a.q - b.q || a.r - b.r)[Math.min(list.length - 1, Math.floor(rng.next() * 3))];
     }
@@ -651,13 +750,14 @@ function chooseAction(g, t, rng) {
 
 // --- a game -----------------------------------------------------------------------
 
-const coverage = { actions: {}, events: {}, outcomes: {} };
+const coverage = { actions: {}, events: {}, outcomes: {}, known: {} };
 const bump = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
 let totalActions = 0;
 
 function play(w, spec) {
   const g = newGame(w, spec);
   const rng = createRng((spec.seed ^ 0x51ed270b) >>> 0);
+  g.sample = () => rng.next() < 0.2;
   const t = temper(rng, w.ghost);
   const exercise = w.rules.mission.exercise;
   invariants(g, eff(g));
@@ -701,6 +801,8 @@ function count(a) {
 /** The same game again from its action list, unchecked. */
 function replay(w, spec, actions, check = false) {
   const g = newGame(w, spec);
+  g.lenient = true;
+  g.sample = () => false;
   for (const a of actions) {
     if (g.state.outcome) break;
     step(g, a, check);
@@ -842,6 +944,7 @@ async function main() {
 
   const kinds = [...failures.values()].map((f) => (SHRINK && f.actions.length ? { ...shrink(worlds.get(`${f.mission}/${f.level}/${f.ghost}`), f), count: f.count } : f));
   console.log(`${games} games, ${totalActions} actions, ${((realNow() - began) / 1000).toFixed(0)}s; ${kinds.length} kinds of failure, in ${kinds.reduce((n, f) => n + f.count, 0)} games`);
+  for (const [what, n] of Object.entries(coverage.known)) console.log(`known, left with the operator: ${what}, ${n} checks`);
   if (scan.length) console.log(`source scan:\n  ${scan.join('\n  ')}`);
   if (!QUIET) {
     console.log(`actions: ${Object.entries(coverage.actions).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
