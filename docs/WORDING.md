@@ -322,7 +322,7 @@ The card you see before each mission. ‹Words in angle brackets› are filled i
 
 - D44 | West run
 - D45 | QUIET
-- D46 | The hillside below the aqueduct: olives, terraces and the ridge, with nobody near and the mule track up to the piers. The slowest ground on the map, and the longest walk to the boat.
+- D46 | The hillside below the aqueduct: olives, terraces and the ridge, with nobody near and the mule track up to the piers. The slowest ground on the map, and a long walk to the boat.
 - D47 | North run
 - D48 | STEADY
 - D49 | The plough beside the farm: soft landings and the canisters in plain sight, a short walk to the piers. A patrol walks the fields: empty the canisters and pack your chutes.
@@ -1767,7 +1767,7 @@ Each step has three lines: the order on the card in capitals (say), what to do (
 - N241 then | Nunn is clear: more than 1 hex from both charges.
 - N242 say | END THE TURN, TWICE.
 - N243 tell | Now wait for it. Press Space to end turn 3, and again to end turn 4.
-- N244 then | The Training Bridge is down. An explosion is heard everywhere and adds 3 to the alert. Charges on one target that go off in the same turn are one explosion, which is why the two timers were matched.
+- N244 then | The Training Bridge is down. An explosion is heard 7 hexes off and adds 3 to the alert. Charges on one target that go off in the same turn are one explosion, which is why the two timers were matched.
 
 ### Lesson 12: The leader
 

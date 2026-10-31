@@ -10,7 +10,7 @@
       "id": "west",
       "label": "West run",
       "tag": "quiet",
-      "description": "The hillside below the aqueduct: olives, terraces and the ridge, with nobody near and the mule track up to the piers. The slowest ground on the map, and the longest walk to the boat.",
+      "description": "The hillside below the aqueduct: olives, terraces and the ridge, with nobody near and the mule track up to the piers. The slowest ground on the map, and a long walk to the boat.",
       "from": [4, 6],
       "to": [-1, 6],
       "jumpAt": 0,
