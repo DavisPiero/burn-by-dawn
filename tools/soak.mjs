@@ -16,6 +16,7 @@
 //   --shrink          cut each failure's action list down before reporting it
 //   --replay=file     replay the failures in a file written by --out, one by one
 //   --quiet           the summary only, no coverage table
+//   --strict          fail on what is `known` below, not only count it
 //
 // WHAT IT PLAYS. Each game has a temper, drawn from its seed: how soon it ends
 // a turn, how keen it is to go out, whether its men head for the job or wander.
@@ -88,6 +89,7 @@ const FIRST_SEED = Number(flag('seed') ?? 1);
 const LESSONS = flag('lessons') !== '0';
 const SHRINK = argv.includes('--shrink');
 const QUIET = argv.includes('--quiet');
+const STRICT = argv.includes('--strict');
 const LESSON_TURNS = 8; // a lesson's exercise never settles, so it is played this far
 const MAX_ACTIONS_A_TURN = 40;
 
@@ -334,7 +336,12 @@ function shadowTurn(g, s, map) {
   const blasts = SB.blastHexesThisTurn(s, rules);
   const warned = moved.units.filter((u) => U.onBoard(u) && SB.blastEffect(blasts, u)).map((u) => u.id);
   const caught = fuses.events.filter((e) => e.kind === 'blastKilled' || e.kind === 'blastWounded').map((e) => e.unitId);
-  must(new Set(caught).size === warned.length && warned.every((id) => caught.includes(id)), 'forecast', () => `the blast warning names ${warned.join(' ') || 'nobody'}, and the blast caught ${caught.join(' ') || 'nobody'}`);
+  must(caught.every((id) => warned.includes(id)), 'forecast', () => `the blast caught ${caught.join(' ')}, and the warning named ${warned.join(' ') || 'nobody'}`);
+  // Too wide a warning only where a setter and a target it would set off go in
+  // one phase: the target's own charges may fire first, in the map's order, and
+  // then it never blows from its own hexes. A man warned off needlessly is no harm.
+  const twoAtOnce = fuses.events.filter((e) => e.kind === 'explosion').length > 1;
+  if (!twoAtOnce) must(warned.every((id) => caught.includes(id)), 'forecast', () => `the blast warning named ${warned.join(' ')}, and the blast caught ${caught.join(' ') || 'nobody'}`);
 
   // A suppressed enemy does not move, nor one holding a man (SPEC.md §4, §6);
   // the rest walk one hex at a time on ground they can walk.
@@ -463,7 +470,11 @@ function invariants(g, map) {
     burning.add(key);
   }
   for (const n of [...(s.contact ? [s.contact] : []), ...s.noises]) must(M.isInPlay(map, n.q, n.r), 'enemies', () => `a noise off the map at (${n.q},${n.r})`);
-  for (const c of s.droppedCharges) must(M.isInPlay(map, c.q, c.r), 'charges', () => `a charge lies off the map at (${c.q},${c.r})`);
+  for (const c of s.droppedCharges) {
+    must(M.isInPlay(map, c.q, c.r), 'charges', () => `a charge lies off the map at (${c.q},${c.r})`);
+    if (!onRuin(g, c, 'a charge lying on a blown bridge')) must(M.enterCost(map, c.q, c.r, null) !== null, 'charges', () => `a charge lies on ${M.terrainIdAt(map, c.q, c.r)} at (${c.q},${c.r})`);
+    if (SB.isExfil(w.map, c) && SB.exfilOpen(s, rules)) bump(coverage.known, 'a charge a man boarded with, on the beach with the boat in');
+  }
   for (const c of s.canisters ?? []) {
     must(s.droppedCharges.some((d) => d.q === c.q && d.r === c.r), 'canisters', () => `canister ${c.id} has no charge left in it and is still there`);
   }
@@ -503,10 +514,10 @@ function invariants(g, map) {
 // (France's bridge) and whose blast does not reach all of it leaves whoever
 // stands on the far end standing on the ruin. Counted, not failed, so the game
 // plays on and whatever follows from it is still tried.
-function onRuin(g, who) {
+function onRuin(g, who, what = 'standing on a blown bridge') {
   const ruin = g.state.objectives.some((o) => o.destroyed && SB.kindOf(o, g.w.rules).destroyedTerrain !== null && o.hexes.some((h) => h.q === who.q && h.r === who.r));
-  if (ruin && !g.lenient) bump(coverage.known, 'standing on a blown bridge');
-  return ruin;
+  if (ruin && !g.lenient) bump(coverage.known, what);
+  return ruin && !STRICT;
 }
 
 function outcomeChecks(g) {
@@ -557,7 +568,17 @@ function strandedCheck(g, map) {
   const { w, state: s } = g;
   if (w.rules.mission.exercise) return;
   const way = joinedToExfil(w, s, map);
-  for (const u of s.units.filter(U.onBoard)) must(way.has(M.hexKey(u.q, u.r)), 'stranded', () => `${u.id} at (${u.q},${u.r}) is cut off from the way out`);
+  for (const u of s.units.filter(U.onBoard)) {
+    // A man on a ruin steps off it: the hex itself is what is gone.
+    if (!onRuin(g, u)) must(way.has(M.hexKey(u.q, u.r)), 'stranded', () => `${u.id} at (${u.q},${u.r}) is cut off from the way out`);
+  }
+  for (const o of s.objectives.filter((x) => !x.destroyed)) {
+    for (const h of o.chargeHexes) must(way.has(M.hexKey(h.q, h.r)), 'stranded', () => `charge point (${h.q},${h.r}) of ${o.id} is cut off from the way out`);
+  }
+  // A post or a squad standing on a point or the way out for good blocks it for good.
+  for (const e of s.enemies.filter((x) => x.speed === 0 || x.guard)) {
+    if (SB.objectiveForChargeHex(s.objectives, e) || SB.isExfil(w.map, e)) bump(coverage.known, 'a standing enemy on a charge point or the exfil');
+  }
 }
 
 // A check and its action must agree: asked of any man, any target, odd or not,
