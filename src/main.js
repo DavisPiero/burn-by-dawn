@@ -262,6 +262,8 @@ let lessonPointed = null;
 // taken and where the player is in it (lessons.js), and the umpire's word if
 // the last try was whistled. Null in every other mission.
 let course = null;
+// The lessons passed this session (§15): kept here, as `course` is laid afresh each time the course is opened from the contents page.
+const coursePassed = new Set();
 // The state the lesson was last checked at, so the umpire can say what the last thing done changed (M48f).
 let lessonSeen = null;
 // Every action a step may allow, for checking a lessons file.
@@ -2248,6 +2250,8 @@ function handleRosterClick(unitId) {
 }
 
 function handleEndTurn() {
+  // Or Enter, not a game key, would press it again.
+  endTurnButton.blur();
   if (briefing) return closeBriefing();
   if (dropShow) return endDropShow();
   if (flyShow) return endFlyShow();
@@ -2501,10 +2505,14 @@ function clearShows() {
   clearTimeout(flyShowTimer);
   clearTimeout(bangTimer);
   clearTimeout(chargeNoteTimer);
+  clearTimeout(shotShowTimer);
+  clearTimeout(strikeShowTimer);
+  document.querySelectorAll('.alert-pip').forEach((pip) => pip.remove());
   dropShow = null;
   flyShow = null;
   bangTimer = null;
   garrisonShow = null;
+  shotShow = null;
   strikeShow = null;
   chargeSetNote = null;
   briefingAfterDrop = false;
@@ -2790,7 +2798,7 @@ function layBoard(seed) {
   course = null;
   if (lessons) {
     const known = { map: baseMap, unitIds: state.units.map((u) => u.id), objectiveIds: state.objectives.map((o) => o.id), actionIds: ACTION_IDS };
-    course = { lessons: validateLessons(lessons, known, mission.lessons).lessons, passed: new Set(), lesson: null, progress: null, whistle: null, ack: false };
+    course = { lessons: validateLessons(lessons, known, mission.lessons).lessons, passed: coursePassed, lesson: null, progress: null, whistle: null, ack: false };
   }
 
   const bounds = boardPixelBounds(map);
@@ -2888,6 +2896,9 @@ function startMission(nextLevel, seed) {
   map = baseMap;
   state = createInitialState(roster, traits, rules, baseMap, seed);
   undoStack = [];
+  // The tin left open would open again for the same man on a charge point in the new game.
+  pencilsFor = null;
+  pencilLifted = null;
   menPicked = false;
   firstMoveMade = false;
   tracksTip = { shown: false, trail: null, turn: null };
@@ -3364,13 +3375,12 @@ function startLesson(id) {
 
 /** Put a state on the board whole, as a step's start is: nothing carried over from the one before. */
 function layLessonState(next) {
-  clearTimeout(bangTimer);
-  bangTimer = null;
-  garrisonShow = null;
+  // The drop or the radio's flyover still playing goes too: STEP BACK or START AGAIN in it left it running over the fresh board.
+  clearShows();
   undoStack = [];
   earlierReports = [];
   pencilsFor = null;
-  chargeSetNote = null;
+  pencilLifted = null;
   resetBoardMemory(layers);
   state = { ...next, hoverHex: state.hoverHex };
   lessonSeen = state;
@@ -4134,10 +4144,24 @@ try {
   });
   syncReportScroll = attachReportScroll(reportList, reportScroll, document.getElementById('report-up'), document.getElementById('report-down'));
   endTurnButton.addEventListener('click', handleEndTurn);
-  undoButton.addEventListener('click', undoLast);
+  undoButton.addEventListener('click', () => {
+    undoButton.blur();
+    undoLast();
+  });
   comicPanelBox.addEventListener('click', dismissComicPanel);
+  // The page beside a panel is covered by nothing, so a click there is the panel's
+  // too, and does nothing else (ART-PLAY.md): End turn went through behind it.
+  // But for the back page, whose two buttons stand beside the mission's last panel.
+  window.addEventListener('click', (event) => {
+    if (!comicPanel || comicPanelBox.contains(event.target) || resultsBox.contains(event.target)) return;
+    event.stopPropagation();
+    dismissComicPanel();
+  }, true);
   attachPopup(undoButton, () => describeUndo(rules.undo.steps));
-  diversionButton.addEventListener('click', () => handleAction('diversion'));
+  diversionButton.addEventListener('click', () => {
+    diversionButton.blur();
+    handleAction('diversion');
+  });
   // Before anything else hears them, so the click or key that sets a charge
   // puts the last note away and then lays its own.
   window.addEventListener('pointerdown', dropChargeNote, true);
@@ -4189,7 +4213,10 @@ try {
   renderGutter(gutterNote);
   renderKeys(keysTab);
   attachPopup(helpTab, () => titled('HOW TO PLAY [?]', 'The orders, how to play and how to read a counter, at any time.'));
-  helpTab.addEventListener('click', () => openHelp());
+  helpTab.addEventListener('click', () => {
+    helpTab.blur();
+    openHelp();
+  });
   attachPopup(alertBox, () => describeAlertStates(currentView.alert));
   attachPopup(diversionButton, () => describeDiversion(rules.diversion.uses));
   // The contents page opens before anything else (M27), on the bare table
