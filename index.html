@@ -642,7 +642,7 @@
     .action-key {
       flex: 0 0 auto;
       min-width: 11px;
-      margin-right: 6px;
+      margin-right: 5px;
       padding: 0 3px;
       font-size: 12px;
       font-weight: bold;
@@ -885,9 +885,13 @@
     }
     .slot-name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slot-name span:last-child { flex: 0 0 auto; }
+    /* The page's shortest slots squeeze these lines under the height of their
+       type: clipped sideways only, or that takes off the descenders. */
     .slot-line {
+      min-height: 0;
+      line-height: 14px;
       white-space: nowrap;
-      overflow: hidden;
+      overflow-x: clip;
       text-overflow: ellipsis;
     }
     .slot-warn { color: var(--red); font-weight: bold; }

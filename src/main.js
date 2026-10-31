@@ -2580,7 +2580,8 @@ function handleContentsBackClick() {
   clearTimeout(contentsBackArmed);
   contentsBackArmed = null;
   renderContentsBack(contentsBackButton, false);
-  if (state.phase !== 'drop') restartMission();
+  // Lesson 1 is still in the drop, and left on it would answer the course's green button.
+  if (state.phase !== 'drop' || course?.lesson) restartMission();
   openSettings(false);
   openContents();
 }
