@@ -387,11 +387,11 @@ export function moveUnit(state, unitId, plan, map = null, rules = null) {
   if (laid.length > 0) state = { ...state, prints: layPrints(state.prints ?? [], laid), trailsLaid: (state.trailsLaid ?? 0) + 1 };
   const destination = plan.path[plan.path.length - 1];
   if (map && isExfil(map, destination) && (!rules || exfilOpen(state, rules))) {
-    // Charges do not leave with him (M13b): he sets them down on the hex he
-    // stepped off from, where another man can pick them up — on the exfil
-    // itself nobody could stand to take one without going out too.
+    // Charges do not leave with him (M13b): he sets them down on the last hex
+    // he crossed short of the exfil, where another man can pick them up — on
+    // the exfil itself nobody could stand to take one without going out too.
     const mover = unitById(state.units, unitId);
-    const left = plan.path.length > 1 ? plan.path[plan.path.length - 2] : destination;
+    const left = plan.path.findLast((hex) => !isExfil(map, hex)) ?? destination;
     const dropped = Array.from({ length: mover.charges }, () => ({ q: left.q, r: left.r }));
     return {
       ...state,
