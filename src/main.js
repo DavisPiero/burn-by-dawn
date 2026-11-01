@@ -2911,7 +2911,7 @@ function startMission(nextLevel, seed) {
   cuesFor = { stamp: null, clear: [], out: null, unitStamp: null, unitId: null, strikes: null, ghost: null };
   earlierReports = [];
   forgetComicPanels();
-  renderSeed(seedBox, seed, level, level.id === difficulty.default ? null : level.id, handleLevelClick);
+  renderSeed(seedBox, seed, level, level.id === difficulty.default ? null : level.id, mission.id === missions.default ? null : mission.id, handleLevelClick);
 }
 
 /** A level picked on the orders: start again at it, keeping the seed and the run chosen. */

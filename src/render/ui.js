@@ -1307,15 +1307,16 @@ export function renderTipsToggle(button, on) {
 }
 
 /**
- * The seed (SPEC.md §1), with a link that replays the same drop at the same
- * difficulty, and the difficulty (§10). `levelQuery` is the level's id for
- * the address, or null for the default level. `onLevelClick` reopens the
- * orders, where the level is chosen.
+ * The seed (SPEC.md §1), with a link that replays the same drop of the same
+ * mission at the same difficulty, and the difficulty (§10). `levelQuery` is
+ * the level's id for the address, or null for the default level; `missionQuery`
+ * the same for the mission. `onLevelClick` reopens the orders, where the level
+ * is chosen.
  */
-export function renderSeed(element, seed, level, levelQuery, onLevelClick) {
+export function renderSeed(element, seed, level, levelQuery, missionQuery, onLevelClick) {
   element.replaceChildren();
   const link = document.createElement('a');
-  link.href = `?seed=${seed}${levelQuery ? `&difficulty=${levelQuery}` : ''}`;
+  link.href = `?seed=${seed}${missionQuery ? `&mission=${missionQuery}` : ''}${levelQuery ? `&difficulty=${levelQuery}` : ''}`;
   link.textContent = `seed ${seed}`;
   attachPopup(link, 'Reload with this seed: the same run lands the same way, at the same difficulty.');
   const levelButton = html('button', 'seed-level', level.label.toLowerCase());
