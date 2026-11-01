@@ -7,6 +7,7 @@
 // Every tests/*.test.js suite is run, with the /data fetches read from disk.
 // Suites that need a browser (sound: Web Audio) report no tests here, so the
 // count is lower than tests.html's; run that before calling anything done.
+// The other way about, assets asks git for the file list, so it runs only here.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

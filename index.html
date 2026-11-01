@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <title>Burn by Dawn</title>
+  <!-- What the opening page shows, fetched alongside the modules, not after them. -->
+  <link rel="preload" as="image" href="assets/title/title-painting.jpg" />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/StardosStencil-Bold.woff2" crossorigin />
   <style>
     /* The game is a double-page spread from an 80s comic annual (SPEC.md §11):
        the board on the left page, the clock, briefing, dial and roster rail
@@ -1813,10 +1816,13 @@
       var box = document.getElementById('error');
       var started = false; // src/main.js began executing
       var ready = false;   // …and got all the way through its first render
+      var waiting = false; // the box up is only "not started yet"
 
       function report(what, detail) {
+        waiting = false;
         box.hidden = false;
         box.textContent = what + '\n\n' + detail
+          + (location.protocol === 'file:' ? '' : '\n\nIf the game was updated a moment ago, the new files can take ten minutes to reach you: wait, then reload.')
           + '\n\nBrowser: ' + navigator.userAgent;
       }
 
@@ -1854,10 +1860,11 @@
       window.addEventListener('error', function (event) {
         // Subresource failures (a module that 404s) arrive as an error event
         // on the element and carry no message, so say which one it was.
-        if (event.target && event.target !== window && event.target.src) {
-          // A picture not painted yet is no fault (M60: a contents panel to come
-          // shows the line alone); only a script that will not load is.
-          if (event.target.tagName === 'IMG') return;
+        if (event.target && event.target !== window) {
+          // A picture, painted or not yet (M60: a contents panel to come shows
+          // the line alone), an SVG image or a preload is no fault; only a
+          // script that will not load is.
+          if (event.target.tagName !== 'SCRIPT') return;
           if (notOurs(event.target.src)) return;
           report('A script failed to load.', event.target.src);
           return;
@@ -1877,15 +1884,21 @@
 
       // Nothing above fires for a module the browser refuses to run at all,
       // so also notice that the game simply never started.
-      window.addEventListener('night-drop-started', function () { started = true; });
+      window.addEventListener('night-drop-started', function () {
+        started = true;
+        if (waiting) box.hidden = true;
+      });
       window.addEventListener('night-drop-ready', function () { ready = true; });
       setTimeout(function () {
         if (started || !box.hidden) return;
-        report('The game never started.',
-          'index.html loaded but src/main.js did not run. Usually this means the\n'
-          + 'browser could not parse a module, or the page was opened over file://\n'
-          + 'instead of through ./run.sh. Check the browser console for the reason.');
-      }, 3000);
+        // Thirty seconds, not three: on a slow line the modules alone can take
+        // longer than that, and a game that does arrive takes this box down.
+        report('The game has not started yet.',
+          'index.html loaded but src/main.js has not run. On a slow connection it may\n'
+          + 'still arrive, and this box will go. If not, the browser could not parse a\n'
+          + 'module: the browser console will have the reason.');
+        waiting = true;
+      }, 30000);
     }());
   </script>
   <script type="module" src="src/main.js"></script>
