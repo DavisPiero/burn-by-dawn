@@ -4,32 +4,34 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 25 Oct 2026: M61 signed off, merged and pushed.
+Last updated: 1 Nov 2026: M62 signed off, merged and pushed.
 
 ## Where we are
 
-- **`main` is M61, pushed.** The margin says build M61. Tests: 286 headless, 289 in
-  `tests.html`.
-- **M61 built:**
-  - **Comic panels at new moments**: a mission's panel can name when it shows (the first
-    man onto a ground, the first shot, an objective blown, the night failed or
-    withdrawn). Gunnerside has five: the climb, inside the duct, the first shot, the
-    bang, failed. **None shows until its painting is in** (ART-PROMPTS.md Priority 33).
-  - Two panels due at once wait their turn instead of one cancelling the other.
-  - **Panels tip left and right in turn** (left 4°, right 4°, left 3°, right 3°), the operator's ask.
-  - **The contents card is bigger**: 980 wide across the whole table, panels 138 × 92.
-    150 × 100 does not fit 1280 × 800 at any width, so this is the largest that does.
-- **Four missions and the course, all playable**; Gunnerside's balance is M59b's.
+- **`main` is M62, pushed.** The margin says build M62. Tests: 318
+  headless, 302 in `tests.html`. The bot's numbers are byte-identical to M61's.
+- **M62 is a gap hunt**, fixes only: no rule, balance or look changed.
+  - Bugs fixed: a lesson's drop playing on over a reset board; the timer tin surviving
+    RESTART; passed lessons vanishing; End turn pressable behind a panel; Enter re-pressing
+    the last button; charges dropped on the exfil; the seed link losing the mission.
+  - Five false lines corrected, and six clipped texts fitted.
+  - The game carries on if help, layout or the build line fail to load; slow connections
+    no longer get a false error box; sounds load after the pictures.
+  - New guards: `tools/soak.mjs` (random games), `tests/claims.test.js` (words against
+    data), `tests/assets.test.js` (every path against git, case exact).
+- **Four missions and the course, all playable.**
 
 ## Next
 
-1. Paint Priority 33 (Gunnerside's five moment panels), the first shot first.
-2. Then: a playtest on someone new (`docs/PLAYTEST.md`), or Gunnerside's echo and wind
-   recordings (Priority 32).
+1. The operator reads `docs/M62-FINDINGS.md`.
+2. Choose from it. Claude's pick: the three stranger fixes first, then the gun.
+3. Then as before: Priority 33's paintings, a playtest (`docs/PLAYTEST.md`), echo and wind.
 
 ## Open with the operator
 
-0. **Guesses in M61**, kept unless changed:
+0. **Guess in M62:** a click beside a comic panel only dismisses it, except on the back
+   page. The blast at France's bridge end, and all else in `docs/M62-FINDINGS.md`, is theirs.
+1. **Guesses in M61**, kept unless changed:
    - The captions for the bang (O63d) and failed (O63e) panels; failed is neutral on
      the hall, as a night can fail with it blown. One painting for failed and withdrawn.
    - A silenced kill counts as the first shot (as the back page counts it), so the
@@ -37,7 +39,7 @@ Last updated: 25 Oct 2026: M61 signed off, merged and pushed.
    - The tilt order is fixed (left, right, left, right), not random.
    - The contents masthead is a slimmer strip of the title card (8:1, was 5.8:1) to
      make room. **Please look.**
-1. **Still standing from before** (the operator accepted M60's guesses on 25 Oct):
+2. **Still standing from before** (the operator accepted M60's guesses on 25 Oct):
    France a little easier than its baselines say; the bugle for a lesson passed; the
    knife's cry worded "a cry"; the record's tab at the top centre; M59–M59d's map and
    bot guesses.

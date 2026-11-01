@@ -50,13 +50,28 @@ export async function loadJson(url) {
     // that. This revalidates, so unchanged files still come back as a 304.
     response = await fetch(url, { cache: 'no-cache' });
   } catch (cause) {
-    throw new Error(`Could not fetch ${url}. Is the game being served by ./run.sh?`, { cause });
+    throw new Error(`Could not fetch ${url}. Check your connection and reload. (Running your own copy? It needs ./run.sh.)`, { cause });
   }
   if (!response.ok) throw new Error(`Could not fetch ${url}: ${response.status} ${response.statusText}`);
   try {
     return await response.json();
   } catch (cause) {
     throw new Error(`${url} is not valid JSON: ${cause.message}`, { cause });
+  }
+}
+
+/**
+ * A data file the game can do without, such as the build shown in the margin:
+ * its contents as `check` passes them, or `fallback` if it will not load or
+ * does not pass. Said in the console, never to the player: an empty
+ * version.json once stopped the whole game on the live site.
+ */
+export async function loadOptionalJson(url, fallback, check = (json) => json) {
+  try {
+    return check(await loadJson(url));
+  } catch (error) {
+    console.warn(`Carrying on without ${url}: ${error.message}`);
+    return fallback;
   }
 }
 

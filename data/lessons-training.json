@@ -660,7 +660,7 @@
         {
           "say": "END THE TURN, TWICE.",
           "tell": "Now wait for it. Press Space to end turn 3, and again to end turn 4.",
-          "then": "The Training Bridge is down. An explosion is heard everywhere and adds 3 to the alert. Charges on one target that go off in the same turn are one explosion, which is why the two timers were matched.",
+          "then": "The Training Bridge is down. An explosion is heard 7 hexes off and adds 3 to the alert. Charges on one target that go off in the same turn are one explosion, which is why the two timers were matched.",
           "allow": { "select": ["nunn"], "endTurn": true },
           "until": { "kind": "destroyed", "objective": "dummy-bridge" }
         }

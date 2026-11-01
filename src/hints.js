@@ -33,6 +33,11 @@ export function ordersWords(command) {
   return `+${command.closeBonusActionPoints} AP ${close}, ${far}`;
 }
 
+/** For the knife's and the kill's rollovers, only where it is so: the aqueduct's reserve can be killed (SPEC.md §6). */
+export function reserveWords(enemyTypes) {
+  return enemyTypes.reserve?.killable === false ? 'The reserve squad cannot be killed. ' : '';
+}
+
 /** "one call left", "2 calls left": what is left of the RAF diversion. */
 export function callsLeft(state, rules) {
   const left = Math.max(0, rules.diversion.uses - state.diversionsCalled);

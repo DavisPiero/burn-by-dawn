@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <title>Burn by Dawn</title>
+  <!-- What the opening page shows, fetched alongside the modules, not after them. -->
+  <link rel="preload" as="image" href="assets/title/title-painting.jpg" />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/StardosStencil-Bold.woff2" crossorigin />
   <style>
     /* The game is a double-page spread from an 80s comic annual (SPEC.md §11):
        the board on the left page, the clock, briefing, dial and roster rail
@@ -432,7 +435,7 @@
     #coord-readout.rows[data-fit="13"] { font-size: 13px; line-height: 16px; }
     #coord-readout.rows[data-fit="12"] { font-size: 12px; line-height: 15px; }
     #coord-readout .ro-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin-bottom: 2px; }
-    #coord-readout .ro-note { margin-left: auto; font-size: 12px; opacity: 0.7; white-space: nowrap; }
+    #coord-readout .ro-note { margin-left: auto; font-size: 12px; opacity: 0.7; }
     #coord-readout .ro-title { font-family: var(--slab); font-size: 16px; font-weight: bold; letter-spacing: 1.5px; }
     #coord-readout .ro-stamp {
       padding: 0 5px;
@@ -642,7 +645,7 @@
     .action-key {
       flex: 0 0 auto;
       min-width: 11px;
-      margin-right: 8px;
+      margin-right: 5px;
       padding: 0 3px;
       font-size: 12px;
       font-weight: bold;
@@ -656,6 +659,7 @@
     /* A drop run's button: its name, and under it its word (data/map.json
        tag) in red. Taller than an action's, as the runs have the row alone. */
     #actions.runs .action { height: auto; padding: 3px 4px; }
+    #actions.runs .action:only-child { grid-column: span 2; }
     .action-words { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
     /* An action's AP under its name (M19, the operator's), both on the
        button's one line height. */
@@ -884,9 +888,13 @@
     }
     .slot-name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slot-name span:last-child { flex: 0 0 auto; }
+    /* The page's shortest slots squeeze these lines under the height of their
+       type: clipped sideways only, or that takes off the descenders. */
     .slot-line {
+      min-height: 0;
+      line-height: 14px;
       white-space: nowrap;
-      overflow: hidden;
+      overflow-x: clip;
       text-overflow: ellipsis;
     }
     .slot-warn { color: var(--red); font-weight: bold; }
@@ -972,7 +980,7 @@
     /* The orders' title card, smaller: the tagline and title scaled to it. */
     #results .title-banner { border: 2px solid var(--ink); }
     #results .title-banner-title { font-size: 30px; letter-spacing: 3px; }
-    #results .title-banner-tagline { padding: 8px 0 3px; font-size: 10px; letter-spacing: 2px; }
+    #results .title-banner-tagline { padding: 8px 0 3px; font-size: 10px; letter-spacing: 1.6px; }
     #results .kicker {
       font-family: var(--slab);
       font-weight: bold;
@@ -1401,7 +1409,7 @@
     }
     #briefing .help-tab:hover:not(.on) { box-shadow: inset 0 -3px 0 var(--red); }
     #briefing .help-tab.on { color: var(--paper); background: var(--ink); }
-    #briefing .help-page { display: flex; flex-direction: column; min-height: 372px; }
+    #briefing .help-page { display: flex; flex-direction: column; min-height: 394px; }
     #briefing .help-scene {
       align-self: center;
       width: auto;
@@ -1813,10 +1821,13 @@
       var box = document.getElementById('error');
       var started = false; // src/main.js began executing
       var ready = false;   // …and got all the way through its first render
+      var waiting = false; // the box up is only "not started yet"
 
       function report(what, detail) {
+        waiting = false;
         box.hidden = false;
         box.textContent = what + '\n\n' + detail
+          + (location.protocol === 'file:' ? '' : '\n\nIf the game was updated a moment ago, the new files can take ten minutes to reach you: wait, then reload.')
           + '\n\nBrowser: ' + navigator.userAgent;
       }
 
@@ -1854,10 +1865,11 @@
       window.addEventListener('error', function (event) {
         // Subresource failures (a module that 404s) arrive as an error event
         // on the element and carry no message, so say which one it was.
-        if (event.target && event.target !== window && event.target.src) {
-          // A picture not painted yet is no fault (M60: a contents panel to come
-          // shows the line alone); only a script that will not load is.
-          if (event.target.tagName === 'IMG') return;
+        if (event.target && event.target !== window) {
+          // A picture, painted or not yet (M60: a contents panel to come shows
+          // the line alone), an SVG image or a preload is no fault; only a
+          // script that will not load is.
+          if (event.target.tagName !== 'SCRIPT') return;
           if (notOurs(event.target.src)) return;
           report('A script failed to load.', event.target.src);
           return;
@@ -1877,15 +1889,21 @@
 
       // Nothing above fires for a module the browser refuses to run at all,
       // so also notice that the game simply never started.
-      window.addEventListener('night-drop-started', function () { started = true; });
+      window.addEventListener('night-drop-started', function () {
+        started = true;
+        if (waiting) box.hidden = true;
+      });
       window.addEventListener('night-drop-ready', function () { ready = true; });
       setTimeout(function () {
         if (started || !box.hidden) return;
-        report('The game never started.',
-          'index.html loaded but src/main.js did not run. Usually this means the\n'
-          + 'browser could not parse a module, or the page was opened over file://\n'
-          + 'instead of through ./run.sh. Check the browser console for the reason.');
-      }, 3000);
+        // Thirty seconds, not three: on a slow line the modules alone can take
+        // longer than that, and a game that does arrive takes this box down.
+        report('The game has not started yet.',
+          'index.html loaded but src/main.js has not run. On a slow connection it may\n'
+          + 'still arrive, and this box will go. If not, the browser could not parse a\n'
+          + 'module: the browser console will have the reason.');
+        waiting = true;
+      }, 30000);
     }());
   </script>
   <script type="module" src="src/main.js"></script>

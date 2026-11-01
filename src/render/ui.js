@@ -1307,15 +1307,16 @@ export function renderTipsToggle(button, on) {
 }
 
 /**
- * The seed (SPEC.md §1), with a link that replays the same drop at the same
- * difficulty, and the difficulty (§10). `levelQuery` is the level's id for
- * the address, or null for the default level. `onLevelClick` reopens the
- * orders, where the level is chosen.
+ * The seed (SPEC.md §1), with a link that replays the same drop of the same
+ * mission at the same difficulty, and the difficulty (§10). `levelQuery` is
+ * the level's id for the address, or null for the default level; `missionQuery`
+ * the same for the mission. `onLevelClick` reopens the orders, where the level
+ * is chosen.
  */
-export function renderSeed(element, seed, level, levelQuery, onLevelClick) {
+export function renderSeed(element, seed, level, levelQuery, missionQuery, onLevelClick) {
   element.replaceChildren();
   const link = document.createElement('a');
-  link.href = `?seed=${seed}${levelQuery ? `&difficulty=${levelQuery}` : ''}`;
+  link.href = `?seed=${seed}${missionQuery ? `&mission=${missionQuery}` : ''}${levelQuery ? `&difficulty=${levelQuery}` : ''}`;
   link.textContent = `seed ${seed}`;
   attachPopup(link, 'Reload with this seed: the same run lands the same way, at the same difficulty.');
   const levelButton = html('button', 'seed-level', level.label.toLowerCase());
@@ -1332,7 +1333,7 @@ export function renderSeed(element, seed, level, levelQuery, onLevelClick) {
 /** Which build this is (M15), on its own line above the seed and level: data/version.json. */
 export function renderVersion(element, version) {
   element.textContent = version ? `build ${version}` : '';
-  attachPopup(element, `This is build ${version}, the milestone it was made in.`);
+  if (version) attachPopup(element, `This is build ${version}, the milestone it was made in.`);
 }
 
 /**
@@ -1797,6 +1798,6 @@ export function describePlan(plan, unit) {
 /** Data problems have to be loud, or a data-driven map is a guessing game. */
 export function renderError(element, error) {
   element.hidden = false;
-  element.textContent = error.message;
+  element.textContent = `${error.message}\n\nIf the game was updated a moment ago, the new files can take ten minutes to reach you: wait, then reload.`;
   console.error(error);
 }

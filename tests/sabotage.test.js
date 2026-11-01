@@ -369,6 +369,18 @@ export default [
     equal(moved.droppedCharges.filter((c) => c.q === eq && c.r === er - 1).length, carried, 'left where he stepped off');
   }],
 
+  ['a man who walks out along the exfil sets his charges down short of it, where they can be fetched (soak)', async () => {
+    const { map, rules, state } = await loadAll();
+    const [near, far] = [map.exfil[2], map.exfil[1]].map(([q, r]) => ({ q, r }));
+    const from = NEIGHBOR_DIRS.map((d) => ({ q: near.q + d.q, r: near.r + d.r })).find((h) => isInPlay(map, h.q, h.r) && !map.exfil.some(([q, r]) => q === h.q && r === h.r) && isPassable(terrainAt(map, h.q, h.r)));
+    const carrier = state.units.find((u) => u.charges > 0);
+    const placed = { ...state, units: state.units.map((u) => (u.id === carrier.id ? { ...u, q: from.q, r: from.r } : u)) };
+    const out = moveUnit(placed, carrier.id, { path: [from, near, far], total: 2 }, map, rules);
+    assert(unitById(out.units, carrier.id).out, 'he is out');
+    equal(out.droppedCharges.length, carrier.charges, 'his charges stayed behind');
+    assert(out.droppedCharges.every((c) => c.q === from.q && c.r === from.r), 'on the last hex short of the exfil, not on it');
+  }],
+
   ['an exfil that would lose the mission is caught before it is made; one that leaves a carrier behind is not (M14)', async () => {
     const { map, rules, state } = await loadAll();
     const [eq, er] = map.exfil[0];

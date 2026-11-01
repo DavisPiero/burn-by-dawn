@@ -986,9 +986,9 @@ export function isMusicPlaying() {
   return music !== null;
 }
 
-/** Supplied files (ART-ASSETS.md §9) replace the placeholders; the first type found wins. */
-export function loadSuppliedSounds() {
-  for (const id of SOUND_IDS) arriving.set(id, fetchSound(id));
+/** Supplied files (ART-ASSETS.md §9) replace the placeholders; the first type found wins. Fetched once `after` settles. */
+export function loadSuppliedSounds(after = Promise.resolve()) {
+  for (const id of SOUND_IDS) arriving.set(id, after.then(() => fetchSound(id)));
 }
 
 /** One sound's file, decoded once there is an audio context, or null if there is none or it will not play. */

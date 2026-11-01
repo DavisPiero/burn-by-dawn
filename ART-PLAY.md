@@ -187,7 +187,7 @@ three story moments a painting pops up over the board as a panel in a graphic no
 tipped 4° (the operator's: 2° read as a panel not quite level), one way then the other in turn (M61, the operator's: left 4°, right 4°, left 3°, right 3°, then again), in a thick ink frame on a paper
 gutter with a hard shadow, popping in from smaller and more tipped (220 ms, from 11°), its caption
 in comic lettering in a paper box over the top-left corner (the mission's
-`comicPanels`, placeholder words for the operator), CLICK OR ANY KEY under it. **The
+`comicPanels`, placeholder words for the operator), CLICK OR ANY KEY under it. A click anywhere beside it only dismisses it (M62), except on the back page, whose buttons stay live. **The
 Dakota** (M55), the men in the back of the aircraft, when START GAME puts the orders
 away, before a run is picked, in every mission but the course: the mission's own
 painting if there is one, else the shared one (`art` may be a list, tried in order).

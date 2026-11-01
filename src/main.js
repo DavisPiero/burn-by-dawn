@@ -9,7 +9,7 @@ import { canLandOn, canisterPoints, dropArea, jumpPoints, runById } from './drop
 import { applyDifficulty, difficultyFromQuery, levelById, validateDifficulty } from './difficulty.js';
 import { DIRECTION_NAMES, axialToPixel, hexDistance } from './hex.js';
 import { checkPanelNames, panelsDue } from './panels.js';
-import { checkMap, forEachCell, hexKey, isInPlay, loadMap, loadJson, terrainAt } from './map.js';
+import { checkMap, forEachCell, hexKey, isInPlay, loadMap, loadJson, loadOptionalJson, terrainAt } from './map.js';
 import { createRng, freshSeed, seedFromQuery } from './rng.js';
 import {
   callDiversion, checkDiversion, chooseDropRun, createInitialState, cutLine, deselect, endTurn, hideUnit,
@@ -21,7 +21,7 @@ import {
   objectiveAt, objectiveForChargeHex, swimTargets, blastsOfCharge, caughtBy, chainFrom, laterBlasts, offeredPencil, pencilWithTheOthers, pencils,
 } from './sabotage.js';
 import { canPlay, chargeToSpareFor, isWinTarget, missionById, missionEnemyTypes, missionFromQuery, missionLevels, missionRoster, missionRules, ratingOf, validateMissions, winShortfall, winTargets, winMet, winWords } from './missions.js';
-import { aidPrompts, aidWords, diversionPrompt, ordersWords, pointedHints } from './hints.js';
+import { aidPrompts, aidWords, diversionPrompt, ordersWords, pointedHints, reserveWords } from './hints.js';
 import { dangerWash, firedOn, hideSaves } from './sight.js';
 import { alertOrigins, canSwimHere, canSwimNow, getClear, opportunities, wayOut } from './cues.js';
 import { POINT_KINDS, advance, allows, back, beginLesson, hold, caughtOut, lessonLandings, lessonStart, live, qualifications, stepMet, stepStart, umpireSays, validateLessons } from './lessons.js';
@@ -262,6 +262,8 @@ let lessonPointed = null;
 // taken and where the player is in it (lessons.js), and the umpire's word if
 // the last try was whistled. Null in every other mission.
 let course = null;
+// The lessons passed this session (§15): kept here, as `course` is laid afresh each time the course is opened from the contents page.
+const coursePassed = new Set();
 // The state the lesson was last checked at, so the umpire can say what the last thing done changed (M48f).
 let lessonSeen = null;
 // Every action a step may allow, for checking a lessons file.
@@ -604,7 +606,7 @@ function deriveView() {
     const fills = printFillsTurn(print, rules);
     view.hoverTrail = print.trail;
     view.site = { title: `${print.name}'s tracks`, rows: [
-      { label: 'HERE', text: `found by an enemy on or next to any of them: alert +${rules.tracks.alert}, and his whole trail from that move goes` },
+      { label: 'HERE', text: `found by an enemy on or looking at any of them: alert +${rules.tracks.alert}, and his whole trail from that move goes` },
       { label: 'FILLS', text: fills === state.turn ? 'snowed over at the end of this turn' : `snowed over at the end of turn ${fills}` },
       finder
         ? { label: 'NEXT', text: `found next turn by the ${finder.toLowerCase()}`, tone: 'danger' }
@@ -1290,9 +1292,9 @@ function actionsFor(unit) {
     {
       id: 'knife', key: 'N', label: 'Knife', ...withCost(knife.reason === 'pick an enemy beside him' ? { ...knife, reason: 'no enemy beside him' } : knife, rules.actions.knife.fullTurn ? () => 'full turn' : ap),
       help: `${knifeNoiseWords('help')}`
-        + `It leaves a body, and ${knifeTurnWords()}. Not while he is spotted. The reserve squad cannot be killed. ${killScoreWords()} Press N, then click the enemy`,
+        + `It leaves a body, and ${knifeTurnWords()}. Not while he is spotted. ${reserveWords(baseMap.enemyTypes)}${killScoreWords()} Press N, then click the enemy`,
     },
-    { id: 'kill', key: 'K', label: 'Kill', help: `Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. The reserve squad cannot be killed. ${killScoreWords()}`, ...withCost(kill.reason === 'pick an enemy' ? { ...kill, reason: 'no suppressed enemy in range and sight' } : kill, ap) },
+    { id: 'kill', key: 'K', label: 'Kill', help: `Finish an enemy suppressed this turn or last with one silenced shot: quieter than suppressing, but it leaves a body. ${reserveWords(baseMap.enemyTypes)}${killScoreWords()}`, ...withCost(kill.reason === 'pick an enemy' ? { ...kill, reason: 'no suppressed enemy in range and sight' } : kill, ap) },
     {
       id: 'stone', key: 'T', label: 'Throw stone', short: 'Stone', ...withCost(stoneCheck, ap),
       help: `He stays put and lobs a stone up to ${rules.actions.throwStone.range} hexes, over anything. Sentries in earshot turn to face it at once, for the rest of this turn; patrols walk over to look in the enemy phase. It turns a sentry's back now, or pulls a patrol off your path. Alert +${rules.alert.stone}. Press T, then click where it lands`,
@@ -2248,6 +2250,8 @@ function handleRosterClick(unitId) {
 }
 
 function handleEndTurn() {
+  // Or Enter, not a game key, would press it again.
+  endTurnButton.blur();
   if (briefing) return closeBriefing();
   if (dropShow) return endDropShow();
   if (flyShow) return endFlyShow();
@@ -2501,10 +2505,14 @@ function clearShows() {
   clearTimeout(flyShowTimer);
   clearTimeout(bangTimer);
   clearTimeout(chargeNoteTimer);
+  clearTimeout(shotShowTimer);
+  clearTimeout(strikeShowTimer);
+  document.querySelectorAll('.alert-pip').forEach((pip) => pip.remove());
   dropShow = null;
   flyShow = null;
   bangTimer = null;
   garrisonShow = null;
+  shotShow = null;
   strikeShow = null;
   chargeSetNote = null;
   briefingAfterDrop = false;
@@ -2572,7 +2580,8 @@ function handleContentsBackClick() {
   clearTimeout(contentsBackArmed);
   contentsBackArmed = null;
   renderContentsBack(contentsBackButton, false);
-  if (state.phase !== 'drop') restartMission();
+  // Lesson 1 is still in the drop, and left on it would answer the course's green button.
+  if (state.phase !== 'drop' || course?.lesson) restartMission();
   openSettings(false);
   openContents();
 }
@@ -2583,7 +2592,7 @@ function handleContentsBackClick() {
  * and this says how the game is played. Over the orders it goes back to them.
  */
 function openHelp() {
-  if (state.outcome || briefing?.kind === 'help' || briefing?.kind === 'contents') return;
+  if (state.outcome || briefing?.kind === 'help' || briefing?.kind === 'contents' || !help.pages.length) return;
   // M17, the operator's: the button did nothing while a turn card was up, as
   // it is most of the time a player reaches for it. Anything being shown is
   // cut short, as a key would, and the card it leads to waits under the
@@ -2717,6 +2726,8 @@ async function openMission(id) {
   if (missionLoading) return;
   if (id !== mission.id) {
     missionLoading = true;
+    // A try again after a failed fetch: the last failure's box comes down.
+    errorBox.hidden = true;
     try {
       const pictures = await loadMission(id, freshSeed(Date.now()));
       // Its pictures, but never for long: whatever is late fills in as it arrives.
@@ -2790,7 +2801,7 @@ function layBoard(seed) {
   course = null;
   if (lessons) {
     const known = { map: baseMap, unitIds: state.units.map((u) => u.id), objectiveIds: state.objectives.map((o) => o.id), actionIds: ACTION_IDS };
-    course = { lessons: validateLessons(lessons, known, mission.lessons).lessons, passed: new Set(), lesson: null, progress: null, whistle: null, ack: false };
+    course = { lessons: validateLessons(lessons, known, mission.lessons).lessons, passed: coursePassed, lesson: null, progress: null, whistle: null, ack: false };
   }
 
   const bounds = boardPixelBounds(map);
@@ -2822,6 +2833,8 @@ function layBoard(seed) {
     loadSuppliedVehicle(baseMap.diversionRun?.art),
     loadSuppliedBlast(),
     loadSuppliedEnemyChips(Object.keys(baseMap.enemyTypes), mission.enemyChips ?? null, mission.enemyKit ?? null),
+    // The clipboard is only on a course's pages: nobody else downloads it.
+    mission.lessons ? loadSuppliedClipboard() : Promise.resolve(),
   ];
 }
 
@@ -2888,6 +2901,9 @@ function startMission(nextLevel, seed) {
   map = baseMap;
   state = createInitialState(roster, traits, rules, baseMap, seed);
   undoStack = [];
+  // The tin left open would open again for the same man on a charge point in the new game.
+  pencilsFor = null;
+  pencilLifted = null;
   menPicked = false;
   firstMoveMade = false;
   tracksTip = { shown: false, trail: null, turn: null };
@@ -2895,7 +2911,7 @@ function startMission(nextLevel, seed) {
   cuesFor = { stamp: null, clear: [], out: null, unitStamp: null, unitId: null, strikes: null, ghost: null };
   earlierReports = [];
   forgetComicPanels();
-  renderSeed(seedBox, seed, level, level.id === difficulty.default ? null : level.id, handleLevelClick);
+  renderSeed(seedBox, seed, level, level.id === difficulty.default ? null : level.id, mission.id === missions.default ? null : mission.id, handleLevelClick);
 }
 
 /** A level picked on the orders: start again at it, keeping the seed and the run chosen. */
@@ -2955,7 +2971,7 @@ function describeBriefing(which, view) {
         `That is ${stays} ${stays === 1 ? 'turn' : 'turns'} on the beach for every man who is going: anyone not aboard by then is left behind, and the mission ends.`,
         ...(job ? [job] : []),
         ...(elsewhere.length ? [`Not near the beach yet: ${elsewhere.join(', ')}.`] : []),
-        `Unsignalled, it comes on turn ${rules.exfil.opensTurn} and leaves at the end of turn ${rules.turnLimit}. Once sent, the signal cannot be taken back after this turn.`,
+        `Unsignalled, it comes on turn ${rules.exfil.opensTurn} and leaves at the end of turn ${lastTurn(state, rules)}. Once sent, the signal cannot be taken back after this turn.`,
       ]],
       sections: [],
       confirm: { label: `${man.shortName} SIGNALS [Enter]`, onConfirm: confirmSignal },
@@ -3364,13 +3380,12 @@ function startLesson(id) {
 
 /** Put a state on the board whole, as a step's start is: nothing carried over from the one before. */
 function layLessonState(next) {
-  clearTimeout(bangTimer);
-  bangTimer = null;
-  garrisonShow = null;
+  // The drop or the radio's flyover still playing goes too: STEP BACK or START AGAIN in it left it running over the fresh board.
+  clearShows();
   undoStack = [];
   earlierReports = [];
   pencilsFor = null;
-  chargeSetNote = null;
+  pencilLifted = null;
   resetBoardMemory(layers);
   state = { ...next, hoverHex: state.hoverHex };
   lessonSeen = state;
@@ -4100,16 +4115,17 @@ try {
   // The title painting first (M55): it is the opening page's, seen while the rest loads.
   const paintingLoaded = loadSuppliedTitlePainting();
   const paperLoaded = loadSuppliedPaper();
-  loadSuppliedClipboard();
   const fontsLoaded = loadSuppliedFonts().then(() => document.documentElement.classList.add('fonts-ready'));
   loadingProgress([paintingLoaded, paperLoaded, fontsLoaded]);
   // The mission (M27): `?mission=` picks one, as `?seed=` picks a seed; its
   // files and patches are loaded here, before the level's go over them.
   missions = validateMissions(await loadJson('data/missions.json'));
   traits = validateTraits(await loadJson('data/traits.json'));
-  help = await loadJson('data/help.json');
-  layout = validateLayout(await loadJson('data/layout.json'), { missions: missions.missions.map((m) => m.id) });
-  ({ version } = await loadJson('data/version.json'));
+  // How to play's pages, the hand-placed labels and the build line: nice to
+  // have, so none of them may stop the game. Everything else is its rules.
+  help = await loadOptionalJson('data/help.json', { pages: [] }, (json) => (Array.isArray(json.pages) ? json : { pages: [] }));
+  layout = await loadOptionalJson('data/layout.json', null, (json) => validateLayout(json, { missions: missions.missions.map((m) => m.id) }));
+  version = await loadOptionalJson('data/version.json', null, (json) => json.version);
   renderVersion(document.getElementById('version'), version);
 
   // SPEC.md §1: a seed reproduces a playthrough. `?seed=N` replays one; with
@@ -4134,10 +4150,24 @@ try {
   });
   syncReportScroll = attachReportScroll(reportList, reportScroll, document.getElementById('report-up'), document.getElementById('report-down'));
   endTurnButton.addEventListener('click', handleEndTurn);
-  undoButton.addEventListener('click', undoLast);
+  undoButton.addEventListener('click', () => {
+    undoButton.blur();
+    undoLast();
+  });
   comicPanelBox.addEventListener('click', dismissComicPanel);
+  // The page beside a panel is covered by nothing, so a click there is the panel's
+  // too, and does nothing else (ART-PLAY.md): End turn went through behind it.
+  // But for the back page, whose two buttons stand beside the mission's last panel.
+  window.addEventListener('click', (event) => {
+    if (!comicPanel || comicPanelBox.contains(event.target) || resultsBox.contains(event.target)) return;
+    event.stopPropagation();
+    dismissComicPanel();
+  }, true);
   attachPopup(undoButton, () => describeUndo(rules.undo.steps));
-  diversionButton.addEventListener('click', () => handleAction('diversion'));
+  diversionButton.addEventListener('click', () => {
+    diversionButton.blur();
+    handleAction('diversion');
+  });
   // Before anything else hears them, so the click or key that sets a charge
   // puts the last note away and then lays its own.
   window.addEventListener('pointerdown', dropChargeNote, true);
@@ -4180,16 +4210,22 @@ try {
   renderRestart(restartButton, false);
   contentsBackButton.addEventListener('click', handleContentsBackClick);
   renderContentsBack(contentsBackButton, false);
-  // Sound files dropped into assets/audio replace the placeholders (ART-ASSETS.md §9).
-  loadSuppliedSounds();
-
   // The page waits for the mission's pictures (M17), so it opens whole
-  // rather than filling in bit by bit.
+  // rather than filling in bit by bit; never for long, as a slow file is not
+  // worth a page that will not open. Whatever is late fills in as it arrives.
   const pictures = [paperLoaded, ...missionPictures];
+  const picturesWaited = Promise.race([Promise.all(pictures), new Promise((resolve) => setTimeout(resolve, LOADING.maxWaitMs))]);
+  // Sound files dropped into assets/audio replace the placeholders
+  // (ART-ASSETS.md §9). After the pictures: nothing can sound before the first
+  // click, and on a slow line the music must not hold up the page.
+  loadSuppliedSounds(picturesWaited);
   renderGutter(gutterNote);
   renderKeys(keysTab);
   attachPopup(helpTab, () => titled('HOW TO PLAY [?]', 'The orders, how to play and how to read a counter, at any time.'));
-  helpTab.addEventListener('click', () => openHelp());
+  helpTab.addEventListener('click', () => {
+    helpTab.blur();
+    openHelp();
+  });
   attachPopup(alertBox, () => describeAlertStates(currentView.alert));
   attachPopup(diversionButton, () => describeDiversion(rules.diversion.uses));
   // The contents page opens before anything else (M27), on the bare table
@@ -4199,8 +4235,9 @@ try {
   briefingBackdrop.addEventListener('click', () => closeBriefing());
   briefingBackdrop.parentElement.addEventListener('click', clickThroughCard, true);
   loadingProgress(pictures);
-  // Speech bubbles are measured in the face they are set in: wait for it.
-  await fontsLoaded;
+  // Speech bubbles are measured in the face they are set in: wait for it,
+  // but not for ever on a line that has stalled.
+  await Promise.race([fontsLoaded, new Promise((resolve) => setTimeout(resolve, LOADING.maxWaitMs))]);
   render();
   // The layout tool (M48k): `?layout` lets the operator drag what they place by hand.
   if (layoutFromQuery(window.location.search)) {
@@ -4213,9 +4250,7 @@ try {
   }
   // The playtest record (M49): COPY RECORD in the corner gives it as plain lines.
   if (playtest) startPlaytestPanel(() => recordText(playtest, { build: version, now: Date.now() }));
-  // Then for the pictures, but never for long: a slow file is not worth a
-  // page that will not open. Whatever is late fills in as it arrives.
-  await Promise.race([Promise.all(pictures), new Promise((resolve) => setTimeout(resolve, LOADING.maxWaitMs))]);
+  await picturesWaited;
   gameLoaded();
 
   // The board is up. The failure reporter in index.html stops attributing

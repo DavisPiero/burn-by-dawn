@@ -163,3 +163,14 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-10-25 | m61 | Contents card across the whole table, 980 wide, masthead 8:1, entries closer, panels 138 x 92 (the operator's: bigger card); 150 x 100 measured 57 px over the card at 1280 x 800 with any width, so 138 x 92 is the largest that fits
 2026-10-25 | m61 | Captions guessed for the bang and failed panels (O63d, O63e); failed kept neutral on the hall, as a night can fail with it blown; one painting for failed and withdrawn
 2026-10-25 | m61 | M61 signed off by the operator ("merge it, push main and delete the branch") and merged
+2026-11-01 | m62 | A gap hunt asked for by the operator ("find the gaps I haven't thought of"), five agents: fixes only, no change to rules, balance or look; the bot's numbers byte-identical to M61 on all four missions (naive Normal, 40 seeds)
+2026-11-01 | m62 | tools/soak.mjs plays random legal games with invariants checked after every action and the state frozen against rules that mutate it; known cases are counted, --strict fails them. 31,800 games, 2.5 million actions, 0 failures
+2026-11-01 | m62 | A man leaving along two exfil hexes drops his charges on the last hex short of it, as M13b intended: on the exfil, anyone fetching them went out too
+2026-11-01 | m62 | Five lines corrected against the rules as resolved per mission and level; tests/claims.test.js holds words to data. Knife and Kill name the reserve only where it cannot be killed: the aqueduct's can
+2026-11-01 | m62 | The build-line test accepts the latest, previous or next milestone, as the build is bumped before its row is written
+2026-11-01 | m62 | Help, layout and the build line are optional: a failure warns in the console and the game goes on; the "never started" box waits 30 s, not 3, and clears when the game starts; a stalled font is capped at 8 s
+2026-11-01 | m62 | Sounds are fetched after the pictures and the clipboard only for the course, so a slow line does not hold up the page; assets.test.js is node-only and checks every path against git, case exact: GitHub Pages is case-sensitive, a Mac is not; unpainted files are listed there
+2026-11-01 | m62 | A click beside a comic panel only dismisses it, except on the back page, whose buttons stay live: End turn could be pressed behind a panel
+2026-11-01 | m62 | Passed lessons live outside `course`, for the session: they vanished after visiting another mission. Shows, the timer tin and focus are cleared between games; buttons blur on click, so Enter cannot press the last one again
+2026-11-01 | m62 | The seed link carries the mission as well as the level: it replayed France from any mission
+2026-11-01 | m62 | M62 signed off by the operator ("Sign off") and merged
