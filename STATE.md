@@ -4,11 +4,11 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 1 Nov 2026: M62 built on `m62-gap-hunt`, waiting on sign-off. `main` is still M61.
+Last updated: 1 Nov 2026: M62 signed off, merged and pushed.
 
 ## Where we are
 
-- **`m62-gap-hunt` is M62, not merged, not pushed.** The margin says build M62. Tests: 318
+- **`main` is M62, pushed.** The margin says build M62. Tests: 318
   headless, 302 in `tests.html`. The bot's numbers are byte-identical to M61's.
 - **M62 is a gap hunt**, fixes only: no rule, balance or look changed.
   - Bugs fixed: a lesson's drop playing on over a reset board; the timer tin surviving
@@ -23,7 +23,7 @@ Last updated: 1 Nov 2026: M62 built on `m62-gap-hunt`, waiting on sign-off. `mai
 
 ## Next
 
-1. The operator reads `docs/M62-FINDINGS.md` and signs off M62 or not.
+1. The operator reads `docs/M62-FINDINGS.md`.
 2. Choose from it. Claude's pick: the three stranger fixes first, then the gun.
 3. Then as before: Priority 33's paintings, a playtest (`docs/PLAYTEST.md`), echo and wind.
 

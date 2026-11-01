@@ -173,3 +173,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-11-01 | m62 | A click beside a comic panel only dismisses it, except on the back page, whose buttons stay live: End turn could be pressed behind a panel
 2026-11-01 | m62 | Passed lessons live outside `course`, for the session: they vanished after visiting another mission. Shows, the timer tin and focus are cleared between games; buttons blur on click, so Enter cannot press the last one again
 2026-11-01 | m62 | The seed link carries the mission as well as the level: it replayed France from any mission
+2026-11-01 | m62 | M62 signed off by the operator ("Sign off") and merged
