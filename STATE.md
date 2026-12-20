@@ -4,33 +4,34 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 20 Dec 2026: I0, the isometric view's spec, signed off and merged.
+Last updated: 21 Dec 2026: I0b, every map in the isometric look, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, pushed.** The game is unchanged since M62. The margin says build M62.
-- **The isometric view has begun** (the operator's, 20 Dec 2026): a second way to draw the
-  board, a lit 3/4 diorama, beside the paper one. It comes before the M62 findings and the
-  Gunnerside panels. Phases I0 to I7 are in ROADMAP.md; the look is in `ART-ISO.md`.
-- **Phase I0 is done.** Documents and stills only, nothing in
-  `src/`: `ART-ISO.md` with the parity table (103 view fields); CLAUDE.md rules 1 and 8
-  amended; SPEC.md and ROADMAP.md to match; four look-dev stills of France in `docs/lookdev/`.
+- **`main` is M62 plus I0 and I0b, pushed.** The game is unchanged since M62. The margin says build M62.
+- **The isometric view** (the operator's, 20 Dec 2026) is a second way to draw the board, a lit
+  3/4 diorama, beside the paper one. Phases are in ROADMAP.md; the look is in `ART-ISO.md`.
+- **Phase I0b is done** (signed off 21 Dec 2026). Stills only, nothing in `src/`: all 45
+  terrains and 41 objects as plain models, all five maps with land running on past the edge, a
+  first-light France and a scale sheet, in `docs/lookdev/maps/`. The look is now cinematic: no
+  ink line, no printed dots. Its data is `data/iso/terrain-art.json`, with a test.
 - **Four missions and the course, all playable.**
 
 ## Next
 
-1. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
+1. France's quality pass, in stills (I3b in ROADMAP.md): the moon on the water, ground, models; and the fixes in `ART-ISO.md`
+   (The maps in stills) that fall to it.
+2. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
    M62's. Plan it first and wait for the operator's go-ahead.
-2. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
+3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
 
 ## Open with the operator
 
-**Guesses in I0**, kept unless changed (the look itself is signed off):
-
-- **Guess:** what the garrison sees is torch yellow on the iso board, not the paper board's red tint.
-- **Guess:** glow round lamps and fire is drawn with sprites, not a Three.js add-on.
-- The other guesses are marked **(proposed)** in `ART-ISO.md`: the overlay sheet, one key
-  (`Q`) to turn the board, pieces larger than life, a plate under each man, PAPER the default.
+1. **May I4 use Three.js's post-processing add-ons** for the glow and film finish? CLAUDE.md rule 1
+   says ask. Recommended: yes.
+2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
+3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
+   board; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**
 

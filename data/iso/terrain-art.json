@@ -1,0 +1,234 @@
+{
+  "_comment": "The isometric view's art: how each terrain lies and is coloured, and the plain shapes every object is made of (ART-ISO.md). Art only: no rule may read it. Keyed by the ids in data/terrain.json. Read by tools/lookdev/ now and by src/render-iso/kit.js from I2. Metres; a hex is 3 m from centre to corner.",
+
+  "unit": { "hex": 3.0, "man": 1.8, "pieceScale": 1.75, "waterLevel": -1.05, "marshLevel": -0.55, "streamLevel": -1.62 },
+
+  "_terrain": "h: height. roll: gentle swell. crags: broken rock. dunes: wind ridges. a, b: the ground's two colours. grass, rock, snow, gloss: how much of each surface it has, 0 to 1. furrows: ploughed. water: which level floods it. made: level ground for building on. beyond: what it becomes past the map's edge (itself if left out). grow: [kind, how many, spread, smallest, largest].",
+  "terrain": {
+    "field":       { "h": 0.0,   "roll": 1.0, "a": "#6C7650", "b": "#868B62", "grass": 1.0 },
+    "track":       { "h": 0.0,   "roll": 0.5, "a": "#7B8259", "b": "#918D68", "grass": 0.8 },
+    "hedgerow":    { "h": 0.05,  "roll": 0.9, "a": "#626E48", "b": "#788056", "grass": 1.0, "flow": "hedge" },
+    "wood":        { "h": 0.12,  "roll": 1.0, "a": "#50563A", "b": "#625A38", "grass": 0.5, "grow": [["broadleaf", 4, 1.6, 0.85, 1.2], ["shrub", 3, 2.2, 0.6, 1.0]] },
+    "orchard":     { "h": 0.0,   "roll": 0.8, "a": "#6E7A50", "b": "#858C60", "grass": 1.0, "grow": [["apple", 4, 0, 0.85, 1.08]] },
+    "marsh":       { "h": -0.46, "roll": 1.5, "a": "#5C6540", "b": "#4C5238", "grass": 0.6, "gloss": 0.3, "water": "marsh", "grow": [["reeds", 9, 2.1, 0.8, 1.3]] },
+    "canal":       { "h": -2.1,  "roll": 0.2, "a": "#4A4B3A", "b": "#3D4133", "gloss": 0.3, "water": "water" },
+    "ridge":       { "h": 1.35,  "roll": 1.3, "crags": 0.16, "a": "#7E7F4D", "b": "#8E8660", "grass": 0.6, "rock": 0.3, "grow": [["boulder", 2, 1.9, 0.4, 0.9]] },
+    "farmhouse":   { "h": 0.0,   "roll": 0.1, "a": "#948761", "b": "#80804F", "grass": 0.4, "made": true, "beyond": "field" },
+    "emplacement": { "h": 0.0,   "roll": 0.1, "a": "#8E7C57", "b": "#7B6E4C", "grass": 0.1, "made": true, "beyond": "field" },
+    "bridge":      { "h": -2.1,  "roll": 0.2, "a": "#4A4B3A", "b": "#3D4133", "gloss": 0.3, "water": "water" },
+    "lock":        { "h": -2.1,  "roll": 0.2, "a": "#4A4B3A", "b": "#3D4133", "gloss": 0.3, "water": "water", "beyond": "canal" },
+    "depot":       { "h": 0.0,   "roll": 0.1, "a": "#8E7C57", "b": "#7F7354", "made": true, "beyond": "field" },
+
+    "sand":        { "h": 0.0,   "roll": 1.2, "a": "#A98554", "b": "#B89463", "sand": 1.0 },
+    "scrub":       { "h": 0.0,   "roll": 1.2, "a": "#A27E50", "b": "#B08C5D", "sand": 0.9, "grow": [["scrub", 7, 2.2, 0.6, 1.3], ["boulder", 1, 2.0, 0.2, 0.4]] },
+    "dunes":       { "h": 0.65,  "roll": 0.8, "dunes": 1.0, "a": "#B48C58", "b": "#C29C69", "sand": 1.0 },
+    "wadi":        { "h": -1.25, "roll": 0.8, "crags": 0.16, "a": "#9A7349", "b": "#AE8757", "sand": 0.4, "rock": 0.5, "flow": "gully", "grow": [["boulder", 5, 2.0, 0.25, 0.7]] },
+    "wire":        { "h": 0.0,   "roll": 0.8, "a": "#A78352", "b": "#B69261", "sand": 0.9, "flow": "wire", "beyond": "sand" },
+    "strip":       { "h": -0.02, "roll": 0.1, "a": "#D3BE98", "b": "#DCCAA8", "sand": 0.2, "made": true, "beyond": "sand" },
+    "pen":         { "h": 0.0,   "roll": 0.2, "a": "#B8935E", "b": "#C5A26D", "sand": 0.5, "made": true, "beyond": "sand" },
+    "aircraft":    { "h": 0.0,   "roll": 0.1, "a": "#BD9A66", "b": "#CAA974", "sand": 0.4, "made": true, "beyond": "sand" },
+    "camp":        { "h": 0.0,   "roll": 0.3, "a": "#A58459", "b": "#B39367", "sand": 0.5, "made": true, "beyond": "sand" },
+
+    "hillside":    { "h": 0.15,  "roll": 2.2, "crags": 0.05, "a": "#7C7A4F", "b": "#8F8659", "grass": 0.7, "rock": 0.15, "grow": [["boulder", 1, 2.1, 0.2, 0.5]] },
+    "crag":        { "h": 1.9,   "roll": 1.0, "crags": 1.0, "a": "#857A66", "b": "#978C77", "rock": 1.0, "grow": [["boulder", 2, 1.8, 0.9, 1.9]] },
+    "ravine":      { "h": -1.35, "roll": 0.6, "crags": 0.3, "a": "#6C675A", "b": "#7F786A", "rock": 1.0, "flow": "stream", "water": "stream", "grow": [["boulder", 6, 2.1, 0.25, 0.8]] },
+    "terrace":     { "h": 0.35,  "roll": 0.6, "a": "#7F7E4B", "b": "#918A56", "grass": 0.8, "flow": "wall" },
+    "olives":      { "h": 0.1,   "roll": 1.2, "a": "#807C50", "b": "#948A5C", "grass": 0.6, "grow": [["olive", 4, 0, 0.85, 1.15]] },
+    "plough":      { "h": 0.0,   "roll": 1.0, "a": "#6B4F34", "b": "#7A5C3D", "furrows": 1.0, "beyond": "hillside" },
+    "aqueduct":    { "h": 0.1,   "roll": 0.3, "a": "#7E7A58", "b": "#8E8868", "grass": 0.4, "rock": 0.2, "beyond": "hillside" },
+    "arch":        { "h": 0.05,  "roll": 0.3, "a": "#8A8167", "b": "#978E74", "grass": 0.2, "rock": 0.4, "beyond": "hillside", "grow": [["boulder", 3, 2.0, 0.2, 0.45]] },
+    "shingle":     { "h": -0.55, "roll": 0.6, "a": "#A59B86", "b": "#B5AA93", "rock": 0.25, "sand": 0.3 },
+    "rocks":       { "h": -0.35, "roll": 0.8, "crags": 0.5, "a": "#77736A", "b": "#89847A", "rock": 1.0, "grow": [["boulder", 7, 1.9, 0.5, 1.2]] },
+    "sea":         { "h": -2.4,  "roll": 0.4, "a": "#5B5F55", "b": "#4B524B", "water": "water" },
+
+    "snowfield":   { "h": 0.0,   "roll": 1.3, "a": "#C9D2DC", "b": "#D6DDE4", "snow": 1.0 },
+    "drift":       { "h": 0.40,  "roll": 1.2, "dunes": 0.45, "a": "#D3DBE3", "b": "#DFE5EA", "snow": 1.0 },
+    "pines":       { "h": 0.15,  "roll": 1.2, "a": "#B9C3CB", "b": "#8C9490", "snow": 0.8, "grow": [["pine", 5, 1.8, 0.75, 1.2]] },
+    "rock":        { "h": 0.75,  "roll": 1.0, "crags": 0.7, "a": "#7E838A", "b": "#B4BDC6", "rock": 0.9, "snow": 0.3, "grow": [["snowrock", 4, 1.7, 0.6, 1.4]] },
+    "gorgeSide":   { "h": -2.0,  "roll": 0.5, "crags": 0.75, "a": "#646A72", "b": "#8A939C", "rock": 1.0, "snow": 0.2, "grow": [["snowrock", 3, 2.0, 0.4, 1.0]] },
+    "ice":         { "h": -3.5,  "roll": 0.1, "a": "#5E7F90", "b": "#7D9BA9", "gloss": 1.0, "frozen": -2.75 },
+    "railway":     { "h": 0.0,   "roll": 0.3, "a": "#BFC8D1", "b": "#CBD3DA", "snow": 0.8 },
+    "plantWall":   { "h": 0.0,   "roll": 0.1, "a": "#9AA1A6", "b": "#AEB6BC", "snow": 0.4, "made": true, "beyond": "snowfield" },
+    "hall":        { "h": 0.0,   "roll": 0.0, "a": "#7F7E78", "b": "#8B8A83", "gloss": 0.35, "made": true, "beyond": "snowfield" },
+    "duct":        { "h": 0.0,   "roll": 0.1, "a": "#A9B1B8", "b": "#B8C0C6", "snow": 0.6, "made": true, "beyond": "snowfield" },
+    "cells":       { "h": 0.0,   "roll": 0.0, "a": "#7F7E78", "b": "#8B8A83", "gloss": 0.35, "made": true, "beyond": "snowfield" },
+    "barracks":    { "h": 0.0,   "roll": 0.3, "a": "#B7C0C9", "b": "#C5CDD5", "snow": 0.8, "made": true, "beyond": "snowfield" }
+  },
+
+  "_maps": "open, what a road runs through past the edge; terrain, ground that lies or looks another way here (as: like that one); exposure and torch, for bright ground. What differs from map to map: poles, the hexes a telephone line runs by; farmhouse, the models it takes in turn; cliff, the colour steep ground shows; road, its dirt; farmland, whether open ground is broken into fields; tufts, grass to the square metre.",
+  "maps": {
+    "map.json":            { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2, "poles": [[12, 1], [13, 1], [15, 2], [14, 4]] },
+    "map-training.json":   { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2 },
+    "map-airfield.json":   { "open": "sand", "cliff": "#8A6743", "road": "#C9AE82", "tufts": 0, "exposure": -0.45, "torch": 0.75, "terrain": { "track": { "as": "sand" }, "depot": { "as": "aircraft" }, "ridge": { "a": "#8C6C48", "b": "#A07D54", "grass": 0, "rock": 0.8, "crags": 0.7 } } },
+    "map-aqueduct.json":   { "open": "hillside", "cliff": "#7A7264", "road": "#9A815B", "terrain": { "track": { "as": "hillside" }, "farmhouse": { "a": "#8C8260", "b": "#7F7B52" }, "bridge": { "as": "ravine" } }, "farmhouse": ["cottage", "farmhouse", "barn"], "tufts": 1.6 },
+    "map-gunnerside.json": { "open": "snowfield", "cliff": "#555B62", "road": "#87857F", "tufts": 0, "exposure": -0.40, "torch": 0.42, "terrain": { "track": { "as": "snowfield" }, "farmhouse": { "as": "barracks" }, "bridge": { "as": "gorgeSide", "grow": [] }, "crag": { "a": "#5D636B", "b": "#8F98A2", "snow": 0.45, "grow": [["snowrock", 4, 1.8, 0.7, 1.5]] } }, "farmhouse": ["cabin"], "poles": [[11, 8], [11, 9], [11, 10], [11, 11], [11, 12]] }
+  },
+
+  "_growth": "Leafy things are clouds of small leaves on a few clumps. height and crown in metres.",
+  "growth": {
+    "broadleaf": { "height": 4.6, "crown": 1.75, "leaves": 620, "leaf": 0.27, "a": "#465636", "b": "#747F4E" },
+    "apple":     { "height": 2.5, "crown": 0.95, "leaves": 260, "leaf": 0.20, "a": "#52633A", "b": "#838E5A" },
+    "olive":     { "height": 2.5, "crown": 1.05, "leaves": 300, "leaf": 0.17, "a": "#5C694C", "b": "#8D987A" },
+    "pine":      { "height": 5.2, "crown": 1.25, "leaves": 620, "leaf": 0.21, "a": "#1F3628", "b": "#37523B", "snow": 0.42 },
+    "shrub":     { "height": 0.7, "crown": 0.55, "leaves": 90,  "leaf": 0.15, "a": "#4B5A38", "b": "#6D784C" },
+    "scrub":     { "height": 0.5, "crown": 0.45, "leaves": 70,  "leaf": 0.12, "a": "#6A6A3C", "b": "#8B8652" },
+    "hedge":     { "height": 1.35, "crown": 0.75, "leaves": 0,  "leaf": 0.17, "a": "#3D4B2E", "b": "#69764A" }
+  },
+
+  "_materials": "c, d: two colours worn into each other. rough, metal: 0 to 1. grain: how many to the metre. bump: how deep. glow: a light of its own.",
+  "materials": {
+    "leafheart":{ "c": "#1E2A15", "d": "#2A381C", "rough": 1.0 },
+    "board":    { "c": "#4A4F44", "d": "#434839", "rough": 0.95, "grain": 3, "bump": 0.2 },
+    "bark":     { "c": "#4A3B2B", "d": "#62513C", "rough": 0.95, "grain": 5, "bump": 0.5 },
+    "stone":    { "c": "#A89A7F", "d": "#857960", "rough": 0.9, "grain": 2.2, "bump": 0.45, "blocks": 1 },
+    "rock":     { "c": "#847B6A", "d": "#645C4E", "rough": 0.95, "grain": 1.6, "bump": 0.9 },
+    "snowrock": { "c": "#6E747B", "d": "#565C63", "rough": 0.9, "grain": 1.6, "bump": 0.9, "snow": 1 },
+    "plaster":  { "c": "#CDBB98", "d": "#A8977A", "rough": 0.9, "grain": 0.9, "bump": 0.15 },
+    "brick":    { "c": "#8F5440", "d": "#744233", "rough": 0.9, "grain": 2.5, "bump": 0.3, "blocks": 1 },
+    "concrete": { "c": "#9C9A92", "d": "#7F7E78", "rough": 0.85, "grain": 0.8, "bump": 0.15 },
+    "tile":     { "c": "#8C4A35", "d": "#6E3B2C", "rough": 0.8, "grain": 2.0, "bump": 0.3, "rows": 1 },
+    "slate":    { "c": "#555C64", "d": "#444A52", "rough": 0.55, "grain": 2.0, "bump": 0.25, "rows": 1 },
+    "snowroof": { "c": "#D7DEE5", "d": "#C3CCD5", "rough": 0.8, "grain": 0.7, "bump": 0.2 },
+    "window":   { "c": "#FFB45E", "d": "#FF9A3C", "glow": 7.0 },
+    "darkglass":{ "c": "#1A2229", "d": "#232D36", "rough": 0.12 },
+    "wood":     { "c": "#7B6143", "d": "#5B4731", "rough": 0.85, "grain": 3, "bump": 0.35 },
+    "steel":    { "c": "#4C565C", "d": "#6B4A38", "rough": 0.5, "metal": 0.6, "grain": 1.5, "bump": 0.15 },
+    "gunmetal": { "c": "#25272A", "d": "#33363A", "rough": 0.4, "metal": 0.8 },
+    "rail":     { "c": "#8E9196", "d": "#6E5A4C", "rough": 0.28, "metal": 0.9 },
+    "ballast":  { "c": "#7C746A", "d": "#605A52", "rough": 0.95, "grain": 7, "bump": 0.8 },
+    "sandbag":  { "c": "#A8956D", "d": "#8B7A57", "rough": 0.95, "grain": 6, "bump": 0.3 },
+    "canvas":   { "c": "#9A8B62", "d": "#80734F", "rough": 0.95, "grain": 4, "bump": 0.2 },
+    "netting":  { "c": "#6A6C43", "d": "#4B5032", "rough": 0.95, "grain": 5, "bump": 0.9 },
+    "olive":    { "c": "#566040", "d": "#454D34", "rough": 0.6, "grain": 2, "bump": 0.1 },
+    "dunkel":   { "c": "#9A8559", "d": "#7F6E4A", "rough": 0.6, "grain": 2, "bump": 0.1 },
+    "feldgrau": { "c": "#49565A", "d": "#3C484C", "rough": 0.6, "grain": 2, "bump": 0.1 },
+    "camo":     { "c": "#4B5A42", "d": "#36433A", "rough": 0.5, "metal": 0.1, "grain": 0.8, "bump": 0.05 },
+    "desertcamo":{ "c": "#A98B5B", "d": "#6F6A45", "rough": 0.5, "metal": 0.1, "grain": 0.7, "bump": 0.05 },
+    "underside":{ "c": "#8FA0A8", "d": "#7B8B93", "rough": 0.5, "metal": 0.1 },
+    "marking":  { "c": "#D8D2C2", "d": "#C4BDAB", "rough": 0.7 },
+    "rubber":   { "c": "#1E1D1B", "d": "#2B2926", "rough": 0.9 },
+    "silk":     { "c": "#DAD6C6", "d": "#C5C1AF", "rough": 0.6 },
+    "smock":    { "c": "#6F6A48", "d": "#4E5537", "rough": 0.95, "grain": 4, "bump": 0.15 },
+    "khaki":    { "c": "#6A5F48", "d": "#5A503C", "rough": 0.95, "grain": 5, "bump": 0.15 },
+    "greatcoat":{ "c": "#6B736E", "d": "#59605C", "rough": 0.95, "grain": 5, "bump": 0.15 },
+    "helmet":   { "c": "#59623C", "d": "#454D30", "rough": 0.75, "grain": 6, "bump": 0.3 },
+    "stahlhelm":{ "c": "#434844", "d": "#343835", "rough": 0.45, "metal": 0.2 },
+    "webbing":  { "c": "#8C8468", "d": "#777056", "rough": 0.95 },
+    "leather":  { "c": "#2E241B", "d": "#3B2E22", "rough": 0.6 },
+    "skin":     { "c": "#B98463", "d": "#A67354", "rough": 0.7 },
+    "charge":   { "c": "#C98249", "d": "#A9683A", "rough": 0.8 },
+    "blood":    { "c": "#4A1512", "d": "#3A0F0D", "rough": 0.5 },
+    "lampglow": { "c": "#FFE0A0", "d": "#FFD98A", "glow": 22.0 },
+    "chit":     { "c": "#4C5B3A", "d": "#435134", "rough": 0.5 },
+    "chitdark": { "c": "#24262A", "d": "#1D1F22", "rough": 0.45 },
+    "rimpaper": { "c": "#D9CDB4", "d": "#CFC2A8", "rough": 0.5, "glow": 0.10 },
+    "rimred":   { "c": "#B3131B", "d": "#A81118", "rough": 0.5, "glow": 0.30 },
+    "rimblue":  { "c": "#1668B8", "d": "#145FA8", "rough": 0.5, "glow": 0.40 }
+  },
+
+  "_models": "Every object, facing +x, standing on z = 0. A part is [shape, material, ...numbers, {options}]. box: [x,y,z] of the middle of its foot, [long, wide, high]. drum: [x,y,z], radius, height, top radius. ball: middle, [long, wide, high]. roof: foot, [long, wide, high]. limb: from, to, radius at each. lathe: [[x, radius], ...] round the line through [0,y,z]. plate: points, thickness. hull: an open boat, [long, wide, deep]. Options: turn and tilt in degrees, axis x or y for a drum on its side, mirror to make its twin across the middle, flat for a lathe squashed in height.",
+  "models": {
+    "paratrooper": { "scale": "piece", "parts": [
+      ["limb", "leather", [0.10, 0.12, 0.07], [0.26, 0.13, 0.05], 0.075, 0.06], ["limb", "leather", [-0.18, -0.12, 0.07], [-0.02, -0.14, 0.05], 0.075, 0.06],
+      ["limb", "khaki", [0.10, 0.12, 0.10], [0.10, 0.12, 0.48], 0.075, 0.10], ["limb", "khaki", [0.10, 0.12, 0.48], [0.0, 0.10, 0.88], 0.10, 0.13],
+      ["limb", "khaki", [-0.18, -0.12, 0.10], [-0.08, -0.12, 0.48], 0.075, 0.10], ["limb", "khaki", [-0.08, -0.12, 0.48], [0.0, -0.10, 0.88], 0.10, 0.13],
+      ["drum", "smock", [0, 0, 0.74], 0.235, 0.26, 0.20], ["limb", "smock", [0.0, 0, 0.98], [0.06, 0, 1.30], 0.20, 0.215],
+      ["limb", "smock", [0.05, 0.22, 1.36], [0.12, 0.30, 1.12], 0.085, 0.075], ["limb", "smock", [0.12, 0.30, 1.12], [0.40, 0.12, 1.13], 0.07, 0.055],
+      ["limb", "smock", [0.05, -0.22, 1.36], [0.00, -0.33, 1.12], 0.085, 0.075], ["limb", "smock", [0.00, -0.33, 1.12], [0.20, -0.14, 1.08], 0.07, 0.055],
+      ["ball", "skin", [0.44, 0.09, 1.13], [0.11, 0.10, 0.10]], ["ball", "skin", [0.23, -0.10, 1.08], [0.11, 0.10, 0.10]],
+      ["limb", "skin", [0.06, 0, 1.40], [0.09, 0, 1.50], 0.075, 0.075], ["ball", "skin", [0.11, 0, 1.58], [0.21, 0.18, 0.25]],
+      ["ball", "helmet", [0.08, 0, 1.68], [0.31, 0.29, 0.26]], ["drum", "helmet", [0.08, 0, 1.64], 0.158, 0.04, 0.15],
+      ["box", "webbing", [-0.24, 0, 1.00], [0.17, 0.32, 0.36]], ["drum", "webbing", [0.0, 0, 0.96], 0.222, 0.06], ["box", "webbing", [0.20, 0.10, 1.14], [0.08, 0.11, 0.17]], ["box", "webbing", [0.20, -0.10, 1.14], [0.08, 0.11, 0.17]],
+      ["box", "gunmetal", [0.42, 0.0, 1.09], [0.62, 0.045, 0.07]], ["box", "gunmetal", [0.46, 0.14, 1.11], [0.05, 0.24, 0.04]], ["box", "wood", [0.06, -0.03, 1.04], [0.22, 0.05, 0.11]]
+    ] },
+    "soldier": { "scale": "piece", "parts": [
+      ["limb", "leather", [0.02, 0.12, 0.07], [0.18, 0.14, 0.05], 0.08, 0.065], ["limb", "leather", [0.0, -0.12, 0.07], [0.16, -0.14, 0.05], 0.08, 0.065],
+      ["limb", "leather", [0.02, 0.12, 0.08], [0.02, 0.11, 0.45], 0.085, 0.10], ["limb", "leather", [0.0, -0.12, 0.08], [0.0, -0.11, 0.45], 0.085, 0.10],
+      ["drum", "greatcoat", [0, 0, 0.38], 0.29, 0.58, 0.205], ["limb", "greatcoat", [0.0, 0, 0.95], [0.02, 0, 1.32], 0.205, 0.225],
+      ["limb", "greatcoat", [0.02, 0.24, 1.38], [0.06, 0.33, 1.10], 0.09, 0.08], ["limb", "greatcoat", [0.06, 0.33, 1.10], [0.36, 0.14, 1.12], 0.075, 0.06],
+      ["limb", "greatcoat", [0.02, -0.24, 1.38], [-0.02, -0.34, 1.10], 0.09, 0.08], ["limb", "greatcoat", [-0.02, -0.34, 1.10], [0.18, -0.15, 1.04], 0.075, 0.06],
+      ["ball", "skin", [0.40, 0.11, 1.12], [0.11, 0.10, 0.10]], ["ball", "skin", [0.21, -0.11, 1.04], [0.11, 0.10, 0.10]],
+      ["limb", "greatcoat", [0.03, 0, 1.40], [0.05, 0, 1.47], 0.10, 0.09], ["ball", "skin", [0.07, 0, 1.58], [0.21, 0.18, 0.25]],
+      ["ball", "stahlhelm", [0.05, 0, 1.68], [0.32, 0.29, 0.29]], ["drum", "stahlhelm", [0.05, 0, 1.60], 0.19, 0.06, 0.155],
+      ["drum", "leather", [0, 0, 0.95], 0.222, 0.055], ["drum", "stahlhelm", [-0.24, -0.08, 0.80], 0.06, 0.24], ["box", "leather", [0.21, 0.10, 0.96], [0.07, 0.12, 0.10]], ["box", "leather", [0.21, -0.10, 0.96], [0.07, 0.12, 0.10]],
+      ["box", "wood", [0.28, -0.01, 1.05], [0.78, 0.05, 0.07]], ["box", "gunmetal", [0.72, -0.01, 1.08], [0.34, 0.03, 0.03]]
+    ] },
+    "body": { "scale": "piece", "parts": [
+      ["limb", "khaki", [-0.80, 0.12, 0.09], [-0.10, 0.10, 0.12], 0.08, 0.13], ["limb", "khaki", [-0.72, -0.22, 0.09], [-0.10, -0.10, 0.12], 0.08, 0.13], ["limb", "smock", [-0.10, 0, 0.15], [0.42, 0.03, 0.16], 0.19, 0.19],
+      ["limb", "smock", [0.38, 0.22, 0.12], [0.66, 0.46, 0.07], 0.08, 0.06], ["limb", "smock", [0.36, -0.20, 0.12], [0.06, -0.44, 0.07], 0.08, 0.06], ["ball", "skin", [0.68, 0.04, 0.13], [0.24, 0.19, 0.20]], ["ball", "helmet", [1.02, -0.22, 0.11], [0.30, 0.28, 0.22]],
+      ["drum", "blood", [0.25, 0.12, 0.004], 0.42, 0.012]
+    ] },
+    "charge": { "parts": [["box", "charge", [0, 0, 0], [0.75, 0.5, 0.42]], ["box", "webbing", [0.0, 0, 0.0], [0.14, 0.53, 0.45]], ["drum", "gunmetal", [0.2, 0, 0.42], 0.09, 0.10]] },
+    "canister": { "parts": [["drum", "olive", [0, 0, 0.36], 0.34, 2.3, 0.34, { "axis": "x" }], ["drum", "gunmetal", [1.0, 0, 0.36], 0.36, 0.10, 0.36, { "axis": "x" }], ["drum", "gunmetal", [-1.0, 0, 0.36], 0.36, 0.10, 0.36, { "axis": "x" }], ["drum", "marking", [0.0, 0, 0.36], 0.35, 0.35, 0.35, { "axis": "x" }], ["drum", "steel", [1.3, 0, 0.36], 0.22, 0.35, 0.30, { "axis": "x" }]] },
+    "parachute": { "parts": [["ball", "silk", [0, 0, 0.05], [3.0, 2.2, 0.8]], ["ball", "silk", [1.0, 0.6, 0.05], [1.7, 1.2, 0.55]], ["ball", "silk", [-1.0, -0.5, 0.05], [1.6, 1.4, 0.45]], ["ball", "silk", [0.6, -0.8, 0.02], [1.8, 0.9, 0.35]]] },
+
+    "farmhouse": { "lamp": [0, -2.1, 1.1], "parts": [
+      ["box", "plaster", [-0.5, 0.45, -0.2], [3.7, 2.3, 2.2]], ["roof", "tile", [-0.5, 0.45, 2.0], [4.1, 2.9, 1.5]], ["box", "brick", [-1.8, 0.45, 2.6], [0.42, 0.42, 1.35]],
+      ["box", "plaster", [1.75, -0.35, -0.2], [1.5, 1.9, 1.55]], ["roof", "tile", [1.75, -0.35, 1.35], [1.8, 2.3, 0.85]],
+      ["box", "window", [-1.35, -0.71, 0.75], [0.42, 0.05, 0.6]], ["box", "window", [0.35, -0.71, 0.75], [0.42, 0.05, 0.6]], ["box", "wood", [-0.5, -0.71, 0.0], [0.6, 0.07, 1.3]], ["box", "window", [1.75, -1.31, 0.5], [0.4, 0.05, 0.5]],
+      ["box", "wood", [-1.68, -0.73, 0.72], [0.16, 0.05, 0.66]], ["box", "wood", [-1.02, -0.73, 0.72], [0.16, 0.05, 0.66]], ["box", "stone", [-2.4, -1.7, -0.1], [0.3, 1.4, 0.7]], ["box", "stone", [-1.2, -2.35, -0.1], [2.5, 0.28, 0.7]]
+    ] },
+    "barn": { "parts": [
+      ["box", "stone", [0, 0.3, -0.2], [4.3, 2.5, 2.0]], ["roof", "tile", [0, 0.3, 1.8], [4.7, 3.1, 1.75]], ["box", "wood", [0.5, -0.97, -0.1], [1.35, 0.08, 1.7]], ["box", "darkglass", [-1.3, -0.97, 0.9], [0.35, 0.05, 0.35]],
+      ["box", "wood", [-1.9, -1.9, -0.1], [1.5, 0.9, 0.5]], ["ball", "netting", [-1.9, -1.9, 0.55], [1.6, 1.0, 0.7]]
+    ] },
+    "cottage": { "lamp": [0.4, -1.9, 1.0], "parts": [
+      ["box", "stone", [0, 0.2, -0.2], [3.1, 2.2, 1.85]], ["roof", "slate", [0, 0.2, 1.65], [3.5, 2.8, 1.35]], ["box", "brick", [1.25, 0.2, 2.2], [0.42, 0.42, 1.25]], ["box", "window", [0.75, -0.92, 0.65], [0.42, 0.05, 0.55]], ["box", "wood", [-0.4, -0.92, -0.1], [0.6, 0.07, 1.35]], ["box", "stone", [0.2, -2.0, -0.1], [3.4, 0.25, 0.6]]
+    ] },
+    "exchange": { "lamp": [2.2, -2.6, 1.4], "parts": [
+      ["box", "plaster", [1.9, 0.5, -0.2], [5.4, 3.2, 3.7]], ["roof", "slate", [1.9, 0.5, 3.5], [5.9, 3.9, 1.7]], ["box", "brick", [3.9, 0.9, 4.0], [0.5, 0.5, 1.8]], ["box", "brick", [0.0, 0.9, 4.0], [0.5, 0.5, 1.8]],
+      ["box", "window", [-0.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "window", [1.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "wood", [2.1, -1.12, -0.1], [0.75, 0.08, 1.6]], ["box", "window", [3.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "window", [4.0, -1.12, 0.6], [0.5, 0.06, 0.85]],
+      ["box", "darkglass", [-0.1, -1.12, 2.1], [0.5, 0.06, 0.8]], ["box", "window", [1.1, -1.12, 2.1], [0.5, 0.06, 0.8]], ["box", "darkglass", [2.1, -1.12, 2.1], [0.5, 0.06, 0.8]], ["box", "window", [3.1, -1.12, 2.1], [0.5, 0.06, 0.8]], ["box", "darkglass", [4.0, -1.12, 2.1], [0.5, 0.06, 0.8]],
+      ["box", "stone", [1.9, 0.5, -0.2], [5.6, 3.4, 0.5]], ["drum", "steel", [4.2, 0.5, 4.9], 0.05, 2.2], ["box", "steel", [4.2, 0.5, 6.4], [0.06, 1.3, 0.06]], ["box", "steel", [4.2, 0.5, 6.0], [0.06, 1.0, 0.06]],
+      ["box", "stone", [-2.9, -0.2, -0.2], [3.1, 2.1, 2.5]], ["roof", "slate", [-2.9, -0.2, 2.3], [3.4, 2.6, 1.5]], ["box", "stone", [-4.8, -0.2, -0.2], [1.6, 1.6, 4.4]], ["drum", "slate", [-4.8, -0.2, 4.2], 1.28, 2.9, 0.02, { "sides": 4, "turn": 45 }],
+      ["box", "window", [-3.5, -1.27, 0.7], [0.32, 0.06, 0.95]], ["box", "window", [-2.3, -1.27, 0.7], [0.32, 0.06, 0.95]], ["box", "darkglass", [-4.8, -1.02, 3.0], [0.4, 0.06, 0.8]]
+    ] },
+    "emplacement": { "parts": [["bags", "sandbag", 1.95, 2, 40], ["drum", "steel", [1.05, 0, 0.0], 0.40, 0.5, 0.26], ["limb", "gunmetal", [0.75, 0, 0.75], [2.7, 0, 1.45], 0.10, 0.05], ["box", "gunmetal", [0.85, 0, 0.5], [0.7, 0.35, 0.45]]] },
+    "lock": { "parts": [["box", "stone", [0, 0, -2.2], [5.4, 0.7, 2.15]], ["box", "wood", [0, 0, -0.05], [5.5, 1.15, 0.14]], ["box", "wood", [-1.3, -0.62, -1.4], [2.4, 0.18, 1.3], { "turn": -8 }], ["box", "wood", [1.3, -0.62, -1.4], [2.4, 0.18, 1.3], { "turn": 8 }], ["limb", "wood", [-2.4, -0.5, 0.35], [0.2, -0.8, 0.35], 0.10, 0.08], ["limb", "wood", [2.4, -0.5, 0.35], [-0.2, -0.8, 0.35], 0.10, 0.08],
+      ["box", "steel", [0, 0.55, 0.09], [5.4, 0.05, 0.05]], ["drum", "steel", [-2.4, 0.55, 0.0], 0.04, 0.95], ["drum", "steel", [0, 0.55, 0.0], 0.04, 0.95], ["drum", "steel", [2.4, 0.55, 0.0], 0.04, 0.95], ["box", "steel", [0, 0.55, 0.9], [5.0, 0.05, 0.05]]] },
+    "drums": { "parts": [["drum", "olive", [-1.3, -0.9, 0], 0.36, 1.0], ["drum", "olive", [-0.5, -0.9, 0], 0.36, 1.0], ["drum", "feldgrau", [0.3, -0.9, 0], 0.36, 1.0], ["drum", "olive", [1.1, -0.9, 0], 0.36, 1.0], ["drum", "feldgrau", [-1.3, -0.1, 0], 0.36, 1.0], ["drum", "olive", [-0.5, -0.1, 0], 0.36, 1.0], ["drum", "olive", [0.3, -0.1, 0], 0.36, 1.0], ["drum", "olive", [-1.3, 0.7, 0], 0.36, 1.0], ["drum", "feldgrau", [-0.5, 0.7, 0], 0.36, 1.0], ["drum", "olive", [-0.9, -0.5, 1.0], 0.36, 1.0], ["drum", "olive", [-0.1, -0.5, 1.0], 0.36, 1.0], ["drum", "olive", [1.5, 0.7, 0.36], 0.36, 1.0, 0.36, { "axis": "x", "turn": 25 }]] },
+    "tarpaulin": { "parts": [["box", "wood", [0, 0, 0], [3.3, 2.3, 0.3]], ["ball", "netting", [0, 0, 0.5], [3.5, 2.6, 1.7]], ["ball", "netting", [-0.8, 0.2, 0.7], [1.7, 1.9, 1.7]], ["ball", "netting", [0.9, -0.1, 0.6], [1.6, 1.9, 1.5]]] },
+    "fueltank": { "parts": [["drum", "steel", [0, 0, 1.25], 0.95, 3.8, 0.95, { "axis": "x" }], ["ball", "steel", [1.9, 0, 1.25], [0.7, 1.9, 1.9]], ["ball", "steel", [-1.9, 0, 1.25], [0.7, 1.9, 1.9]], ["box", "concrete", [-1.1, 0, -0.1], [0.5, 1.9, 0.75]], ["box", "concrete", [1.1, 0, -0.1], [0.5, 1.9, 0.75]], ["drum", "steel", [0, 0, 2.1], 0.22, 0.35], ["limb", "steel", [1.5, -0.95, 1.0], [1.5, -1.5, 0.1], 0.07, 0.07]] },
+    "pole": { "parts": [["drum", "wood", [0, 0, -0.3], 0.09, 4.3, 0.07], ["box", "wood", [0, 0, 3.4], [0.09, 1.3, 0.10]], ["box", "wood", [0, 0, 3.0], [0.09, 1.0, 0.10]], ["drum", "marking", [0, 0.55, 3.5], 0.04, 0.13], ["drum", "marking", [0, -0.55, 3.5], 0.04, 0.13]] },
+    "junction": { "parts": [["drum", "wood", [-0.5, 0, -0.3], 0.10, 4.4, 0.08], ["box", "wood", [-0.5, 0, 3.5], [0.10, 1.4, 0.10]], ["box", "feldgrau", [0.35, 0, 0], [0.75, 1.1, 1.7]], ["roof", "snowroof", [0.35, 0, 1.7], [0.95, 1.3, 0.3]], ["box", "marking", [0.35, -0.57, 0.9], [0.42, 0.03, 0.42]], ["limb", "gunmetal", [-0.4, 0.2, 3.3], [0.35, 0.2, 1.7], 0.03, 0.03]] },
+
+    "tent": { "parts": [["roof", "canvas", [0, 0, 0], [3.0, 2.5, 1.75]], ["drum", "wood", [1.5, 0, 0], 0.05, 1.95], ["drum", "wood", [-1.5, 0, 0], 0.05, 1.95], ["box", "leather", [1.49, 0, 0], [0.05, 0.6, 1.0]]] },
+    "hut": { "lamp": [0, -1.7, 1.0], "parts": [["box", "wood", [0, 0, -0.1], [3.6, 2.1, 1.75]], ["roof", "steel", [0, 0, 1.65], [3.9, 2.5, 0.75]], ["box", "window", [-1.0, -1.06, 0.7], [0.5, 0.05, 0.45]], ["box", "window", [1.0, -1.06, 0.7], [0.5, 0.05, 0.45]], ["box", "leather", [0, -1.06, 0.0], [0.6, 0.06, 1.3]]] },
+    "signals": { "lamp": [0, -1.9, 0.9], "parts": [["box", "canvas", [0, 0, 0], [3.4, 2.5, 1.15]], ["roof", "canvas", [0, 0, 1.15], [3.7, 2.9, 1.1]], ["box", "window", [0.0, -1.27, 0.1], [0.7, 0.05, 0.95]], ["drum", "steel", [2.2, 0.9, 0], 0.06, 6.2, 0.03], ["limb", "gunmetal", [2.2, 0.9, 5.9], [0.6, 2.3, 0.0], 0.015, 0.015], ["limb", "gunmetal", [2.2, 0.9, 5.9], [2.4, -1.9, 0.0], 0.015, 0.015], ["box", "steel", [2.2, 0.9, 5.3], [0.05, 1.4, 0.05]], ["box", "steel", [2.2, 0.9, 4.8], [0.05, 1.0, 0.05]], ["box", "olive", [-2.2, -0.7, 0], [0.8, 0.6, 0.7]]] },
+    "bombstore": { "parts": [["bags", "sandbag", 2.05, 2, 70], ["drum", "gunmetal", [-0.2, 0.7, 0.30], 0.26, 1.5, 0.26, { "axis": "x" }], ["drum", "gunmetal", [-0.2, 0.1, 0.30], 0.26, 1.5, 0.26, { "axis": "x" }], ["drum", "gunmetal", [-0.2, -0.5, 0.30], 0.26, 1.5, 0.26, { "axis": "x" }], ["drum", "gunmetal", [-0.2, 0.4, 0.78], 0.26, 1.5, 0.26, { "axis": "x" }], ["drum", "gunmetal", [-0.2, -0.2, 0.78], 0.26, 1.5, 0.26, { "axis": "x" }], ["limb", "gunmetal", [0.55, 0.4, 0.78], [0.85, 0.4, 0.78], 0.26, 0.05], ["limb", "gunmetal", [0.55, -0.2, 0.78], [0.85, -0.2, 0.78], 0.26, 0.05], ["limb", "gunmetal", [0.55, 0.7, 0.30], [0.85, 0.7, 0.30], 0.26, 0.05], ["limb", "gunmetal", [0.55, -0.5, 0.30], [0.85, -0.5, 0.30], 0.26, 0.05], ["box", "wood", [0.2, -1.25, 0], [1.1, 0.5, 0.5]]] },
+
+    "stuka": { "parts": [
+      ["lathe", "desertcamo", 0, 1.30, [[2.55, 0.10], [2.50, 0.36], [2.1, 0.46], [1.2, 0.48], [0.2, 0.44], [-1.2, 0.30], [-2.6, 0.12]]],
+      ["plate", "desertcamo", [[1.35, 0.3, 1.15], [0.05, 0.3, 1.10], [0.10, 1.35, 0.85], [1.15, 1.35, 0.88]], 0.14, { "mirror": true }], ["plate", "desertcamo", [[1.15, 1.35, 0.88], [0.10, 1.35, 0.85], [0.15, 3.35, 1.32], [0.75, 3.35, 1.35]], 0.12, { "mirror": true }],
+      ["plate", "desertcamo", [[-1.95, 0.0, 1.45], [-2.55, 0.0, 1.45], [-2.50, 1.15, 1.47], [-2.10, 1.15, 1.47]], 0.07, { "mirror": true }], ["plate", "desertcamo", [[-1.9, 0, 1.45], [-2.65, 0, 1.40], [-2.75, 0, 2.25], [-2.35, 0, 2.25]], 0.08, { "axis": "y" }],
+      ["lathe", "darkglass", 0, 1.68, [[1.0, 0.05], [0.8, 0.27], [0.0, 0.30], [-0.8, 0.16], [-1.0, 0.04]]], ["limb", "desertcamo", [0.75, 1.30, 0.85], [0.75, 1.30, 0.35], 0.16, 0.20, { "mirror": true }], ["drum", "rubber", [0.80, 1.30, 0.22], 0.22, 0.16, 0.22, { "axis": "y", "mirror": true }], ["drum", "rubber", [-2.35, 0, 1.02], 0.10, 0.10, 0.10, { "axis": "y" }],
+      ["box", "wood", [2.62, 0, 0.45], [0.06, 0.16, 1.7]], ["ball", "marking", [2.66, 0, 1.30], [0.35, 0.28, 0.28]], ["box", "marking", [0.45, 2.45, 1.21], [0.14, 0.55, 0.03], { "mirror": true }], ["box", "marking", [0.45, 2.45, 1.21], [0.5, 0.15, 0.03], { "mirror": true }]
+    ] },
+    "ju52": { "parts": [
+      ["lathe", "desertcamo", 0, 1.45, [[2.85, 0.28], [2.75, 0.44], [2.2, 0.56], [0.5, 0.62], [-1.2, 0.52], [-3.0, 0.16]]],
+      ["plate", "desertcamo", [[1.55, 0.4, 1.12], [-0.35, 0.4, 1.12], [0.10, 4.0, 1.50], [0.85, 4.0, 1.52]], 0.20, { "mirror": true }], ["plate", "desertcamo", [[-2.2, 0, 1.62], [-2.95, 0, 1.62], [-2.85, 1.45, 1.64], [-2.45, 1.45, 1.64]], 0.08, { "mirror": true }], ["plate", "desertcamo", [[-2.1, 0, 1.55], [-3.05, 0, 1.45], [-3.15, 0, 2.65], [-2.65, 0, 2.65]], 0.10, { "axis": "y" }],
+      ["lathe", "desertcamo", 1.75, 1.32, [[2.15, 0.22], [2.05, 0.36], [1.5, 0.36], [0.8, 0.12]], { "mirror": true }], ["box", "wood", [2.22, 1.75, 0.62], [0.06, 0.13, 1.4], { "mirror": true }], ["box", "wood", [2.92, 0, 0.75], [0.06, 0.13, 1.4]], ["box", "darkglass", [2.05, 0, 1.92], [0.55, 0.72, 0.22]],
+      ["box", "darkglass", [0.3, 0.60, 1.50], [2.6, 0.05, 0.18], { "mirror": true }], ["limb", "steel", [1.0, 1.2, 1.1], [0.95, 1.3, 0.4], 0.06, 0.06, { "mirror": true }], ["drum", "rubber", [0.95, 1.35, 0.32], 0.32, 0.22, 0.32, { "axis": "y", "mirror": true }], ["drum", "rubber", [-2.6, 0, 1.0], 0.12, 0.12, 0.12, { "axis": "y" }],
+      ["box", "marking", [0.45, 3.0, 1.49], [0.16, 0.7, 0.03], { "mirror": true }], ["box", "marking", [0.45, 3.0, 1.49], [0.65, 0.17, 0.03], { "mirror": true }]
+    ] },
+    "dakota": { "parts": [
+      ["lathe", "camo", 0, 0, [[4.2, 0.08], [4.0, 0.42], [3.2, 0.72], [0.0, 0.76], [-2.2, 0.56], [-4.3, 0.14]]], ["plate", "camo", [[1.9, 0.5, -0.35], [-0.6, 0.5, -0.35], [-0.45, 2.2, -0.30], [1.75, 2.2, -0.30]], 0.26, { "mirror": true }], ["plate", "camo", [[1.75, 2.2, -0.30], [-0.45, 2.2, -0.30], [0.0, 6.2, 0.15], [0.75, 6.2, 0.15]], 0.20, { "mirror": true }],
+      ["lathe", "camo", 1.95, -0.22, [[2.75, 0.25], [2.65, 0.46], [1.9, 0.46], [0.3, 0.15]], { "mirror": true }], ["drum", "gunmetal", [2.80, 1.95, -0.22], 0.78, 0.02, 0.78, { "axis": "x", "mirror": true }], ["plate", "camo", [[-3.1, 0, 0.15], [-4.2, 0, 0.15], [-4.1, 2.1, 0.18], [-3.6, 2.1, 0.18]], 0.10, { "mirror": true }], ["plate", "camo", [[-3.0, 0, 0.2], [-4.5, 0, 0.1], [-4.6, 0, 1.9], [-3.9, 0, 1.9]], 0.12, { "axis": "y" }], ["box", "darkglass", [3.35, 0, 0.36], [0.6, 1.0, 0.3]],
+      ["box", "marking", [-1.5, 0.64, -0.2], [0.28, 0.06, 0.8], { "mirror": true }], ["box", "marking", [-2.0, 0.60, -0.2], [0.28, 0.06, 0.75], { "mirror": true }], ["box", "darkglass", [-0.9, -0.74, -0.4], [0.7, 0.06, 1.0]]
+    ] },
+
+    "car": { "parts": [["box", "dunkel", [0, 0, 0.42], [3.1, 1.45, 0.55]], ["box", "dunkel", [1.15, 0, 0.75], [1.0, 1.2, 0.38], { "tilt": 5 }], ["box", "leather", [-0.2, 0, 0.95], [0.5, 1.2, 0.35]], ["box", "leather", [-1.1, 0, 0.95], [0.4, 1.2, 0.4]], ["box", "darkglass", [0.55, 0, 0.98], [0.05, 1.3, 0.5], { "tilt": -12 }], ["drum", "rubber", [1.05, 0.75, 0.36], 0.36, 0.2, 0.36, { "axis": "y", "mirror": true }], ["drum", "rubber", [-1.05, 0.75, 0.36], 0.36, 0.2, 0.36, { "axis": "y", "mirror": true }], ["drum", "rubber", [1.25, 0, 1.22], 0.32, 0.14, 0.32], ["ball", "lampglow", [1.60, 0.5, 0.72], [0.12, 0.24, 0.24], { "mirror": true }], ["drum", "gunmetal", [-0.6, 0, 1.0], 0.04, 0.9], ["limb", "gunmetal", [-0.8, 0, 1.9], [0.3, 0, 1.95], 0.05, 0.03]] },
+    "jeep": { "parts": [["box", "olive", [0, 0, 0.45], [2.9, 1.4, 0.45]], ["box", "olive", [0.95, 0, 0.88], [1.0, 1.2, 0.18]], ["box", "leather", [-0.25, 0.32, 0.88], [0.45, 0.45, 0.45], { "mirror": true }], ["box", "darkglass", [0.42, 0, 0.90], [0.05, 1.25, 0.5], { "tilt": -10 }], ["drum", "rubber", [0.95, 0.72, 0.38], 0.38, 0.22, 0.38, { "axis": "y", "mirror": true }], ["drum", "rubber", [-0.95, 0.72, 0.38], 0.38, 0.22, 0.38, { "axis": "y", "mirror": true }], ["drum", "rubber", [-1.5, 0.2, 0.85], 0.36, 0.16, 0.36, { "axis": "x" }], ["limb", "gunmetal", [-0.9, 0, 0.9], [-0.9, 0, 1.75], 0.04, 0.04], ["limb", "gunmetal", [-1.1, 0.08, 1.8], [0.0, 0.08, 1.85], 0.05, 0.03, { "mirror": true }], ["box", "canvas", [-1.0, 0, 0.9], [0.6, 1.1, 0.35]]] },
+    "truck": { "parts": [["box", "dunkel", [-0.2, 0, 0.6], [4.4, 1.5, 0.25]], ["box", "dunkel", [1.25, 0, 0.8], [0.95, 1.5, 1.15]], ["box", "dunkel", [2.0, 0, 0.75], [0.9, 1.05, 0.65]], ["box", "darkglass", [1.74, 0, 1.4], [0.05, 1.25, 0.42]], ["box", "canvas", [-0.95, 0, 0.85], [2.9, 1.65, 1.05]], ["drum", "canvas", [-0.95, 0, 1.85], 0.83, 2.9, 0.83, { "axis": "x", "flat": 0.6 }], ["drum", "rubber", [1.75, 0.75, 0.45], 0.45, 0.26, 0.45, { "axis": "y", "mirror": true }], ["drum", "rubber", [-0.7, 0.75, 0.45], 0.45, 0.30, 0.45, { "axis": "y", "mirror": true }], ["drum", "rubber", [-1.7, 0.75, 0.45], 0.45, 0.30, 0.45, { "axis": "y", "mirror": true }]] },
+    "bowser": { "parts": [["box", "dunkel", [-0.2, 0, 0.6], [4.3, 1.4, 0.25]], ["box", "dunkel", [1.25, 0, 0.8], [0.95, 1.5, 1.15]], ["box", "dunkel", [2.0, 0, 0.75], [0.9, 1.05, 0.65]], ["box", "darkglass", [1.74, 0, 1.4], [0.05, 1.25, 0.42]], ["drum", "steel", [-0.95, 0, 1.6], 0.80, 2.8, 0.80, { "axis": "x" }], ["drum", "marking", [-0.95, 0, 1.6], 0.81, 0.22, 0.81, { "axis": "x" }], ["drum", "steel", [-0.95, 0, 2.3], 0.25, 0.25], ["drum", "rubber", [1.75, 0.75, 0.45], 0.45, 0.26, 0.45, { "axis": "y", "mirror": true }], ["drum", "rubber", [-1.3, 0.75, 0.45], 0.45, 0.30, 0.45, { "axis": "y", "mirror": true }]] },
+    "boat": { "parts": [["hull", "wood", [4.6, 1.7, 0.8]], ["box", "wood", [0.8, 0, 0.45], [0.35, 1.45, 0.07]], ["box", "wood", [-0.6, 0, 0.45], [0.35, 1.45, 0.07]], ["limb", "wood", [0.2, 0.6, 0.75], [-1.1, 2.0, 0.15], 0.04, 0.03, { "mirror": true }], ["box", "wood", [-1.2, 1.95, 0.08], [0.6, 0.2, 0.04], { "turn": -45 }], ["box", "wood", [-1.2, -1.95, 0.08], [0.6, 0.2, 0.04], { "turn": 45 }]] },
+    "engine": { "parts": [["box", "gunmetal", [0, 0, 0.55], [4.6, 1.3, 0.35]], ["drum", "gunmetal", [0.55, 0, 1.6], 0.72, 3.3, 0.72, { "axis": "x" }], ["drum", "steel", [2.15, 0, 1.6], 0.60, 0.25, 0.50, { "axis": "x" }], ["drum", "gunmetal", [1.75, 0, 2.2], 0.22, 0.75, 0.28], ["drum", "gunmetal", [0.7, 0, 2.2], 0.28, 0.42, 0.20], ["box", "feldgrau", [-1.6, 0, 0.85], [1.4, 1.75, 1.9]], ["box", "gunmetal", [-1.65, 0, 2.75], [1.7, 1.95, 0.12]], ["drum", "steel", [1.5, 0.72, 0.5], 0.48, 0.14, 0.48, { "axis": "y", "mirror": true }], ["drum", "steel", [0.45, 0.72, 0.5], 0.48, 0.14, 0.48, { "axis": "y", "mirror": true }], ["drum", "steel", [-0.6, 0.72, 0.5], 0.48, 0.14, 0.48, { "axis": "y", "mirror": true }], ["box", "steel", [0.45, 0.82, 0.45], [2.2, 0.06, 0.1], { "mirror": true }], ["ball", "lampglow", [2.4, 0, 1.75], [0.2, 0.35, 0.35]]] },
+    "wagon": { "parts": [["box", "gunmetal", [0, 0, 0.5], [4.5, 1.3, 0.25]], ["box", "wood", [0, 0, 0.75], [4.4, 1.75, 1.7]], ["drum", "gunmetal", [0, 0, 2.43], 0.92, 4.55, 0.92, { "axis": "x", "flat": 0.3 }], ["box", "leather", [0, 0.89, 0.85], [1.1, 0.05, 1.45], { "mirror": true }], ["drum", "steel", [1.4, 0.72, 0.4], 0.38, 0.14, 0.38, { "axis": "y", "mirror": true }], ["drum", "steel", [-1.4, 0.72, 0.4], 0.38, 0.14, 0.38, { "axis": "y", "mirror": true }]] },
+
+    "barracks": { "lamp": [0, -2.1, 1.0], "parts": [["box", "wood", [0, 0, -0.2], [4.3, 2.4, 2.0]], ["roof", "snowroof", [0, 0, 1.8], [4.7, 3.0, 1.15]], ["box", "window", [-1.4, -1.21, 0.75], [0.5, 0.05, 0.55]], ["box", "window", [1.4, -1.21, 0.75], [0.5, 0.05, 0.55]], ["box", "leather", [0, -1.21, 0], [0.7, 0.06, 1.45]], ["drum", "gunmetal", [1.3, 0.4, 2.3], 0.10, 1.2]] },
+    "cabin": { "lamp": [0, -1.8, 0.9], "parts": [["box", "wood", [0, 0, -0.2], [3.0, 2.2, 1.8]], ["roof", "snowroof", [0, 0, 1.6], [3.5, 2.9, 1.2]], ["box", "window", [-0.8, -1.11, 0.65], [0.5, 0.05, 0.5]], ["box", "leather", [0.6, -1.11, 0], [0.65, 0.06, 1.3]], ["box", "stone", [1.0, 0.4, 1.9], [0.45, 0.45, 1.3]]] },
+    "cell": { "parts": [["box", "concrete", [0, 0, 0], [4.7, 2.6, 0.25]], ["drum", "steel", [-1.6, 0.55, 0.25], 0.45, 1.5], ["drum", "steel", [-0.53, 0.55, 0.25], 0.45, 1.5], ["drum", "steel", [0.53, 0.55, 0.25], 0.45, 1.5], ["drum", "steel", [1.6, 0.55, 0.25], 0.45, 1.5], ["drum", "steel", [-1.6, -0.55, 0.25], 0.45, 1.5], ["drum", "steel", [-0.53, -0.55, 0.25], 0.45, 1.5], ["drum", "steel", [0.53, -0.55, 0.25], 0.45, 1.5], ["drum", "steel", [1.6, -0.55, 0.25], 0.45, 1.5], ["drum", "rail", [0, 0, 1.95], 0.11, 5.1, 0.11, { "axis": "x" }], ["limb", "rail", [-1.6, 0.55, 1.7], [-1.6, -0.55, 1.95], 0.06, 0.06], ["limb", "rail", [1.6, 0.55, 1.95], [1.6, -0.55, 1.7], 0.06, 0.06]] },
+    "duct": { "parts": [["drum", "concrete", [0, 0, 0.25], 1.0, 5.2, 1.0, { "axis": "x" }], ["drum", "leather", [-2.55, 0, 0.25], 0.78, 0.2, 0.78, { "axis": "x" }], ["box", "concrete", [-1.4, 0, -0.2], [0.4, 2.4, 0.9]], ["box", "concrete", [1.4, 0, -0.2], [0.4, 2.4, 0.9]]] },
+    "cairn": { "parts": [["ball", "snowrock", [0, 0, 0.2], [1.3, 1.2, 0.6]], ["ball", "snowrock", [0.05, 0, 0.6], [0.95, 0.9, 0.5]], ["ball", "snowrock", [0, 0.05, 0.95], [0.65, 0.65, 0.42]], ["ball", "snowrock", [0, 0, 1.25], [0.4, 0.4, 0.35]], ["drum", "wood", [0.1, 0, 1.2], 0.04, 1.3]] }
+  }
+}
