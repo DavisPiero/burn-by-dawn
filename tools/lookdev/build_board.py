@@ -4,7 +4,7 @@ Burn by Dawn - look-dev board builder (ART-ISO.md, phase I0).
 Builds a 3/4 diorama of France in Blender, straight from the game's own data
 (data/map.json, terrain.json, enemies.json), so the look-dev frames sit on the
 real board. It settles the look the iso view aims at: simple inked models in
-near-real colours on rolling, bevelled hexes, under a bright full moon, the garrison's torchlight, the blast.
+soft pastels on finely chamfered hexes, under a bright full moon, the garrison's torchlight, the blast.
 Art heights, models and lights here are look-dev only: no rule reads them.
 
 Headless, never touching an open scene (from the repo folder):
@@ -34,7 +34,7 @@ REPO = globals().get("REPO") or os.path.dirname(os.path.dirname(os.path.dirname(
 MAP = globals().get("MAP", "map.json")
 
 HEX = 3.0          # hex circumradius in metres (diorama scale)
-BASE = 2.0         # thickness of the board under ground level
+BASE = 1.7         # thickness of the board under ground level
 WATER = -1.05      # the water's surface, below the bank
 SEED = 7
 LINE = 0.055       # the ink line's thickness, metres
@@ -50,23 +50,23 @@ def rgb(h):
 # The paper board's palette (src/render/theme.js PALETTE), and its tints.
 PAPER, INK, GREEN = rgb("#F2E8D5"), rgb("#1A1A18"), rgb("#5C6B4A")
 RED, BLUE, FIRE, LEADER, MEADOW = rgb("#C1272D"), rgb("#3D5A73"), rgb("#C98249"), rgb("#2F7BBF"), rgb("#D3D6B7")
-# The land's: a step from the print toward the real thing, still few and flat.
-LEAVES = [rgb("#4B6339"), rgb("#5B7342"), rgb("#40573A")]
-HEDGE, EARTH, DIRT, RUT = rgb("#465E36"), rgb("#6B533A"), rgb("#A89272"), rgb("#95805F")
-CANAL = rgb("#1F4A58")
+# The land's: the print's pastels, leaning a little toward the real thing.
+LEAVES = [rgb("#7A8C62"), rgb("#87986E"), rgb("#70825B")]
+HEDGE, EARTH, DIRT, RUT = rgb("#71835A"), rgb("#8E7C63"), rgb("#CDB78F"), rgb("#B49E77")
+CANAL = rgb("#4C6B80")
 TORCH = (1.0, 0.80, 0.42)                              # a torch's straw yellow
 LAMP = (1.0, 0.66, 0.30)                               # windows, lanterns
 
 # terrain id -> (ground colour, the second colour it is patched with, art height, how much it rolls).
 GROUND = {
-    "field": ("#8B9B62", "#7B8C56", 0.0, 1.0), "track": ("#929C66", "#A0976A", 0.0, 0.6),
-    "hedgerow": ("#82935A", "#738550", 0.0, 0.9), "wood": ("#627146", "#6C6846", 0.1, 1.0),
-    "orchard": ("#939F62", "#839258", 0.0, 0.8), "marsh": ("#74855A", "#5A7263", -0.3, 0.7),
-    "ridge": ("#A29C68", "#8A9055", 1.5, 1.3), "farmhouse": ("#A99A70", "#93995E", 0.0, 0.15),
-    "emplacement": ("#A48D62", "#8F8A58", 0.0, 0.15), "depot": ("#A08C68", "#8C7C5C", 0.0, 0.1),
-    "canal": ("#1F4A58", None, WATER, 0.0), "bridge": ("#1F4A58", None, WATER, 0.0), "lock": ("#1F4A58", None, WATER, 0.0),
+    "field": ("#C1CA9D", "#B9C394", 0.0, 1.0), "pale": ("#D3D2AC", "#CACB9F", 0.0, 1.0), "track": ("#D9D3B2", "#D0CCA6", 0.0, 0.6),
+    "hedgerow": ("#BDC698", "#B4BE8E", 0.0, 0.9), "wood": ("#9DAA7A", "#A5A67C", 0.1, 1.0),
+    "orchard": ("#BBC792", "#B2BF89", 0.0, 0.8), "marsh": ("#AFB99D", "#A3B2A0", -0.25, 0.7),
+    "ridge": ("#C3BE98", "#B7B98F", 1.3, 1.2), "farmhouse": ("#DDD2B0", "#D3CDA6", 0.0, 0.15),
+    "emplacement": ("#D6C59C", "#CCBF97", 0.0, 0.15), "depot": ("#D6C7A2", "#CABB97", 0.0, 0.1),
+    "canal": ("#3A5E7C", None, WATER, 0.0), "bridge": ("#3A5E7C", None, WATER, 0.0), "lock": ("#3A5E7C", None, WATER, 0.0),
 }
-PLAIN = ("#9A9A90", "#8C8C82", 0.0, 0.5)
+PLAIN = ("#D2CDBB", "#C8C3B1", 0.0, 0.5)
 WET = {"canal", "bridge", "lock"}
 NEIGHBOURS = [(0, -1), (1, -1), (1, 0), (0, 1), (-1, 1), (-1, 0)]   # src/hex.js NEIGHBOR_DIRS
 FACINGS = ["NW", "NE", "E", "SE", "SW", "W"]                         # src/hex.js DIRECTION_NAMES
@@ -169,7 +169,7 @@ def math_node(t, op, a, b=None, c=None, clamp=False):
     return n.outputs[0]
 
 
-def printed(name, colour, dots=0.30, grain=0.05, patch=None):
+def printed(name, colour, dots=0.30, grain=0.05, patch=None, steps=0):
     """The annual's print under real light: flat spot colour, lit by every lamp,
     with Ben-Day dots coming up in the shade and a little paper grain."""
     if name in _mats:
@@ -212,8 +212,14 @@ def printed(name, colour, dots=0.30, grain=0.05, patch=None):
         two = n.new("ShaderNodeMix")
         two.data_type = "RGBA"
         two.inputs[6].default_value, two.inputs[7].default_value = (*colour, 1), (*patch, 1)
-        link(math_node(t, "DIVIDE", math_node(t, "SUBTRACT", big.outputs[0], 0.50), 0.05, clamp=True), two.inputs[0])
+        link(math_node(t, "DIVIDE", math_node(t, "SUBTRACT", big.outputs[0], 0.42), 0.18, clamp=True), two.inputs[0])
         link(two.outputs[2], scale.inputs[1])
+    if steps:      # shade in a few flat steps, soft at the edges, as a colourist lays it
+        b = math_node(t, "MULTIPLY", bw.outputs[0], steps)
+        part = math_node(t, "FRACT", b)
+        soft = math_node(t, "DIVIDE", math_node(t, "SUBTRACT", part, 0.40), 0.20, clamp=True)
+        flat = math_node(t, "DIVIDE", math_node(t, "ADD", math_node(t, "SUBTRACT", b, part), math_node(t, "ADD", soft, 0.12)), steps)
+        k = math_node(t, "MULTIPLY", k, math_node(t, "DIVIDE", flat, math_node(t, "MAXIMUM", bw.outputs[0], 0.02)))
     link(s2r.outputs[0], scale.inputs[0])
     final = n.new("ShaderNodeVectorMath")
     final.operation = "SCALE"
@@ -511,20 +517,20 @@ def smooth(x):
 
 def level(p):
     """The land's slow roll, the same function all over the board."""
-    return 0.62 * noise.noise(Vector((p.x / 8.5, p.y / 8.5, 3.1))) + 0.13 * noise.noise(Vector((p.x / 2.7, p.y / 2.7, 8.4)))
+    return 0.27 * noise.noise(Vector((p.x / 8.5, p.y / 8.5, 3.1))) + 0.04 * noise.noise(Vector((p.x / 2.7, p.y / 2.7, 8.4)))
 
 
 class Land:
     """The ground's height. Each hex is a tile of its own, a little higher or lower than
     the next and rolling, its edges bevelled; roads and the railway are cut level through."""
-    RINGS = (0.22, 0.44, 0.62, 0.74, 0.82, 0.88, 0.93, 0.97, 1.0)
+    RINGS = (0.25, 0.5, 0.68, 0.78, 0.86, 0.91, 0.947, 0.972, 1.0)
     SIDE = 6       # points along each edge
 
     def __init__(self, cells, roads, rail):
         self.cells = cells
         rng = random.Random(SEED + 1)
         made = {"farmhouse", "emplacement", "depot", "track"}
-        self.base = {h: GROUND.get(t, PLAIN)[2] + (0 if t in WET or t in made else rng.uniform(-0.13, 0.13)) for h, t in sorted(cells.items())}
+        self.base = {h: GROUND.get(t, PLAIN)[2] + (0 if t in WET or t in made else rng.uniform(-0.035, 0.035)) for h, t in sorted(cells.items())}
         self.roads, self.rail = self.tree(roads), self.tree([rail])
 
     @staticmethod
@@ -547,7 +553,7 @@ class Land:
         z = self.base.get(h, 0.0) + level(p) * GROUND.get(t, PLAIN)[3]
         flat = Vector((p.x, p.y, 0))
         w = 1 - smooth((self.roads.find(flat)[2] - 1.0) / 0.9)
-        z += (level(p) * 0.6 - 0.16 - z) * w
+        z += (level(p) * 0.6 - 0.13 - z) * w
         w = 1 - smooth((self.rail.find(flat)[2] - 1.5) / 1.1)
         return z + (-0.06 - z) * w
 
@@ -558,12 +564,12 @@ class Land:
     def surface(self, h, s, k, f):
         """A point of hex h's top: ring s (1 is the rim), edge k, f of the way along it."""
         c = at(*h)
-        corner = [Vector((math.cos(math.radians(60 * (k + i) + 30)), math.sin(math.radians(60 * (k + i) + 30)), 0)) * HEX * 0.994 for i in (0, 1)]
+        corner = [Vector((math.cos(math.radians(60 * (k + i) + 30)), math.sin(math.radians(60 * (k + i) + 30)), 0)) * HEX * 0.993 for i in (0, 1)]
         p = c + (corner[0] + (corner[1] - corner[0]) * f) * s
         wet = [self.shore(h, k + i) for i in (-1, 0, 1)]
         bank = wet[1] + (((wet[0] + wet[1]) / 2 - wet[1]) * max(0, 1 - 3 * f) if f < 0.5 else ((wet[2] + wet[1]) / 2 - wet[1]) * max(0, 3 * f - 2))
-        inwards, wide, deep = (1 - s) * HEX * math.sqrt(3) / 2, 0.36 + 0.75 * bank, 0.24 + 0.36 * bank
-        z = self.z(p, h) - (deep * (1 - inwards / wide) ** 1.6 if inwards < wide else 0)
+        inwards, wide, deep = (1 - s) * HEX * math.sqrt(3) / 2, 0.14 + 0.55 * bank, 0.09 + 0.40 * bank
+        z = self.z(p, h) - (deep * (1 - inwards / wide) ** (1 + 0.5 * bank) if inwards < wide else 0)
         return Vector((p.x, p.y, z))
 
     def shore(self, h, k):
@@ -589,7 +595,8 @@ def build_ground(coll, land):
     by = {}
     for h, t in land.cells.items():
         if t not in WET:
-            by.setdefault(t, []).append(h)
+            made = any(land.cells.get((h[0] + a, h[1] + b)) in WET | {"track"} for a, b in NEIGHBOURS)
+            by.setdefault("pale" if t == "field" and made else t, []).append(h)
     earth = bmesh.new()
     for t, hexes in by.items():
         colour, patch, *_ = GROUND.get(t, PLAIN)
@@ -602,7 +609,7 @@ def build_ground(coll, land):
                 j = (i + 1) % len(rim)
                 earth.faces.new((lo[i], lo[j], hi[j], hi[i]))
         obj(coll, "ground_" + t, bm, printed("ground_" + t, rgb(colour), patch=rgb(patch)), line=0, smooth=True)
-    obj(coll, "earth", earth, printed("earth", EARTH, patch=rgb("#5A4632")), line=0)
+    obj(coll, "earth", earth, printed("earth", EARTH, patch=rgb("#827059")), line=0)
 
 
 def build_water(coll, land):
@@ -616,9 +623,9 @@ def build_water(coll, land):
             if n in land.cells and land.cells[n] not in WET:      # a pale lap of water along the bank
                 d = at(a, b)
                 mid = at(*h) + d * 0.478
-                box(foam, Vector((mid.x, mid.y, WATER)), (0.13, HEX * 0.96, 0.02), math.atan2(d.y, d.x))
+                box(foam, Vector((mid.x, mid.y, WATER)), (0.08, HEX * 0.96, 0.02), math.atan2(d.y, d.x))
     obj(coll, "water", bm, water(), line=0)
-    obj(coll, "foam", foam, printed("foam", rgb("#7FA3A6"), dots=0), line=0)
+    obj(coll, "foam", foam, printed("foam", rgb("#9DB4BC"), dots=0), line=0)
 
 
 def bends(c, others):
@@ -672,7 +679,7 @@ def build_roads(coll, land, runs):
         swath(bed, run, [(-1.05, -0.12), (-0.85, 0.02), (-0.44, 0.0), (0, 0.035), (0.44, 0.0), (0.85, 0.02), (1.05, -0.12)], height)
         for o in (-0.44, 0.44):
             swath(ruts, run, [(o - 0.13, 0.03), (o + 0.13, 0.03)], height)
-    obj(coll, "road", bed, printed("road", DIRT, patch=rgb("#9E8966")), line=0, smooth=True)
+    obj(coll, "road", bed, printed("road", DIRT, patch=rgb("#C6AF86")), line=0, smooth=True)
     obj(coll, "ruts", ruts, printed("ruts", RUT), line=0, smooth=True)
 
 
@@ -710,7 +717,7 @@ def build_railway(land, path, bridge):
     bed = bmesh.new()
     for s in sides:
         swath(bed, s, [(-1.5, -0.2), (-0.95, 0.14), (0, 0.16), (0.95, 0.14), (1.5, -0.2)], lambda p: 0.0)
-    obj(land, "ballast", bed, printed("ballast", rgb("#8D8577"), patch=rgb("#7C7467")), line=0)
+    obj(land, "ballast", bed, printed("ballast", rgb("#C3BAA5"), patch=rgb("#B9B09A")), line=0)
     ties, rails = bmesh.new(), bmesh.new()
     for p, d in along(path, 0.78):
         if gap[0] < p.x < gap[1]:
@@ -719,14 +726,14 @@ def build_railway(land, path, bridge):
     for s in sides:
         for off in (-0.5, 0.5):
             ribbon(rails, [p + Vector((0, off, 0)) for p in s], 0.12, 0.34, 0.1)
-    obj(land, "ties", ties, printed("ties", rgb("#4B3A2A")), line=0)
+    obj(land, "ties", ties, printed("ties", rgb("#5E5142")), line=0)
     obj(land, "rails", rails, printed("rails", rgb("#23231F")), line=0)
 
 
 def build_bridge(coll, bridge, blown):
     a, b = at(*bridge[0]), at(*bridge[-1])
     x0, x1, y = a.x - HEX * 0.95, b.x + HEX * 0.95, a.y
-    steel, deck, stone = printed("steel", rgb("#47525A")), printed("deck", rgb("#7A6448")), printed("pier", rgb("#A39A87"))
+    steel, deck, stone = printed("steel", rgb("#56636C")), printed("deck", rgb("#9A8A6C")), printed("pier", rgb("#CBBFA6"))
     bm = bmesh.new()
     for x in (x0 + 1.2, a.x + (b.x - a.x) * 0.34, a.x + (b.x - a.x) * 0.66, x1 - 1.2):
         box(bm, Vector((x, y, -BASE)), (1.1, 3.6, BASE + 0.35))
@@ -841,13 +848,13 @@ def build_growth(coll, land, links, rng):
             g = spot(p, rng.uniform(-1.5, 1.5), rng.uniform(-1.2, 1.2))
             for k in range(3):
                 drum(tufts, g + Vector((0.16 * (k - 1), 0, -0.02)), 0.07, rng.uniform(.25, .42), 0.015, 4)
-    flowing(obj(coll, "hedge", hedge, printed("hedge", HEDGE, patch=rgb("#587044")), line=0, smooth=True), 0.11, 3)
+    flowing(obj(coll, "hedge", hedge, printed("hedge", HEDGE, patch=rgb("#7B8C64"), steps=4), line=0, smooth=True), 0.11, 3)
     for i, bm in enumerate(crowns):
-        obj(coll, f"crowns{i}", bm, printed(f"leaf{i}", LEAVES[i]), line=0.08, smooth=True)
-    obj(coll, "stems", stems, printed("trunk", rgb("#5B4630")), line=0)
-    obj(coll, "reeds", reeds, printed("reed", rgb("#8C8F55")), line=0)
-    obj(coll, "tufts", tufts, printed("tuft", rgb("#647C3B")), line=0)
-    obj(coll, "pools", pools, printed("puddle", rgb("#3D6468"), dots=0), line=0)
+        obj(coll, f"crowns{i}", bm, printed(f"leaf{i}", LEAVES[i], steps=4), line=0.08, smooth=True)
+    obj(coll, "stems", stems, printed("trunk", rgb("#6B5A46")), line=0)
+    obj(coll, "reeds", reeds, printed("reed", rgb("#8A9468")), line=0)
+    obj(coll, "tufts", tufts, printed("tuft", rgb("#93A06F")), line=0)
+    obj(coll, "pools", pools, printed("puddle", rgb("#87A0A6"), dots=0), line=0)
 
 
 def house(walls, roofs, windows, p, w, d, h, rz=0.0):
@@ -906,15 +913,15 @@ def build_places(coll, lights, land, exchange, rng):
         else:
             drum(tank, p + Vector((0, 0, 0.95)), 0.75, 3.4, seg=18, rz=math.pi / 2, rx=math.pi / 2)
             box(tank, p, (3.0, 1.0, 0.3))
-    obj(coll, "walls", walls, printed("wall", rgb("#D6C5A0")))
-    obj(coll, "roofs_red", red, printed("roof_red", rgb("#A5523A")))
-    obj(coll, "roofs_blue", slate, printed("roof_blue", rgb("#576878")))
+    obj(coll, "walls", walls, printed("wall", rgb("#E6DABC")))
+    obj(coll, "roofs_red", red, printed("roof_red", rgb("#AE6456")))
+    obj(coll, "roofs_blue", slate, printed("roof_blue", rgb("#74869A")))
     obj(coll, "windows", win, glow("window", (1.0, 0.68, 0.30), 2.6), line=0.03)
-    obj(coll, "gates", gates, printed("gate", rgb("#7A6448")))
-    obj(coll, "sandbags", misc, printed("sandbag", rgb("#B49C6E")))
-    obj(coll, "drums", drums, printed("drum", rgb("#5F6B42")))
-    obj(coll, "net", net, printed("net", rgb("#6F7046")))
-    obj(coll, "tank", tank, printed("tank", rgb("#6B6C60")))
+    obj(coll, "gates", gates, printed("gate", rgb("#9A8A6C")))
+    obj(coll, "sandbags", misc, printed("sandbag", rgb("#C6B188")))
+    obj(coll, "drums", drums, printed("drum", rgb("#6E7A56")))
+    obj(coll, "net", net, printed("net", rgb("#86845C")))
+    obj(coll, "tank", tank, printed("tank", rgb("#7E7F70")))
 
 
 # ---------------------------------------------------------------- pieces
@@ -954,7 +961,7 @@ def figures(coll, name, places, smock, helmet):
 
 def trooper(coll, p, i):
     top = stand(coll, f"ours_{i}", p, GREEN, LEADER if i == 0 else PAPER)
-    figures(coll, f"ours_{i}", [(top, Vector((1, 0.15 * (i % 3 - 1), 0)).normalized(), 0.9)], rgb("#DCC88E"), rgb("#A3AB6C"))
+    figures(coll, f"ours_{i}", [(top, Vector((1, 0.15 * (i % 3 - 1), 0)).normalized(), 0.9)], rgb("#D2C28E"), rgb("#8F9A62"))
 
 
 def garrison(coll, lights, p, facing, enemy, seen, land):
@@ -1032,7 +1039,7 @@ def build_train(coll, lights, line):
             bulb = bmesh.new()
             ball(bulb, nose, (0.5, 0.5, 0.5), 2)
             obj(coll, "headlamp", bulb, glow("headlamp", (1.0, 0.93, 0.75), 14), line=0)
-            lamp(lights, "headlamp", "SPOT", nose + d * 0.3, (1.0, 0.9, 0.7), 9000, 0.15, aim=d * 6 + Vector((0, 0, -0.75)), cone=math.radians(38), blend=0.7, reach=34)
+            lamp(lights, "headlamp", "SPOT", nose + d * 0.3, (1.0, 0.94, 0.82), 15000, 0.15, aim=d * 6 + Vector((0, 0, -0.75)), cone=math.radians(44), blend=0.8, reach=44)
         else:
             box(body, p + z, (4.3, 1.8, 1.7), rz)
             box(trim, p + z + Vector((0, 0, 1.7)), (4.45, 1.95, 0.16), rz)
@@ -1079,8 +1086,8 @@ def build_blast(coll, lights, bridge, rng):
         s = rng.uniform(.2, .6)
         box(junk, c + Vector((far * math.cos(a), far * math.sin(a) * .8, rng.uniform(.5, 6))), (s * 2, s * .5, s * .4), rng.uniform(0, 3), rng.uniform(0, 3))
     obj(coll, "debris", junk, printed("debris", rgb("#3B362E")), line=0.03)
-    lamp(lights, "blast_low", "POINT", c + Vector((0, -0.5, 8.0)), (1.0, 0.33, 0.07), 19000, 1.6, reach=60)
-    lamp(lights, "blast_high", "POINT", c + Vector((0, -3.0, 15.0)), (1.0, 0.40, 0.11), 12000, 2.0, reach=70)
+    lamp(lights, "blast_low", "POINT", c + Vector((0, -0.5, 8.0)), (1.0, 0.36, 0.09), 13000, 1.6, reach=60)
+    lamp(lights, "blast_high", "POINT", c + Vector((0, -3.0, 15.0)), (1.0, 0.43, 0.14), 8500, 2.0, reach=70)
 
 
 # ---------------------------------------------------------------- the night's light, camera, render
@@ -1090,11 +1097,11 @@ def build_blast(coll, lights, bridge, rng):
 # paper board prints them, and the water between it and the camera shines.
 #        night  key colour          power  azim  elev   sky fill               power  table               lamps  shimmer
 HOURS = [
-    (0.0, (0.58, 0.76, 1.00), 3.30, 318, 40, (0.34, 0.50, 0.95), 0.36, (0.010, 0.018, 0.042), 1.00, 1.7),
-    (0.6, (0.70, 0.82, 1.00), 2.60, 305, 32, (0.46, 0.56, 0.88), 0.46, (0.045, 0.058, 0.090), 0.95, 1.1),
-    (0.7, (1.00, 0.66, 0.52), 1.60, 80, 9, (0.66, 0.60, 0.72), 0.60, (0.090, 0.085, 0.110), 0.70, 0.8),
-    (0.93, (1.00, 0.74, 0.46), 5.60, 78, 20, (0.62, 0.62, 0.78), 0.48, (0.200, 0.150, 0.125), 0.40, 1.0),
-    (1.0, (1.00, 0.82, 0.58), 5.80, 80, 26, (0.70, 0.68, 0.78), 0.55, (0.260, 0.210, 0.170), 0.15, 0.9),
+    (0.0, (0.79, 0.89, 1.00), 2.55, 320, 43, (0.42, 0.54, 0.84), 0.24, (0.014, 0.022, 0.044), 1.00, 1.2),
+    (0.6, (0.87, 0.92, 1.00), 1.90, 305, 33, (0.58, 0.63, 0.80), 0.33, (0.045, 0.058, 0.090), 0.95, 1.1),
+    (0.7, (1.00, 0.66, 0.52), 1.10, 80, 9, (0.66, 0.60, 0.72), 0.40, (0.090, 0.085, 0.110), 0.70, 0.8),
+    (0.93, (1.00, 0.79, 0.57), 3.10, 78, 20, (0.64, 0.63, 0.76), 0.36, (0.255, 0.205, 0.175), 0.40, 0.8),
+    (1.0, (1.00, 0.85, 0.66), 3.30, 80, 26, (0.70, 0.68, 0.76), 0.40, (0.260, 0.210, 0.170), 0.15, 0.9),
 ]
 _full = {}
 
@@ -1136,7 +1143,18 @@ def set_night(t):
 def build_table(coll):
     bm = bmesh.new()
     box(bm, Vector((45, -27, -BASE - 2.1)), (900, 900, 2.0))
-    obj(coll, "table", bm, glow("table", (0.02, 0.03, 0.06), 1.0), line=0)
+    m = glow("table", (0.02, 0.03, 0.06), 1.0)
+    # A soft pool of light round the board, falling away to the corners of the frame.
+    t = m.node_tree
+    if "pool_of_light" not in t.nodes:
+        geo, off = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeVectorMath")
+        off.name, off.operation = "pool_of_light", "DISTANCE"
+        off.inputs[1].default_value = (45, -22, -BASE - 1.1)
+        t.links.new(geo.outputs["Position"], off.inputs[0])
+        fall = math_node(t, "DIVIDE", off.outputs["Value"], 75.0, clamp=True)
+        em = next(n for n in t.nodes if n.type == "EMISSION")
+        t.links.new(math_node(t, "SUBTRACT", 1.45, math_node(t, "MULTIPLY", math_node(t, "MULTIPLY", fall, fall), 0.85)), em.inputs["Strength"])
+    obj(coll, "table", bm, m, line=0)
 
 
 def build_camera(coll, cells):
