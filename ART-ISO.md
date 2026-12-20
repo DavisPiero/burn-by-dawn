@@ -11,7 +11,7 @@ board *draws* it. The phases (I0 to I7) and their gates are in `ROADMAP.md`. Sec
 numbers (§4, §6) are SPEC.md's.
 
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
-cinematic look, the land past the edge) is in stills, waiting on the operator. Nothing is in the
+cinematic look, the land past the edge) signed off in stills (21 Dec 2026). Nothing is in the
 game yet.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 

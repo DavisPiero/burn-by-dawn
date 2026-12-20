@@ -4,14 +4,14 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 20 Dec 2026: I0b, every map in the isometric look, built and waiting for sign-off.
+Last updated: 21 Dec 2026: I0b, every map in the isometric look, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, pushed.** The game is unchanged since M62. The margin says build M62.
+- **`main` is M62 plus I0 and I0b, pushed.** The game is unchanged since M62. The margin says build M62.
 - **The isometric view** (the operator's, 20 Dec 2026) is a second way to draw the board, a lit
   3/4 diorama, beside the paper one. Phases are in ROADMAP.md; the look is in `ART-ISO.md`.
-- **Phase I0b is on the branch `i0b-primitives`, not merged.** Stills only, nothing in `src/`: all 45
+- **Phase I0b is done** (signed off 21 Dec 2026). Stills only, nothing in `src/`: all 45
   terrains and 41 objects as plain models, all five maps with land running on past the edge, a
   first-light France and a scale sheet, in `docs/lookdev/maps/`. The look is now cinematic: no
   ink line, no printed dots. Its data is `data/iso/terrain-art.json`, with a test.
@@ -19,12 +19,11 @@ Last updated: 20 Dec 2026: I0b, every map in the isometric look, built and waiti
 
 ## Next
 
-1. **The operator looks at `docs/lookdev/maps/`**: the proportions, and the land past the edge.
-   What already looks wrong, with a fix for each, is the table in `ART-ISO.md` (The maps in stills).
-2. France's quality pass, in stills (I3b in ROADMAP.md): the moon on the water, ground, models.
-3. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
+1. France's quality pass, in stills (I3b in ROADMAP.md): the moon on the water, ground, models; and the fixes in `ART-ISO.md`
+   (The maps in stills) that fall to it.
+2. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
    M62's. Plan it first and wait for the operator's go-ahead.
-4. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
+3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
 
 ## Open with the operator
 

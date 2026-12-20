@@ -390,7 +390,7 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I0b, every map in plain form**, stills waiting on the operator; then **I1, close the seams**, the isometric view's second phase (`ART-ISO.md`; phases
+**I1, close the seams**, not started (I0b, every map in plain form, signed off 21 Dec 2026): the isometric view's second phase (`ART-ISO.md`; phases
 I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
