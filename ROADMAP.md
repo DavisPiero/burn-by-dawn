@@ -45,10 +45,10 @@ switch, with the paper view unharmed. France goes all the way through first.
 | **I1** Close the seams | Everything outside `board.js` that assumes a flat SVG board (ten places, `ART-ISO.md`); the skin switch; a test that both boards keep the contract. No visible change | All tests pass; the bot's numbers byte-identical to M62's |
 | **I2** Grey-box, playable | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
 | **I3** Readability parity | The rest of the view fields; silhouettes; tall ground fading; zoom; a quarter turn if it reads; fits 1280x800 | A playtest where every risk reads as well as on paper |
-| **I4** Light | The night's light from dusk to dawn; lanterns; flashes; blasts and fires; grade and grain | In-game frames match the I0 stills |
+| **I4** Light | The night's light from full moon to dawn; torchlight; the train's lamp; shimmering water; flashes; blasts, sparks and fires; the ink line and halftone shade | In-game frames match the I0 stills |
 | **I5** The France kit | Terrain, bridge, six men, garrison, Dakota, train, canisters and chutes, from Blender | France plays fully dressed |
 | **I6** Animation | Men and garrison walking and acting; the flyovers; the train and the boat | A recorded playthrough the operator is happy to show |
-| **I7** Widen and polish | Desert, Italy and Norway kits; the course; speed on a mid-range laptop and over GitHub Pages; whether the right page is restyled | Every mission plays in both views; the new-map checklist is in SPEC |
+| **I7** Widen and polish | Desert, Italy and Norway kits; the course; speed on a mid-range laptop and over GitHub Pages; drifting cloud shadows; whether the right page is restyled | Every mission plays in both views; the new-map checklist is in SPEC |
 
 **Assets** (from I5): one master `.blend` per theatre, a collection per terrain id named as in
 `terrain.json`, set pieces named by objective id, one rig for our men and one for the garrison,

@@ -184,3 +184,10 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0 | Q and E cannot turn the iso board between them, as is usual: E passes a charge. Q alone, a quarter turn a press, is proposed
 2026-12-20 | i0 | The look-dev stills are rendered by a separate headless Blender from factory settings, never the MCP; the starting cube and lamp are cleared first, as they would stand on the board. The same frames were also rendered orthographic, to settle the camera
 2026-12-20 | i0 | ROADMAP.md's finished items (M55, Gunnerside) moved to ROADMAP-ARCHIVE.md
+2026-12-20 | i0 | Perspective, the operator's ("looks better and clearer"; orthographic squashed the hexes), through a long lens, with orthographic kept as a fallback: so all placing goes through hexToScreen and hexAtEvent
+2026-12-20 | i0 | The iso look is the paper board's print built as a model, the operator's brief: its palette, an ink line, halftone in the shade only, with light and effects added. This replaces ART-ISO.md's first draft, which had no outlines and no dots
+2026-12-20 | i0 | Night is a clear full moon, the operator's: never a struggle to see. The first stills' turn 1 and 10 were too dark
+2026-12-20 | i0 | Torchlight shows what the garrison sees, the operator's: it replaces "light never hints at detection" above. Its pool is exactly visionById's hexes with an edge, so the light cannot lie
+2026-12-20 | i0 | The moon is in the north-west so shadows fall down and right, as the paper board prints them, and the water catches it toward the player
+2026-12-20 | i0 | build_board.py rewritten for four stills, the blast among them, on France's real turns (1, 5, 10, 15); the first set and the orthographic ones deleted
+2026-12-20 | i0 | `Claude outputs/` is git-ignored, the operator's: scratch pictures, not the project's

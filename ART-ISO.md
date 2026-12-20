@@ -26,9 +26,10 @@ Only the board's drawing changes, and the player can switch at any moment in a g
    shadow or the light gives way.
 2. **The board decides nothing.** It reads `(state, view)` as the paper board does (rule 7).
    Heights, models and lights are art: no rule reads them.
-3. **Light is mood, never information.** The garrison sees exactly as well in the dark as
-   in a lantern's pool (§6 has no light in it), so nothing may suggest that a dark hex is
-   safer. What an enemy sees is said by the vision tint alone.
+3. **Light never lies.** The garrison's torchlight falls on exactly the hexes each man sees,
+   no more and no fewer, worked out by the rules (`visionById`). No other light says anything
+   about being seen: §6 has no light in it, so the board is moonlit all over and no dark
+   corner looks like a place to hide.
 4. **Plainer, never broken.** A terrain, prop or piece with no iso art draws as a plain
    prism or token.
 
@@ -36,14 +37,17 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 
 - From the **south, looking north**, so north is up as on paper, at **38° above the
   board** (as the look-dev script has it; true 2:1 isometric is 30°).
-- **Orthographic (proposed).** A hex is the same size at the back of the board as at the
-  front, so pips, dots and labels are too; rows stay level; and a click maps to a hex with
-  no correction. The perspective stills (`docs/lookdev/`) look more like a photographed
-  model, but the far rows shrink, and the far rows are France's landing grounds and village.
-  The same frames in both: `docs/lookdev/` is perspective, `docs/lookdev/ortho/` orthographic.
+- **Perspective, through a long lens** (the operator's, 20 Dec 2026: it looks better and
+  clearer, and the hexes looked squashed in orthographic). 85 mm on a 36 mm frame, so the back
+  row is drawn at about 85% of the front row's size. **Orthographic is the fallback**, if
+  perspective makes trouble with clicks, or pips at the back prove too small. So nothing may
+  assume either: all placing goes through `hexToScreen` and `hexAtEvent`, and the projection is
+  one setting.
+- Pips, notes and markers on the overlay sheet are one size all over the board, whatever the
+  hex under them.
 - **The whole board is always in frame** at the default zoom, at 1280x800, with no pan.
 - **It keeps the paper board's box (proposed)**, so the spread never moves when the view is
-  switched. At 38° the board is only 62% as deep as on paper, so it fills about two thirds of
+  switched. At 38° the board is only about 60% as deep as on paper, so it fills about two thirds of
   the box's height. The rest is for tall art, sky and haze at the top and the table's edge
   below. **If hexes prove too shallow to read or click in I2, raise the camera**: 45° gives
   71%, 50° gives 77%, at the price of seeing less of the sides of things.
@@ -71,14 +75,29 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 
 ## Mood and palette
 
-- The world is real materials under real light, muted and a little model-like: no cel
-  outlines, no halftone, no paper texture on the ground.
+**The operator's brief (20 Dec 2026): keep as much of the paper board's palette and retro art
+style as we can, and add subtlety, effects, lighting and a cinematic tone.** So the world is the
+annual's print built as a model and lit for a film, not a realistic landscape:
+
+- **The colours are the paper's** (`theme.js` `PALETTE`): green meadow, bare paper by the roads and
+  water, deep green hedges and round-crowned trees, a navy canal, paper walls under red and
+  blue roofs, the railway in ink. Moonlight greys the meadow, so its model colour is a little
+  stronger (`#C3CF98`) than the printed one.
+- **An ink line round everything that stands up**: buildings, trees, hedges, men, the bridge, the
+  fire. Drawn as a shell round the model, so it needs no add-on.
+- **Ben-Day dots come up in the shade** and only there, faint: the halftone is now made by the
+  light. A little paper grain on the flat colour. Full light is flat spot colour.
+- **Men stand on their counters**: a chit in army green with a paper rim (leader blue for
+  Holloway), or in ink with a red rim for the garrison.
 - **The language is still the print's.** The overlays, markers and pen keep the paper
   palette and its meanings: cold blue is where he can go, danger red is spotted or a blast,
   army green is ours and getting clear, leader blue is Holloway's alone, fire orange is
-  flame, fuses and carried charges. No new colour carries meaning.
+  flame, fuses and carried charges. **One new colour carries meaning: torch yellow
+  (`#FFD98A`)**, what the garrison sees, in place of the paper board's faint red tint. Red on the
+  ground is then always a danger to act on.
 - No ground, building or uniform uses the reserved reds and blues at a strength that could
-  be taken for an overlay.
+  be taken for an overlay (roofs may be red and blue, as printed).
+- **The UI and the comic panels stay as they are.**
 
 ## The light
 
@@ -88,26 +107,41 @@ The night runs on **one number, from 0 (turn 1) to 1 (the night's last turn)**: 
 early shortens one. The last turn is worked out in `main.js` (`lastTurn`), so the board needs
 it as a **new view field** (`night`, below).
 
-| Night | Looks like | Key light | Sky and haze | Lanterns, windows |
+| Night | Looks like | Key light | Table behind | Lamps |
 |---|---|---|---|---|
-| 0 | Full night | Cold moon, high, from the south-west | Blue-black | Full |
-| 0.5 | Grey before dawn | The moon going, weak | Slate grey, some haze | Full |
-| 0.6 | The turn of the night | Moon out, sun on the horizon | Grey, warming | Begin to fade |
-| 0.9 | First light | Low warm sun from the east, long shadows | Pale gold | Nearly out |
-| 1 | Dawn | The same, stronger | Gold | Out |
+| 0 | A clear night under a cool full moon | Moon, strong, blue-white, 46° up | Ink blue | Full |
+| 0.6 | The moon going down | Moon, weaker, lower | Slate | Nearly full |
+| 0.7 | Between moon and sun | Faint pink from the east | Grey | Fading |
+| 0.9 | First light | Low gold sun from the east, long shadows | Warm brown | Low |
+| 1 | Dawn | The same, higher and stronger | Brown gold | Almost out |
 
-- The stills' names, turn 1, 10 and 18, are from a 20-turn night: they are 0, 0.5 and 0.9.
-  On France those are turns 1, 8 to 9, and 14 to 15.
-- **Full night must still read.** At night 0, with nothing selected, every man, enemy,
-  hedge, road and bank is told apart at a glance at 1280x800. The grey-box turn 1 still
-  **does not pass this** (below).
-- **One light casts shadows**, the key. All others are capped in number and cast none.
-- Lanterns and windows are the garrison's, small warm pools. A searchlight or lantern swings
-  with its owner's facing, but the tint says what he sees.
-- A shot lights the ground round it for an instant. A blast throws warm light over its
-  blast ring and a little beyond, then its wreck burns, flickering, for the rest of the night.
-- A light grade and grain over the world only, never over the overlays or lettering. Anything
-  needing a Three.js add-on is asked for first (CLAUDE.md rule 1).
+- **Bright enough never to be a struggle** (the operator's): at any hour, with nothing selected,
+  every man, enemy, hedge, road and bank is told apart at a glance at 1280x800. Night is said by
+  the colour of the light and the dark round the board, not by darkness on it.
+- **The moon stands in the north-west**, behind the board and to the left, so shadows fall down and
+  to the right, as the paper board prints them, and the water lies between it and the player.
+- **One light casts shadows over the whole board**, the key. A soft bounce from the player's side,
+  casting none, keeps faces from going black. Lamps and flashes are capped in number; which of them
+  may cast shadows is settled by speed, in I4.
+- **Torchlight is the garrison's sight** (the operator's). Each man carries a torch. Its pool lies on
+  exactly the hexes he sees, brightest near him, with a thin bright edge where his sight ends.
+  It swings with his facing, stops at a hedge or a wall as his sight does, grows with the alert's
+  bonus, and goes out when he is suppressed. At dawn the glow is weaker and the edge keeps it
+  readable. Hovering him makes his pool strong. The lamp itself also lights what stands in it.
+- **Explosions and sparks are light sources** (the operator's): a blast throws orange light across the
+  land, with sparks as streaks, smoke lit from beneath, and shadows thrown outward. Then its
+  wreck burns, flickering, for the rest of the night. A shot lights the ground round it for an instant.
+- **Headlights** (the operator's): the goods train's lamp runs along the rails ahead of it, and the
+  airfield's perimeter car has a pair. The car's follow its sight, as a torch does. **The train
+  sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
+- **Water shimmers in the moonlight** (the operator's): bright ticks like the ones printed on the
+  paper canal, drifting slowly, coming and going.
+- **Cloud shadows** drifting slowly over the board: a bonus for polishing, I7 (the operator's). Soft and
+  shallow, never dark enough to hide a man or look like a blast's ground.
+- Windows glow, small and warm.
+- **A glow round lamps and fire** is in the stills. In the game it is either soft glow sprites or a
+  Three.js add-on (bloom), which must be asked for first (CLAUDE.md rule 1). Sprites **(proposed)**.
+- Any grade or grain is over the world only, never over the overlays or lettering.
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 
@@ -116,15 +150,17 @@ it as a **new view field** (`night`, below).
 **Two kinds of drawing (proposed):**
 
 1. **Ground decals**, in the 3D world: flat colour that follows the ground's height, drawn
-   over terrain and under pieces. They are **unlit**, so a red hex is the same red at
+   over terrain and under pieces. They are **unlit** (torchlight
+   apart), so a red hex is the same red at
    midnight and at dawn, and shadows never darken them.
 2. **The overlay sheet**, a transparent SVG over the 3D picture: everything lettered or worn
    as a marker. It uses the same sprites from `theme.js` and the same pen lettering, upright
    and at the same size in pixels as on paper, placed by `hexToScreen`. It is crisp, the
    art is not drawn twice, and the markers' rollovers have something to hang on.
 
-**Order**, bottom to top: terrain; the decals (vision tint, blast ground, move range and its
-outline, routes, the plan); what lies on the ground; pieces; then, on the sheet: markers, risk pips, rings and notes, speech, the charge note.
+**Order**, bottom to top: terrain; the decals (torchlight, blast ground, move range and its
+outline, routes, the plan); what lies on the ground; pieces; then, on the sheet: markers,
+risk pips, rings and notes, speech, the charge note.
 
 **When tall things are in the way:**
 
@@ -195,7 +231,7 @@ need only the hover and selection to work (I2).
 |---|---|---|---|---|
 | `reachable` | where he can move | blue decal on each hex, one outline round the lot | I2 | no |
 | `dangerWash` | what going there would do | the same decal red (spotted) or green (breaks contact) | I2 | no |
-| `visionById` | what each enemy sees | faint flat tint; strong and outlined for the hovered one | I2 | no |
+| `visionById` | what each enemy sees | his torch: a yellow pool on exactly those hexes, edged; strong for the hovered one | I2 | no |
 | `hoverEnemyNextArea` | what he sees next turn | dashed outline only | I3 | no |
 | `nextFacing` | each enemy's facing next turn | hollow dashed wedge on the ground at his feet | I3 | no |
 | `routes` | patrol routes | line on the ground with arrowheads | I2 | no |
@@ -330,19 +366,21 @@ facts (name strip, number, AP dots, charges) go on a small plate on the sheet un
 Made from the real France map by `tools/lookdev/build_board.py`, headless, from the repo folder:
 
 ```
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio --python-expr "import bpy; [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects)]" --python tools/lookdev/build_board.py -- --stills docs/lookdev
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio --python-exit-code 1 --python tools/lookdev/build_board.py -- --stills docs/lookdev
 ```
 
-`--factory-startup` keeps the operator's add-ons out of it, and the `--python-expr` clears
-Blender's own starting cube, camera and lamp, which would stand on the board and light it.
-**Never through the Blender MCP.**
+`--factory-startup` keeps the operator's add-ons out of it. **Never through the Blender MCP.**
 
-They are **grey-box**: they settle the camera, the heights and the run of the light, not the
-look of anything. What they show, 20 Dec 2026:
+| Still | France's turn | Night | Shows |
+|---|---|---|---|
+| `turn01_moonlight.png` | 1 | 0 | the full moon, torches, shimmer, windows |
+| `turn05_blast.png` | 5 | 0.27 | the bridge going up, its light, sparks and smoke |
+| `turn10_train.png` | 10 | 0.6 | the goods train with its headlamp, where `train.js` has it that turn |
+| `turn15_firstlight.png` | 15 | 0.93 | the low sun, long shadows, torches fading |
 
-- **First light works.** The low sun gives the board its shape, and everything reads.
-- **Turn 1 is too dark.** The men and the patrols are lost; only lantern light reads.
-- **Turn 10 is the weakest.** The sky lightens but the ground does not, so the board is a dark
-  slab on grey. The sky must light the land as it greys.
-- **The land is all one green at night.** Hedge, wood and field need to differ in value, not hue.
-- **No blast.** The gate asks for one and the script does not make one.
+They set the look, the light and the camera that I4 is judged against. The models are stand-ins
+(I5 makes the real ones). The torch pools are the rules' own hexes: the script copies
+`visibleHexes`, and all eight enemies matched the game's when it was written.
+
+**Not in them:** anything the player's hand draws (move range, plan, pips, labels, notes), which is
+I2's and I3's to prove; and movement, so the shimmer, the flicker and the sparks are one frozen frame.

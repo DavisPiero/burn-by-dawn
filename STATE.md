@@ -14,25 +14,24 @@ Last updated: 20 Dec 2026: I0, the isometric view's spec, written and waiting on
   Gunnerside panels. Phases I0 to I7 are in ROADMAP.md; the look is in `ART-ISO.md`.
 - **Branch `i0-spec` holds phase I0, not merged.** Documents and stills only, nothing in
   `src/`: `ART-ISO.md` with the parity table (103 view fields); CLAUDE.md rules 1 and 8
-  amended; SPEC.md and ROADMAP.md to match; look-dev stills of France in `docs/lookdev/`
-  (perspective) and `docs/lookdev/ortho/` (orthographic).
+  amended; SPEC.md and ROADMAP.md to match; four look-dev stills of France in `docs/lookdev/`.
 - **Four missions and the course, all playable.**
 
 ## Next
 
-1. The operator looks at the stills and `ART-ISO.md`, answers the questions below, and signs
-   off I0.
+1. The operator looks at the new stills and signs off I0.
 2. Then I1, close the seams: no visible change, the bot's numbers identical to M62's.
 3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
 
 ## Open with the operator
 
-**I0, the gate:**
+**I0, the gate** (stills reworked to the operator's notes of 20 Dec; please look again):
 
-- **The stills do not yet meet the gate.** There is no blast still (the script makes none),
-  and turns 1 and 10 are too dark to play on. Fix them in I0, or sign off and carry it to I4?
-- **Orthographic or perspective?** Claude's pick: orthographic.
-- **The camera's height**, 38° now: the board fills about two thirds of its box.
+- Settled: perspective, with orthographic as the fallback; the paper palette and ink line under a
+  bright full moon; torchlight shows what the garrison sees; blasts, sparks and headlights light
+  the board; water shimmers; cloud shadows are a later bonus; the UI and comic panels stay.
+- **Guess:** what the garrison sees is torch yellow on the iso board, not the paper board's red tint.
+- **Guess:** glow round lamps and fire is drawn with sprites, not a Three.js add-on.
 - The other guesses are marked **(proposed)** in `ART-ISO.md`: the overlay sheet, one key
   (`Q`) to turn the board, pieces larger than life, a plate under each man, PAPER the default.
 
