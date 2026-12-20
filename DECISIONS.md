@@ -195,3 +195,6 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0 | Simple rounded models over fine detail, the operator's: a comic book brought to life, not a CGI photograph. Also less to make in I5
 2026-12-20 | i0 | Hexes are bevelled tiles on rolling ground, and the bevel is the grid, the operator's: drawn-over hexes on level ground looked flat. Roads are sunk, and the water is about 1 m below its bank
 2026-12-20 | i0 | Iso hedges are joined by the paper board's hedgeTree and melted into one leafy mass: lumps strung hex to hex looked sharp, and joined every neighbour into triangles
+2026-12-20 | i0 | The natural colours, wide bevels and strong roll of the entries above were too much, the operator's ("garish", "very cgi", "we've lost the pastel appeal"): back to pastels with a small part of each. The low water stays
+2026-12-20 | i0 | The hex bevel is a crisp chamfer of about 0.15 m, the ground's swell about 0.25 m at most: wide rounded bevels with smooth shading are what read as CGI
+2026-12-20 | i0 | Iso trees and hedges are shaded in four soft-edged flat steps, not a smooth gradient: closer to printed colour
