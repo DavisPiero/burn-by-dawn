@@ -179,3 +179,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0b | A light on the men and enemies only, in the iso stills: lit by the moon alone they were black shapes
 2026-12-20 | i0b | DECISIONS.md passed 200 lines: M56 and M57 moved unchanged to DECISIONS-ARCHIVE.md
 2026-12-21 | i0b | I0b signed off by the operator: the proportions and the land past the edge. Its fix list in ART-ISO.md stands as proposed
+2026-12-21 | i0b | Three.js post-processing add-ons allowed from I4 for the glow, grade and grain (the operator's): the stills' finish needs them, and they beat writing our own shaders

@@ -165,8 +165,8 @@ it as a **new view field** (`night`, below).
   shallow, never dark enough to hide a man or look like a blast's ground.
 - Windows glow, small and warm.
 - **The glow, grade and grain** are in the stills. In the game they need either Three.js's
-  post-processing add-ons, which must be asked for first (CLAUDE.md rule 1), or shaders of our own
-  **(proposed: the add-ons; asked 20 Dec 2026)**.
+  post-processing add-ons or shaders of our own. **The add-ons, from I4** (the operator's, 21 Dec
+  2026; CLAUDE.md rule 1).
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 

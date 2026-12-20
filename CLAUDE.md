@@ -70,7 +70,9 @@ writing code.
    The one exception is **Three.js**, for the isometric view only: a single ES module file
    under `/vendor`, at a pinned version, committed to the repo, never fetched from a CDN or
    npm, and imported only by `src/render-iso/`. The paper view must run without loading it.
-   Anything more, its own add-ons included (post-processing, loaders, Draco or meshopt
+   Its **post-processing add-ons** are allowed too, from phase I4, for the glow, grade and grain
+   (the operator's, 21 Dec 2026): the same pinned version, committed under `/vendor`, imported
+   only by `src/render-iso/`. Anything more, its other add-ons included (loaders, Draco or meshopt
    decoders, physics), is another library: stop and ask first.
 2. **`./run.sh` then `localhost:8000` must run the game, with nothing else installed.**
    ES modules are blocked over `file://`, so a static file server is required and that is
