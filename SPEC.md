@@ -42,7 +42,9 @@ without warning. The player should always be able to see the risk before committ
 
 ## 1. Technical constraints
 
-- Vanilla JavaScript (ES modules), HTML, SVG. **No framework. No build step. No npm.**
+- Vanilla JavaScript (ES modules), HTML, SVG. **No framework. No build step. No npm.** One
+  library is allowed, Three.js, for the isometric view alone: one pinned file under `/vendor`
+  (CLAUDE.md rule 1).
 - **Runs from a static file server, not a bundler.** Browsers block ES modules over
   `file://`, so locally it is served with `./run.sh` (Python's built-in static server,
   nothing to install). It is published by GitHub Pages from `main`. Nothing may require a
@@ -364,16 +366,18 @@ bot is measured against.
 
 ## 11. Art direction
 
-**In three files of its own**, as authoritative as this one: `ART-DIRECTION.md`, the
+**In four files of its own**, as authoritative as this one: `ART-DIRECTION.md`, the
 spread, colour, print and type, the board, counters and markers; `ART-CARDS.md`, the
 cards; `ART-PLAY.md`, the opening before the drop, the hover readout and the turn log,
-motion and feedback, and sound. Read ART-DIRECTION.md, and the other one that covers
+motion and feedback, and sound; `ART-ISO.md`, the isometric view, a second way to draw the
+board (specified in I0, not built yet). Read ART-DIRECTION.md, and the other one that covers
 it, before touching anything the player sees or hears.
 
 The one rule of it that binds the code's shape: all art is referenced by sprite id through
 `theme.js`, rendered as SVG `<symbol>` / `<use>`, with no inline path data in game logic.
 A supplied file in `assets/` (ART-ASSETS.md) replaces its drawn sprite with no code
-change; what is not supplied is drawn in code.
+change; what is not supplied is drawn in code. The isometric view has a counterpart,
+`src/render-iso/kit.js` (CLAUDE.md rule 8).
 
 ---
 
@@ -385,10 +389,8 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-Next (STATE.md): the operator's choice after M61 (Gunnerside's panel moments): its five
-paintings (ART-PROMPTS.md Priority 33), a playtest on someone new (`ROADMAP.md`), or
-Gunnerside's echo and wind recordings. The milestones before are in `MILESTONES.md`. v1.0 is
-tagged.
+**I0, the isometric view's spec and look-dev** (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`,
+each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
 

@@ -541,3 +541,20 @@ operator says otherwise.)
 - **The words in the pen** are mine and placeholder, as the aqueduct's copy is.
 - **Painted lesson panels?** The parked comic panels would suit the training mission's
   step cards. Code can draw every diagram; paintings would be the operator's to make.
+
+## Done: the title and Dakota panels, and Gunnerside (moved from ROADMAP.md, 20 Dec 2026)
+
+1. **M55, the title and Dakota panels** (the operator's, 17 Oct 2026: the panels
+   "flesh the game out well for flavour"): a title painting of the stick in silhouette
+   behind the opening page, and a comic panel of the men in the back of the Dakota,
+   shown after START GAME and before the drop run is picked, in every mission. One
+   shared Dakota painting first; per-mission variants later through the missions'
+   picture folders (as the aqueduct's portraits fall back). Claude specifies both in
+   ART-PROMPTS.md and puts placeholders in the game; the operator paints them. With it,
+   the carry-back of the operator's rewording of the men's new lines (the b and c tags
+   in `docs/WORDING.md`, section F), if ready.
+2. **Then the fourth mission, Gunnerside** (chosen 17 Oct 2026), because it plays least
+   like the three there are. **Specified at M56** in `MISSION-GUNNERSIDE.md` (18 Oct
+   2026): the stealth mission, a gorge to climb, tracks in the snow, NOT A SHOT FIRED.
+   Built as M57 (engine) to M60 (words, sounds, art), **playable since M60**, with M61
+   for new comic panel moments if wanted; the order is in that file.

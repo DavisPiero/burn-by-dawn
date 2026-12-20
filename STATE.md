@@ -4,30 +4,39 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 1 Nov 2026: M62 signed off, merged and pushed.
+Last updated: 20 Dec 2026: I0, the isometric view's spec, written and waiting on sign-off.
 
 ## Where we are
 
-- **`main` is M62, pushed.** The margin says build M62. Tests: 318
-  headless, 302 in `tests.html`. The bot's numbers are byte-identical to M61's.
-- **M62 is a gap hunt**, fixes only: no rule, balance or look changed.
-  - Bugs fixed: a lesson's drop playing on over a reset board; the timer tin surviving
-    RESTART; passed lessons vanishing; End turn pressable behind a panel; Enter re-pressing
-    the last button; charges dropped on the exfil; the seed link losing the mission.
-  - Five false lines corrected, and six clipped texts fitted.
-  - The game carries on if help, layout or the build line fail to load; slow connections
-    no longer get a false error box; sounds load after the pictures.
-  - New guards: `tools/soak.mjs` (random games), `tests/claims.test.js` (words against
-    data), `tests/assets.test.js` (every path against git, case exact).
+- **`main` is M62, pushed**, and the game is unchanged since. The margin says build M62.
+- **The isometric view has begun** (the operator's, 20 Dec 2026): a second way to draw the
+  board, a lit 3/4 diorama, beside the paper one. It comes before the M62 findings and the
+  Gunnerside panels. Phases I0 to I7 are in ROADMAP.md; the look is in `ART-ISO.md`.
+- **Branch `i0-spec` holds phase I0, not merged.** Documents and stills only, nothing in
+  `src/`: `ART-ISO.md` with the parity table (103 view fields); CLAUDE.md rules 1 and 8
+  amended; SPEC.md and ROADMAP.md to match; look-dev stills of France in `docs/lookdev/`
+  (perspective) and `docs/lookdev/ortho/` (orthographic).
 - **Four missions and the course, all playable.**
 
 ## Next
 
-1. The operator reads `docs/M62-FINDINGS.md`.
-2. Choose from it. Claude's pick: the three stranger fixes first, then the gun.
-3. Then as before: Priority 33's paintings, a playtest (`docs/PLAYTEST.md`), echo and wind.
+1. The operator looks at the stills and `ART-ISO.md`, answers the questions below, and signs
+   off I0.
+2. Then I1, close the seams: no visible change, the bot's numbers identical to M62's.
+3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
 
 ## Open with the operator
+
+**I0, the gate:**
+
+- **The stills do not yet meet the gate.** There is no blast still (the script makes none),
+  and turns 1 and 10 are too dark to play on. Fix them in I0, or sign off and carry it to I4?
+- **Orthographic or perspective?** Claude's pick: orthographic.
+- **The camera's height**, 38° now: the board fills about two thirds of its box.
+- The other guesses are marked **(proposed)** in `ART-ISO.md`: the overlay sheet, one key
+  (`Q`) to turn the board, pieces larger than life, a plate under each man, PAPER the default.
+
+**From before:**
 
 0. **Guess in M62:** a click beside a comic panel only dismisses it, except on the back
    page. The blast at France's bridge end, and all else in `docs/M62-FINDINGS.md`, is theirs.

@@ -15,6 +15,10 @@ writing code.
     the one that covers what you touch: `ART-CARDS.md` (every card: contents, orders, how
     to play, lessons, turn cards, the back page) and `ART-PLAY.md` (before the drop, the
     hover readout and the turn log, motion and feedback, sound).
+  - `ART-ISO.md` — SPEC §11 for the isometric view: its camera, light, how each overlay
+    reads on 3D ground, what stays paper, and the parity table. **Read it before touching
+    `src/render-iso/`, `data/iso/`, `assets/iso/` or `tools/lookdev/`, and before adding a
+    field to the `view` object in `main.js`**: every field has a row there.
   - `MISSION-AIRFIELD.md` — SPEC §13: mission 2. **Read it before working on the
     airfield**, and as the pattern when specifying a new mission. Each later mission gets
     a `MISSION-<NAME>.md` like it, written before the mission is built.
@@ -50,6 +54,9 @@ writing code.
 - `ROADMAP.md` — what comes after the current milestone, and in what order. Read it when
   choosing or scoping the next milestone. SPEC.md still wins where they differ.
   Phases 1 to 5, done, are in `ROADMAP-ARCHIVE.md`, which is not read every session.
+- `ISO-PLAN.md` — the operator's decisions of 20 Dec 2026 on the isometric view. On the iso
+  track it wins over every other file until phase I0 is signed off; after that it is history,
+  and `ART-ISO.md` and `ROADMAP.md` hold what is current.
 - `docs/WORDING.md` — the wording sheet (M53): every on-screen line by where it shows, for
   the operator to reword. `docs/WORDING-SOURCES.md` says where each tagged line lives.
   Read both only when carrying the operator's rewording back.
@@ -60,8 +67,12 @@ writing code.
 
 ## Hard rules
 
-1. **No dependencies. No build step. No framework.** Vanilla JS ES modules, HTML, SVG.
-   If you think a library is needed, stop and ask first.
+1. **No dependencies but one. No build step. No framework.** Vanilla JS ES modules, HTML, SVG.
+   The one exception is **Three.js**, for the isometric view only: a single ES module file
+   under `/vendor`, at a pinned version, committed to the repo, never fetched from a CDN or
+   npm, and imported only by `src/render-iso/`. The paper view must run without loading it.
+   Anything more, its own add-ons included (post-processing, loaders, Draco or meshopt
+   decoders, physics), is another library: stop and ask first.
 2. **`./run.sh` then `localhost:8000` must run the game, with nothing else installed.**
    ES modules are blocked over `file://`, so a static file server is required and that is
    the only acceptable dependency. Nothing may require a bundler, a package manager, npm,
@@ -79,20 +90,27 @@ writing code.
    trait cannot be expressed on an existing hook, make it flavour text and say so — do not
    extend the hook system for one character.
 7. **Rules are pure functions.** They take state and return new state. Rendering reads
-   state and never mutates it. Keep `src/render/` free of game rules.
+   state and never mutates it. Keep `src/render/` and `src/render-iso/` free of
+   game rules.
 8. **All art goes through the sprite registry in `theme.js`** as SVG `<symbol>`/`<use>`.
    No inline path data in game logic. Art must be swappable by editing one file.
+   **In the isometric view the counterpart is `src/render-iso/kit.js`**: every model, material,
+   light and prop is asked for by id through it, and it alone knows the files in `assets/iso/`
+   and the tables in `data/iso/`. What has no iso art yet, it draws plain. Markers and
+   lettering over the 3D board still come from `theme.js`.
 9. No `localStorage` or `sessionStorage`.
 
 ## Scope discipline
 
-- Build exactly the current milestone from SPEC.md §12. Do not build ahead.
+- Build exactly the current milestone from SPEC.md §12. Do not build ahead. On the iso track
+  a milestone is a phase, I0 to I7 (`ROADMAP.md`), and each stops at its gate for sign-off.
 - If you finish early, improve what exists rather than starting the next milestone.
 - Prefer deleting a feature over half-building two.
 
 ## Commits and branches
 
-- One branch per milestone: `m0-hex-grid`, `m1-terrain`, and so on.
+- One branch per milestone: `m0-hex-grid`, `m1-terrain`, and so on; `i0-spec`, `i1-…` for the
+  iso track.
 - Commit at every working state, not just at the end. Small commits, present tense
   messages: `add axial neighbour lookup`.
 - Never force-push. Never rewrite history on `main`.

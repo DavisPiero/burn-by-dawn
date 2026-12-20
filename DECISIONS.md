@@ -174,3 +174,13 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-11-01 | m62 | Passed lessons live outside `course`, for the session: they vanished after visiting another mission. Shows, the timer tin and focus are cleared between games; buttons blur on click, so Enter cannot press the last one again
 2026-11-01 | m62 | The seed link carries the mission as well as the level: it replayed France from any mission
 2026-11-01 | m62 | M62 signed off by the operator ("Sign off") and merged
+2026-12-20 | i0 | The isometric view, the operator's (ISO-PLAN.md): real-time 3D with Three.js, a 3/4 diorama, beside the paper board and not a fork, still called Burn by Dawn; it comes before the M62 findings and Gunnerside's panels
+2026-12-20 | i0 | Rule 1 allows Three.js alone, one pinned file under /vendor, imported only by src/render-iso/: its own add-ons still need asking for, and the paper view must run without it
+2026-12-20 | i0 | Rule 8's counterpart is src/render-iso/kit.js, the one file that knows the iso art; markers and lettering over the 3D board still come from theme.js, so they are not drawn twice
+2026-12-20 | i0 | ART-ISO.md's parity table lists every field of `view` (103, not the plan's 70) and what the board reads straight from `state`, which the plan did not count and is half of what is drawn
+2026-12-20 | i0 | The light runs on how far through the night it is, not the turn's number: the nights differ in length (France's is 16 turns, so the plan's turn 18 does not exist there). It needs a new view field, `night`, in I4
+2026-12-20 | i0 | Light never hints at detection: the rules have no light in them, so only the vision tint says what an enemy sees
+2026-12-20 | i0 | Five more places assume a flat SVG board than the plan's five: the spread's sizing, the sprites kept inside the board's SVG, rollovers' anchors, right-click, ?layout. All go into I1
+2026-12-20 | i0 | Q and E cannot turn the iso board between them, as is usual: E passes a charge. Q alone, a quarter turn a press, is proposed
+2026-12-20 | i0 | The look-dev stills are rendered by a separate headless Blender from factory settings, never the MCP; the starting cube and lamp are cleared first, as they would stand on the board. The same frames were also rendered orthographic, to settle the camera
+2026-12-20 | i0 | ROADMAP.md's finished items (M55, Gunnerside) moved to ROADMAP-ARCHIVE.md

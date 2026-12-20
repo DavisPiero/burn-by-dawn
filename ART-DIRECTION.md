@@ -2,7 +2,7 @@
 
 This is §11 of the specification, kept in files of its own. It is as authoritative as
 SPEC.md: how the game looks, reads, moves and sounds. "SPEC.md §11" in the code, the
-tests and the other documents means these three files:
+tests and the other documents means these four files:
 
 - **`ART-DIRECTION.md`** (this file): the look. The spread, colour, print and type, the
   board, counters and markers. Read it before touching anything the player sees.
@@ -11,6 +11,8 @@ tests and the other documents means these three files:
   back page.
 - **`ART-PLAY.md`**: play. Before the drop, the hover readout and the turn log, motion
   and feedback, and sound.
+- **`ART-ISO.md`**: the isometric view, a second way to draw the board. The other three say
+  what each thing means, in both views; it says how the iso board draws it.
 
 The rules they draw are in SPEC.md; the asset files and their sizes are in ART-ASSETS.md.
 Section numbers in them (§6, §10) are SPEC.md's. Like SPEC.md they say how things are
