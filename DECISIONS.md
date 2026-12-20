@@ -174,3 +174,28 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-11-01 | m62 | Passed lessons live outside `course`, for the session: they vanished after visiting another mission. Shows, the timer tin and focus are cleared between games; buttons blur on click, so Enter cannot press the last one again
 2026-11-01 | m62 | The seed link carries the mission as well as the level: it replayed France from any mission
 2026-11-01 | m62 | M62 signed off by the operator ("Sign off") and merged
+2026-12-20 | i0 | The isometric view, the operator's (ISO-PLAN.md): real-time 3D with Three.js, a 3/4 diorama, beside the paper board and not a fork, still called Burn by Dawn; it comes before the M62 findings and Gunnerside's panels
+2026-12-20 | i0 | Rule 1 allows Three.js alone, one pinned file under /vendor, imported only by src/render-iso/: its own add-ons still need asking for, and the paper view must run without it
+2026-12-20 | i0 | Rule 8's counterpart is src/render-iso/kit.js, the one file that knows the iso art; markers and lettering over the 3D board still come from theme.js, so they are not drawn twice
+2026-12-20 | i0 | ART-ISO.md's parity table lists every field of `view` (103, not the plan's 70) and what the board reads straight from `state`, which the plan did not count and is half of what is drawn
+2026-12-20 | i0 | The light runs on how far through the night it is, not the turn's number: the nights differ in length (France's is 16 turns, so the plan's turn 18 does not exist there). It needs a new view field, `night`, in I4
+2026-12-20 | i0 | Light never hints at detection: the rules have no light in them, so only the vision tint says what an enemy sees
+2026-12-20 | i0 | Five more places assume a flat SVG board than the plan's five: the spread's sizing, the sprites kept inside the board's SVG, rollovers' anchors, right-click, ?layout. All go into I1
+2026-12-20 | i0 | Q and E cannot turn the iso board between them, as is usual: E passes a charge. Q alone, a quarter turn a press, is proposed
+2026-12-20 | i0 | The look-dev stills are rendered by a separate headless Blender from factory settings, never the MCP; the starting cube and lamp are cleared first, as they would stand on the board. The same frames were also rendered orthographic, to settle the camera
+2026-12-20 | i0 | ROADMAP.md's finished items (M55, Gunnerside) moved to ROADMAP-ARCHIVE.md
+2026-12-20 | i0 | Perspective, the operator's ("looks better and clearer"; orthographic squashed the hexes), through a long lens, with orthographic kept as a fallback: so all placing goes through hexToScreen and hexAtEvent
+2026-12-20 | i0 | The iso look is the paper board's print built as a model, the operator's brief: its palette, an ink line, halftone in the shade only, with light and effects added. This replaces ART-ISO.md's first draft, which had no outlines and no dots
+2026-12-20 | i0 | Night is a clear full moon, the operator's: never a struggle to see. The first stills' turn 1 and 10 were too dark
+2026-12-20 | i0 | Torchlight shows what the garrison sees, the operator's: it replaces "light never hints at detection" above. Its pool is exactly visionById's hexes with an edge, so the light cannot lie
+2026-12-20 | i0 | The moon is in the north-west so shadows fall down and right, as the paper board prints them, and the water catches it toward the player
+2026-12-20 | i0 | build_board.py rewritten for four stills, the blast among them, on France's real turns (1, 5, 10, 15); the first set and the orthographic ones deleted
+2026-12-20 | i0 | `Claude outputs/` is git-ignored, the operator's: scratch pictures, not the project's
+2026-12-20 | i0 | The land moves a step from the paper palette toward real colours, the operator's: lit, the print's colours looked like painted card. The print's colours stay for what carries meaning (overlays, counters, markers)
+2026-12-20 | i0 | Simple rounded models over fine detail, the operator's: a comic book brought to life, not a CGI photograph. Also less to make in I5
+2026-12-20 | i0 | Hexes are bevelled tiles on rolling ground, and the bevel is the grid, the operator's: drawn-over hexes on level ground looked flat. Roads are sunk, and the water is about 1 m below its bank
+2026-12-20 | i0 | Iso hedges are joined by the paper board's hedgeTree and melted into one leafy mass: lumps strung hex to hex looked sharp, and joined every neighbour into triangles
+2026-12-20 | i0 | The natural colours, wide bevels and strong roll of the entries above were too much, the operator's ("garish", "very cgi", "we've lost the pastel appeal"): back to pastels with a small part of each. The low water stays
+2026-12-20 | i0 | The hex bevel is a crisp chamfer of about 0.15 m, the ground's swell about 0.25 m at most: wide rounded bevels with smooth shading are what read as CGI
+2026-12-20 | i0 | Iso trees and hedges are shaded in four soft-edged flat steps, not a smooth gradient: closer to printed colour
+2026-12-20 | i0 | I0 signed off by the operator: the spec and the four stills. Lines still marked (proposed) stay guesses, confirmed in the phase that builds them

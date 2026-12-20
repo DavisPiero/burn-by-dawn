@@ -13,33 +13,51 @@ Phase N" means the archive.
 
 ## Where we are
 
-25 Oct 2026, build M60c. Four missions (France, the airfield, the aqueduct and, since
-M60, the heavy water plant) and the training course, all playable from the contents
-page, at three difficulty levels, with painted art and recorded sound (the heavy water
-plant's paintings all in; its echo and wind still made in code, ART-PROMPTS.md
-Priority 32). Each map is printed on its own ground colour (M58d), and
-the operator places notes and clears hexes in `?layout` (M58e), paints a map's ground there (M59c), and drags the board's labels (M59d). The test of the game is SPEC.md's two pillars: every
-success makes the rest harder, and the player is hunter and hunted at once.
+20 Dec 2026, build M62. Four missions (France, the airfield, the aqueduct, the heavy water
+plant) and the training course, all playable from the contents page, at three difficulty
+levels, with painted art and recorded sound (the heavy water plant's echo and wind still made
+in code, ART-PROMPTS.md Priority 32). The operator places notes, labels and clear hexes, and
+paints ground, in `?layout`. The test of the game is SPEC.md's two pillars: every success
+makes the rest harder, and the player is hunter and hunted at once.
 
 ## Next, in order
 
-1. **M55, the title and Dakota panels** (the operator's, 17 Oct 2026: the panels
-   "flesh the game out well for flavour"): a title painting of the stick in silhouette
-   behind the opening page, and a comic panel of the men in the back of the Dakota,
-   shown after START GAME and before the drop run is picked, in every mission. One
-   shared Dakota painting first; per-mission variants later through the missions'
-   picture folders (as the aqueduct's portraits fall back). Claude specifies both in
-   ART-PROMPTS.md and puts placeholders in the game; the operator paints them. With it,
-   the carry-back of the operator's rewording of the men's new lines (the b and c tags
-   in `docs/WORDING.md`, section F), if ready.
-2. **Then the fourth mission, Gunnerside** (chosen 17 Oct 2026), because it plays least
-   like the three there are. **Specified at M56** in `MISSION-GUNNERSIDE.md` (18 Oct
-   2026): the stealth mission, a gorge to climb, tracks in the snow, NOT A SHOT FIRED.
-   Built as M57 (engine) to M60 (words, sounds, art), **playable since M60**, with M61
-   for new comic panel moments if wanted; the order is in that file.
-3. **Playtests on people who have never seen the game** (`docs/PLAYTEST.md`,
+1. **The isometric view** (the operator's decision, 20 Dec 2026): a second way to draw the
+   board, a lit 3/4 diorama, chosen in the menu beside the paper board. Phases I0 to I7, below.
+   It comes before everything else here.
+2. **The M62 findings** (`docs/M62-FINDINGS.md`), the operator choosing. Claude's pick: the
+   three stranger fixes first, then the gun.
+3. **Gunnerside's five panel paintings** (ART-PROMPTS.md Priority 33), and its echo and wind
+   recordings (32).
+4. **Playtests on people who have never seen the game** (`docs/PLAYTEST.md`,
    `?playtest`) whenever a tester can be found, and a milestone of fixes for what they
-   trip on, as M49b was.
+   trip on, as M49b was. I3's gate is one too.
+
+## The isometric view, phase by phase
+
+How it looks and what each overlay becomes is in `ART-ISO.md`. Each phase is a branch
+(`i0-…`, `i1-…`) that ends at a gate the operator signs off, then merges to `main` behind the
+switch, with the paper view unharmed. France goes all the way through first.
+
+| Phase | What | Gate |
+| --- | --- | --- |
+| **I0** Spec and look-dev (**done**) | `ART-ISO.md`, the rules amended, stills of France at three hours of the night and a blast | The operator approves the stills and the spec |
+| **I1** Close the seams | Everything outside `board.js` that assumes a flat SVG board (ten places, `ART-ISO.md`); the skin switch; a test that both boards keep the contract. No visible change | All tests pass; the bot's numbers byte-identical to M62's |
+| **I2** Grey-box, playable | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
+| **I3** Readability parity | The rest of the view fields; silhouettes; tall ground fading; zoom; a quarter turn if it reads; fits 1280x800 | A playtest where every risk reads as well as on paper |
+| **I4** Light | The night's light from full moon to dawn; torchlight; the train's lamp; shimmering water; flashes; blasts, sparks and fires; the ink line and halftone shade | In-game frames match the I0 stills |
+| **I5** The France kit | Terrain, bridge, six men, garrison, Dakota, train, canisters and chutes, from Blender | France plays fully dressed |
+| **I6** Animation | Men and garrison walking and acting; the flyovers; the train and the boat | A recorded playthrough the operator is happy to show |
+| **I7** Widen and polish | Desert, Italy and Norway kits; the course; speed on a mid-range laptop and over GitHub Pages; drifting cloud shadows; whether the right page is restyled | Every mission plays in both views; the new-map checklist is in SPEC |
+
+**Assets** (from I5): one master `.blend` per theatre, a collection per terrain id named as in
+`terrain.json`, set pieces named by objective id, one rig for our men and one for the garrison,
+clips named as actions. An exporter writes `assets/iso/<theatre>/*.glb` and
+`data/iso/kit.json`. Under about 15 MB a theatre. Reading `.glb` needs a Three.js add-on
+(GLTFLoader), which rule 1 says to ask for first: **ask before I5**.
+
+**Blender is shared**: never through the Blender MCP unless the operator has said, in that
+session, that Blender is free for this project. Headless, from a script, always.
 
 ---
 
