@@ -191,3 +191,7 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0 | The moon is in the north-west so shadows fall down and right, as the paper board prints them, and the water catches it toward the player
 2026-12-20 | i0 | build_board.py rewritten for four stills, the blast among them, on France's real turns (1, 5, 10, 15); the first set and the orthographic ones deleted
 2026-12-20 | i0 | `Claude outputs/` is git-ignored, the operator's: scratch pictures, not the project's
+2026-12-20 | i0 | The land moves a step from the paper palette toward real colours, the operator's: lit, the print's colours looked like painted card. The print's colours stay for what carries meaning (overlays, counters, markers)
+2026-12-20 | i0 | Simple rounded models over fine detail, the operator's: a comic book brought to life, not a CGI photograph. Also less to make in I5
+2026-12-20 | i0 | Hexes are bevelled tiles on rolling ground, and the bevel is the grid, the operator's: drawn-over hexes on level ground looked flat. Roads are sunk, and the water is about 1 m below its bank
+2026-12-20 | i0 | Iso hedges are joined by the paper board's hedgeTree and melted into one leafy mass: lumps strung hex to hex looked sharp, and joined every neighbour into triangles

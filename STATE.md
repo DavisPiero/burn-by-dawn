@@ -25,10 +25,10 @@ Last updated: 20 Dec 2026: I0, the isometric view's spec, written and waiting on
 
 ## Open with the operator
 
-**I0, the gate** (stills reworked to the operator's notes of 20 Dec; please look again):
+**I0, the gate** (stills reworked twice to the operator's notes of 20 Dec; please look again):
 
-- Settled: perspective, with orthographic as the fallback; the paper palette and ink line under a
-  bright full moon; torchlight shows what the garrison sees; blasts, sparks and headlights light
+- Settled: perspective, with orthographic as the fallback; stylised land in near-real colours, simple
+  models, an ink line; bevelled hexes on rolling ground; a bright full moon; torchlight shows what the garrison sees; blasts, sparks and headlights light
   the board; water shimmers; cloud shadows are a later bonus; the UI and comic panels stay.
 - **Guess:** what the garrison sees is torch yellow on the iso board, not the paper board's red tint.
 - **Guess:** glow round lamps and fire is drawn with sprites, not a Three.js add-on.

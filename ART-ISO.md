@@ -64,25 +64,33 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - Each terrain is a hex prism at its **art height** with its dressing on it. Heights, models,
   variants and lights live in `data/iso/terrain-art.json` by terrain id, never in
   `terrain.json`, and never in a rule.
-- Starting heights are the look-dev script's: the ridge up 1.4 m, the canal's bed down
-  0.9 m with its water 0.25 m below the bank, marsh down 0.15 m, hedge and wood up 0.05 m,
-  the rest level.
-- **Printed as land, not as tiles**, as on paper: woods, hedges, roads, water and the railway
-  run on from hex to hex. The hex grid is a thin line on the ground, always there, faint.
-- Hedges run as lanes between neighbouring hedgerow hexes, meeting in a T where they branch.
+- Starting heights are the look-dev script's: the ridge up 1.5 m, wood up 0.1 m, marsh down
+  0.3 m, the water about 1 m below its bank, the rest level.
+- **Each hex is a tile with bevelled edges** (the operator's, 20 Dec 2026), a shade higher or lower
+  than its neighbours, earth showing at the board's rim. The bevel is the grid: no line is
+  drawn over the ground. Beside water it falls away as a bank.
+- **The ground rolls** (the operator's): a slow swell runs on across the hexes, small enough that
+  it never looks like a ridge or hides a man. Buildings, emplacements and the railway sit level.
+  It is art only, and the pieces and decals follow it.
+- **Roads are worn into the land**: a sunken dirt bed, crowned, with two soft wheel ruts.
+- **What runs on, runs on**: woods, hedges, roads, water and the railway cross from hex to hex
+  over the bevels.
+- **Hedges flow** (the operator's): one leafy mass, curving through its hexes as on paper, joined
+  by the paper board's own rule (`hedgeTree`), so they meet in a T and never in a triangle.
 - The map's art-only fields (`roadArt`, `printedAs`, `railway`, `places`, walls, `exfilArt`)
   mean the same here.
 
 ## Mood and palette
 
-**The operator's brief (20 Dec 2026): keep as much of the paper board's palette and retro art
-style as we can, and add subtlety, effects, lighting and a cinematic tone.** So the world is the
-annual's print built as a model and lit for a film, not a realistic landscape:
+**A comic book brought to life, not a photograph** (the operator's, 20 Dec 2026). The stills
+first copied the paper board's colours closely; lit, they looked like painted card, so the
+operator moved them **a step toward the real thing**, still stylised:
 
-- **The colours are the paper's** (`theme.js` `PALETTE`): green meadow, bare paper by the roads and
-  water, deep green hedges and round-crowned trees, a navy canal, paper walls under red and
-  blue roofs, the railway in ink. Moonlight greys the meadow, so its model colour is a little
-  stronger (`#C3CF98`) than the printed one.
+- **The land has its own colours**: olive-green grass, dirt roads, brown earth, deep blue-green
+  water, weathered walls, tile and slate roofs. Few and flat, each with one second tone laid in
+  broad patches. Quiet enough that torch pools, red and blue stand out on them.
+- **Simple models**: big rounded shapes that read at a glance, no fine surface detail. Where a
+  model could be plainer or richer, plainer.
 - **An ink line round everything that stands up**: buildings, trees, hedges, men, the bridge, the
   fire. Drawn as a shell round the model, so it needs no add-on.
 - **Ben-Day dots come up in the shade** and only there, faint: the halftone is now made by the
@@ -109,7 +117,7 @@ it as a **new view field** (`night`, below).
 
 | Night | Looks like | Key light | Table behind | Lamps |
 |---|---|---|---|---|
-| 0 | A clear night under a cool full moon | Moon, strong, blue-white, 46° up | Ink blue | Full |
+| 0 | A clear night under a cool full moon | Moon, strong, blue, 40° up | Ink blue | Full |
 | 0.6 | The moon going down | Moon, weaker, lower | Slate | Nearly full |
 | 0.7 | Between moon and sun | Faint pink from the east | Grey | Fading |
 | 0.9 | First light | Low gold sun from the east, long shadows | Warm brown | Low |
