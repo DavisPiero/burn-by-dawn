@@ -10,8 +10,8 @@ cue reads on 3D ground, and what stays paper. Read it before touching `src/rende
 board *draws* it. The phases (I0 to I7) and their gates are in `ROADMAP.md`. Section
 numbers (§4, §6) are SPEC.md's.
 
-**Status: written in I0, nothing built.** Lines marked **(proposed)** are Claude's, for the
-operator to confirm or change at the I0 gate.
+**Status: signed off with I0 (20 Dec 2026), nothing built.** Lines marked **(proposed)** are
+Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
 

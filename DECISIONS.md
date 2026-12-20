@@ -198,3 +198,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0 | The natural colours, wide bevels and strong roll of the entries above were too much, the operator's ("garish", "very cgi", "we've lost the pastel appeal"): back to pastels with a small part of each. The low water stays
 2026-12-20 | i0 | The hex bevel is a crisp chamfer of about 0.15 m, the ground's swell about 0.25 m at most: wide rounded bevels with smooth shading are what read as CGI
 2026-12-20 | i0 | Iso trees and hedges are shaded in four soft-edged flat steps, not a smooth gradient: closer to printed colour
+2026-12-20 | i0 | I0 signed off by the operator: the spec and the four stills. Lines still marked (proposed) stay guesses, confirmed in the phase that builds them

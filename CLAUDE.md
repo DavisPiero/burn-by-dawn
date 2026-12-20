@@ -54,9 +54,8 @@ writing code.
 - `ROADMAP.md` — what comes after the current milestone, and in what order. Read it when
   choosing or scoping the next milestone. SPEC.md still wins where they differ.
   Phases 1 to 5, done, are in `ROADMAP-ARCHIVE.md`, which is not read every session.
-- `ISO-PLAN.md` — the operator's decisions of 20 Dec 2026 on the isometric view. On the iso
-  track it wins over every other file until phase I0 is signed off; after that it is history,
-  and `ART-ISO.md` and `ROADMAP.md` hold what is current.
+- `ISO-PLAN.md` — the operator's decisions of 20 Dec 2026 on the isometric view. History
+  since phase I0 was signed off: `ART-ISO.md` and `ROADMAP.md` hold what is current.
 - `docs/WORDING.md` — the wording sheet (M53): every on-screen line by where it shows, for
   the operator to reword. `docs/WORDING-SOURCES.md` says where each tagged line lives.
   Read both only when carrying the operator's rewording back.

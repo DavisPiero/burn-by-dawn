@@ -41,7 +41,7 @@ switch, with the paper view unharmed. France goes all the way through first.
 
 | Phase | What | Gate |
 | --- | --- | --- |
-| **I0** Spec and look-dev | `ART-ISO.md`, the rules amended, stills of France at three hours of the night and a blast | The operator approves the stills and the spec |
+| **I0** Spec and look-dev (**done**) | `ART-ISO.md`, the rules amended, stills of France at three hours of the night and a blast | The operator approves the stills and the spec |
 | **I1** Close the seams | Everything outside `board.js` that assumes a flat SVG board (ten places, `ART-ISO.md`); the skin switch; a test that both boards keep the contract. No visible change | All tests pass; the bot's numbers byte-identical to M62's |
 | **I2** Grey-box, playable | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
 | **I3** Readability parity | The rest of the view fields; silhouettes; tall ground fading; zoom; a quarter turn if it reads; fits 1280x800 | A playtest where every risk reads as well as on paper |

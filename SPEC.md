@@ -389,8 +389,8 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I0, the isometric view's spec and look-dev** (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`,
-each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
+**I1, close the seams**, not started: the isometric view's second phase (`ART-ISO.md`; phases
+I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
 
