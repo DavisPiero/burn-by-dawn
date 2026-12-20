@@ -13,7 +13,7 @@ heavy water plant (§16, `MISSION-GUNNERSIDE.md`), is playable too since M60.
 
 This file says how the game works **now**. It keeps no history: when and why each rule
 came to be as it is, and the balance numbers each change was measured against, are in
-`DECISIONS.md` (before M56, `DECISIONS-ARCHIVE.md`). What comes next is in `ROADMAP.md`.
+`DECISIONS.md` (before M58, `DECISIONS-ARCHIVE.md`). What comes next is in `ROADMAP.md`.
 Turns and actions (§4) are in `TURNS.md`, detection and alert (§6) in `DETECTION.md`,
 sabotage (§7) in `SABOTAGE.md`, the drop (§9) in `DROP.md` and winning and scoring (§10) in `WINNING.md`, each as
 authoritative as this file; the milestones done are in `MILESTONES.md`.
@@ -115,9 +115,10 @@ tests.html        every test suite, in the browser
   difficulty.json the levels, as patches over rules.json and enemies.json
   version.json    the build shown in the margin
   layout.json     where the operator placed things by hand (art only, M48k; the board's labels since M59d)
+  iso/terrain-art.json  the isometric view's look: terrains, models, materials (art only, I0b)
 /assets           supplied art, fonts and sound (ART-ASSETS.md); code draws what is missing
 /tests            headless suites (node tools/run-tests.mjs)
-/tools            balance-bot.mjs, run-tests.mjs, make-chips.js (developer only)
+/tools            balance-bot.mjs, run-tests.mjs, make-chips.js, lookdev/ (developer only)
 ```
 
 ---
@@ -370,7 +371,7 @@ bot is measured against.
 spread, colour, print and type, the board, counters and markers; `ART-CARDS.md`, the
 cards; `ART-PLAY.md`, the opening before the drop, the hover readout and the turn log,
 motion and feedback, and sound; `ART-ISO.md`, the isometric view, a second way to draw the
-board (specified in I0, not built yet). Read ART-DIRECTION.md, and the other one that covers
+board (specified, with stills of every map, not built yet). Read ART-DIRECTION.md, and the other one that covers
 it, before touching anything the player sees or hears.
 
 The one rule of it that binds the code's shape: all art is referenced by sprite id through
@@ -389,13 +390,13 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I1, close the seams**, not started: the isometric view's second phase (`ART-ISO.md`; phases
+**I0b, every map in plain form**, stills waiting on the operator; then **I1, close the seams**, the isometric view's second phase (`ART-ISO.md`; phases
 I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
 
 The table of milestones finished is in `MILESTONES.md`. Each is recorded in full in
-`DECISIONS.md` (before M56, `DECISIONS-ARCHIVE.md`) and the git history.
+`DECISIONS.md` (before M58, `DECISIONS-ARCHIVE.md`) and the git history.
 
 ---
 

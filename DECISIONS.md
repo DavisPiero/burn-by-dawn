@@ -3,41 +3,14 @@
 Append-only. One line per non-obvious choice, newest at the bottom. Never rewrite or
 reorder existing entries.
 
-Entries before M56 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
-M40 to M43 at M48l, M44 to M48l at M49b's sign-off, M49 to M49e at M58e's sign-off, M50 to M55c at M60). When this file passes about 200 lines again, the oldest phase goes the
+Entries before M58 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
+M40 to M43 at M48l, M44 to M48l at M49b's sign-off, M49 to M49e at M58e's sign-off, M50 to M55c at M60, M56 and M57 at I0b). When this file passes about 200 lines again, the oldest phase goes the
 same way.
 
 Format: `YYYY-MM-DD | M<n> | decision — reason`
 
 ---
 
-2026-10-18 | m56 | Gunnerside specified in MISSION-GUNNERSIDE.md as SPEC §16 (§15 is the course); the operator's calls: stealth told everywhere, footprints turned the way a man walked and fading, the way out in the north-east, a decoy flare for the diversion, comic panels part of the spec
-2026-10-18 | m56 | The gorge is data only: Gorge side costs more than any pool, so a man climbs it with the step every man at full AP has (minimumStep) and it takes his whole turn; about three turns to cross against one on the watched bridge
-2026-10-18 | m56 | Tracks in the snow are the mission's one engine rule: found as a parachute is, but one find clears that man's whole trail from that move and prints raise the alert once at most per enemy phase, so the rule cannot snowball the dial (the aqueduct showed finds lead to finds)
-2026-10-18 | m56 | No action to brush prints out: the answer is the route, the railway, the trees and the turns; a verb for it would be building ahead
-2026-10-18 | m56 | The shot is numbers (+4, heard across the board) plus two small engine switches, off elsewhere: a clean run that asks no man fired (the kill needs a suppress, so it counts), and a card before the first shot of the night
-2026-10-18 | m56 | One bonus target, the telephone line, fewer than any mission, because the bonus here is the quiet night; NOT A SHOT FIRED pays 5, the biggest clean bonus in the game
-2026-10-18 | m56 | New comic panel moments are specified as a short fixed list of triggers in missions.json, never a branch for one mission, built last (M61) so the mission does not wait on them; the Halifax variant uses the Dakota slot that is already built
-2026-10-18 | m56 | WINNING.md's exfil "on the south map edge" reworded to "on a map edge, away from all three drop runs": the airfield's was already in a corner, Gunnerside's is north-east
-2026-10-18 | m56 | The file is 445 lines, not the 200–250 planned: the stealth wording and the comic panels the operator asked for take about 100 of them
-2026-10-18 | m56 | The tagline is SIX MEN · ONE STATION · NOT A SHOT FIRED (the operator's; ONE PLANT before)
-2026-10-18 | m56 | M56 signed off by the operator and merged
-2026-10-18 | m56 | Next is M57, the Gunnerside engine, in a fresh session; the spec stays at the plan's milestones M57 to M61
-2026-10-18 | m57 | Tracks in the snow are their own module (src/tracks.js), pure functions, read by moveUnit (laying), the enemy phase (finding, after parachutes and canisters) and the turn's end (ageing); `tracks` null in rules.json turns all of it off
-2026-10-18 | m57 | A print keeps the edge he came in by and the edge he went out by; the sprite `prints` is half a hex, drawn twice a hex, so a straight walk is one trail and any bend turns in the hex without a sprite per angle
-2026-10-18 | m57 | A trail is one move: finding any print of it takes every print that move laid; the noise goes at the first print the finder came beside on its walk; a hex walked again keeps only the newest prints
-2026-10-18 | m57 | A find raises `tracks.alert` (its own number, 1, not the parachute's) at most `tracks.alertPerPhase` times an enemy phase; every enemy finds prints, sentries, reserve and squads too, as for parachutes; the diversion leaves them
-2026-10-18 | m57 | Who finds a trail is forecast one enemy phase ahead only (the next-turn facings' sum): looking further would guess the player's next moves. The hover says "found next turn by X" or "no patrol passes them next turn"
-2026-10-18 | m57 | Snowfield and Drift are in terrain.json now, as data (`tracks: true`), since the rule reads the flag and the tests need it; no map uses them and they are drawn at M58
-2026-10-18 | m57 | The first shot is kept in state as { unitId, turn } in every mission (the back page's "who fired first" at M60 needs it); recording it changes nothing elsewhere, and the bot's output on France, the airfield and the aqueduct is the same byte for byte (9 runs: naive, hunter FIRE=always, tidy)
-2026-10-18 | m57 | The first shot's card works its numbers out for the man (his onFire hook counted, Speers +1 less) and says "by the whole garrison" only where the shot carries over the whole board; the spec's exact line is set with the stealth wording at M60
-2026-10-18 | m57 | Standing down from the shot card leaves the man aiming, as the exfil card leaves him where he was; undoing the first shot brings the card back
-2026-10-18 | m57 | A tracks find has its own cry slot (`words.cries.tracks`), falling back to the mission's found cries; SPUREN! goes in with Gunnerside's words
-2026-10-18 | m57 | TRACKS! is lettered under the trail's first print, not its last: the man stands on the last and the note covered his prints (seen in the browser)
-2026-10-18 | m57 | Prints drawn at 1.35 times the first size, in full ink: the first draw was too faint to read on a field (seen in the browser)
-2026-10-18 | m57 | Tried in the browser on a scratch copy with France's fields as snow and the three switches on; never committed
-2026-10-18 | m57 | M57 signed off by the operator and merged; next is M58, the Gunnerside map as a draft
-2026-10-18 | m57 | The operator said yes to moving SPEC.md §9, the drop, into DROP.md (SPEC.md is 511 lines); done first at the start of M58, as proposed
 2026-10-18 | m58 | SPEC.md §9, the drop, moved into DROP.md (the operator's yes at M57): SPEC.md keeps a pointer, CLAUDE.md lists it; SPEC.md is 434 lines
 2026-10-18 | m58 | Gorge side costs 30, more than any pool (6, a scout with the leader's close bonus), so a climb is the minimum step and takes the whole turn (the operator's, asked: a whole turn, never 3 AP, so the gorge is the slow way that keeps a man out of a fight); 30 so the garrison's paths always go round by the bridge, with no code
 2026-10-18 | m58 | The 30 is never shown: ground dearer than the largest pool (units.js largestPool) reads "a climb: a whole turn" in the hover and "climb · his whole turn" on the move; without full AP, "a climb takes a whole turn: start the turn beside it"
@@ -199,3 +172,9 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0 | The hex bevel is a crisp chamfer of about 0.15 m, the ground's swell about 0.25 m at most: wide rounded bevels with smooth shading are what read as CGI
 2026-12-20 | i0 | Iso trees and hedges are shaded in four soft-edged flat steps, not a smooth gradient: closer to printed colour
 2026-12-20 | i0 | I0 signed off by the operator: the spec and the four stills. Lines still marked (proposed) stay guesses, confirmed in the phase that builds them
+2026-12-20 | i0b | The iso world is realistic and cinematic, the operator's: the ink line, Ben-Day dots and flat-stepped shade of I0 are dropped from it. The pastels, fine hex chamfer and low water stay
+2026-12-20 | i0b | Past the map's edge the land runs on, dimmer and without the hex grid, into haze: a fog of war would say something is hidden there, and nothing is
+2026-12-20 | i0b | Iso terrain looks live in data/iso/terrain-art.json by terrain id, with each map's changes under `maps`: a road was green grass on the snow and the sand until it took the map's own ground
+2026-12-20 | i0b | Past the edge the hexes are forgotten: the edge's ground is drawn straight out and made to wander. Repeating the edge hexes gave scalloped banks and a lattice of roads
+2026-12-20 | i0b | A light on the men and enemies only, in the iso stills: lit by the moon alone they were black shapes
+2026-12-20 | i0b | DECISIONS.md passed 200 lines: M56 and M57 moved unchanged to DECISIONS-ARCHIVE.md

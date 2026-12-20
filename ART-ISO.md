@@ -10,7 +10,9 @@ cue reads on 3D ground, and what stays paper. Read it before touching `src/rende
 board *draws* it. The phases (I0 to I7) and their gates are in `ROADMAP.md`. Section
 numbers (§4, §6) are SPEC.md's.
 
-**Status: signed off with I0 (20 Dec 2026), nothing built.** Lines marked **(proposed)** are
+**Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
+cinematic look, the land past the edge) is in stills, waiting on the operator. Nothing is in the
+game yet.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
@@ -48,8 +50,7 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - **The whole board is always in frame** at the default zoom, at 1280x800, with no pan.
 - **It keeps the paper board's box (proposed)**, so the spread never moves when the view is
   switched. At 38° the board is only about 60% as deep as on paper, so it fills about two thirds of
-  the box's height. The rest is for tall art, sky and haze at the top and the table's edge
-  below. **If hexes prove too shallow to read or click in I2, raise the camera**: 45° gives
+  the box's height. The rest is land running on past the map, into haze at the top. **If hexes prove too shallow to read or click in I2, raise the camera**: 45° gives
   71%, 50° gives 77%, at the price of seeing less of the sides of things.
 - Zoom, and a turn of the board by 90°, come in I3. **`E` is taken** (pass a charge), so
   Q and E cannot turn the board; `Q`, `F`, `G`, `J`, `L`, `V`, `[` and `]` are free. One key,
@@ -64,8 +65,10 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - Each terrain is a hex prism at its **art height** with its dressing on it. Heights, models,
   variants and lights live in `data/iso/terrain-art.json` by terrain id, never in
   `terrain.json`, and never in a rule.
-- Starting heights are the look-dev script's: the ridge up 1.3 m, wood up 0.1 m, marsh down
-  0.25 m, **the water about 1 m below its bank** (the operator likes it low), the rest level.
+- Heights are in that file: **the water lies about 1 m below its bank** (the operator likes it low),
+  Gunnerside's gorge about 3 m down, crags about 2 m up.
+- **A map may change how a terrain looks on it** (`maps`, in the same file): a road crosses sand on
+  the airfield and snow at Gunnerside.
 - **Each hex is a tile with a fine chamfer** (the operator's, 20 Dec 2026): about 0.15 m, crisp, two
   or three pixels on screen, just enough to catch the light. The chamfer is the grid: no line is
   drawn over the ground. **Never wide or rounded**: that was tried and looked like CGI. Beside
@@ -74,6 +77,11 @@ Only the board's drawing changes, and the player can switch at any moment in a g
   Buildings, emplacements and the railway sit level. It is art only, and the pieces and
   decals follow it.
 - **Roads are worn into the land**: a shallow dirt bed with two soft wheel ruts.
+- **The land runs on past the map** (the operator's, 20 Dec 2026), so the board is not a tray floating
+  in space. Each edge hex carries its ground outwards; woods, water, hedges, roads and the railway
+  go on and wander, and buildings and targets do not. **The hex grid stops at the map's edge, and
+  past it the land is dimmer**, sinking into the night's haze. That is how the play area reads. It
+  must never look like a fog of war: nothing is hidden there. No rule, click or hover reaches it.
 - **What runs on, runs on**: woods, hedges, roads, water and the railway cross from hex to hex
   over the bevels.
 - **Hedges flow** (the operator's): one leafy mass, curving through its hexes as on paper, joined
@@ -83,24 +91,25 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 
 ## Mood and palette
 
-**A comic book brought to life, not a photograph** (the operator's, 20 Dec 2026), **and quiet: the
-pastel appeal comes first.** Three goes settled it. The paper's own colours, lit, looked like
-painted card; natural colours at full strength looked garish. What holds is the pastels with a small
-part of the natural colour let in. When in doubt, the quieter one.
+**A miniature film set at night: realistic, vivid and cinematic, with the pastels kept** (the
+operator's, 20 Dec 2026, after I0: "as realistic and vivid and cinematic as possible, rather than
+cheap and basic looking", by subtle light and colour, fine textures and some post-processing). This
+replaces I0's drawn look: **the ink line, the Ben-Day dots and the flat-stepped shade are gone from
+the world**. What I0 settled about colour holds: quiet first. When in doubt, the quieter one.
 
-- **The land is pastel**: sage meadow, paler straw by the roads and water (as printed), soft dirt,
-  grey-blue water, cream walls, dusty red and slate roofs. Each ground has one second tone, close
-  to the first, melting into it. Torches, reds, blues and fire are the only strong colours, so
+- **The land is pastel**: sage meadow, pale sand, grey rock, blue-white snow, cream walls, dusty red
+  and slate roofs. Each ground has two close tones worn into each other, and farmland lies in
+  faint patches of different fields. Torches, reds, blues and fire are the only strong colours, so
   they carry.
 - **Light is tinted, never coloured**: the moon is cool white, the sun warm white. A strongly blue
   or orange key is what turned the greens garish.
-- **Simple models, shaded in a few flat steps**: big shapes that read at a glance, no fine surface
-  detail, no smooth plastic gradients on trees and hedges. Where a model could be plainer, plainer.
-- **The table is not flat black**: a soft pool of light round the board, falling away to the corners.
-- **An ink line round everything that stands up**: buildings, trees, hedges, men, the bridge, the
-  fire. Drawn as a shell round the model, so it needs no add-on.
-- **Ben-Day dots come up in the shade** and only there, faint: the halftone is now made by the
-  light. A little paper grain on the flat colour. Full light is flat spot colour.
+- **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
+  low in contrast. The shapes stay big and plain, and read at a glance.
+- **Leaves are leaves**: trees, hedges and reeds are clouds of small leaves with light caught on
+  their tops, in place of smooth lumps.
+- **The picture is finished like film**: a soft glow round lamps and fire, cool shadows and warm
+  lights, a gentle contrast curve, a slight darkening at the corners, a little grain. All of it on
+  the world only, never on the overlays or lettering.
 - **Men stand on their counters**: a chit in army green with a paper rim (leader blue for
   Holloway), or in ink with a red rim for the garrison.
 - **The language is still the print's.** The overlays, markers and pen keep the paper
@@ -121,7 +130,7 @@ The night runs on **one number, from 0 (turn 1) to 1 (the night's last turn)**: 
 early shortens one. The last turn is worked out in `main.js` (`lastTurn`), so the board needs
 it as a **new view field** (`night`, below).
 
-| Night | Looks like | Key light | Table behind | Lamps |
+| Night | Looks like | Key light | Haze past the edge | Lamps |
 |---|---|---|---|---|
 | 0 | A clear night under a cool full moon | Moon, strong, cool white, 43° up | Ink blue | Full |
 | 0.6 | The moon going down | Moon, weaker, lower | Slate | Nearly full |
@@ -148,14 +157,16 @@ it as a **new view field** (`night`, below).
 - **Headlights** (the operator's): the goods train's lamp runs along the rails ahead of it, and the
   airfield's perimeter car has a pair. The car's follow its sight, as a torch does. **The train
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
-- **Water shimmers in the moonlight** (the operator's): bright ticks like the ones printed on the
-  paper canal, drifting slowly, coming and going.
+- **Water shimmers in the moonlight** (the operator's): ripples catching the moon, drifting slowly,
+  coming and going, thickest under the moon.
+- **The pieces have a soft light of their own**, on men and enemies only, so they stand out from the
+  ground at any hour.
 - **Cloud shadows** drifting slowly over the board: a bonus for polishing, I7 (the operator's). Soft and
   shallow, never dark enough to hide a man or look like a blast's ground.
 - Windows glow, small and warm.
-- **A glow round lamps and fire** is in the stills. In the game it is either soft glow sprites or a
-  Three.js add-on (bloom), which must be asked for first (CLAUDE.md rule 1). Sprites **(proposed)**.
-- Any grade or grain is over the world only, never over the overlays or lettering.
+- **The glow, grade and grain** are in the stills. In the game they need either Three.js's
+  post-processing add-ons, which must be asked for first (CLAUDE.md rule 1), or shaders of our own
+  **(proposed: the add-ons; asked 20 Dec 2026)**.
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 
@@ -375,7 +386,35 @@ grey-box he is a token wearing the counter's face. From I5 he is a figure, and t
 facts (name strip, number, AP dots, charges) go on a small plate on the sheet under him
 **(proposed)**.
 
-## The look-dev stills
+## The maps in stills (I0b)
+
+All five maps and a scale sheet (every object beside a man on a hex), built from the game's own maps
+and `data/iso/terrain-art.json` by `tools/lookdev/build_maps.py`, into `docs/lookdev/maps/`:
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio --python-exit-code 1 --python tools/lookdev/build_maps.py -- --out docs/lookdev/maps
+```
+
+`--only france,sheet` renders just those, `--scale 50` smaller ones. **These set the look now**; I0's
+four below still set the hours of the night, the blast and the train. The torch pools are the
+rules' own hexes: save `--vision`'s output to a file and run `node tools/lookdev/check-vision.mjs`
+on it. All 34 enemies matched on 20 Dec 2026.
+
+**What the proportions showed, and the fix for each (proposed):**
+
+| What | Fix | When |
+|---|---|---|
+| A man or enemy behind or inside a house is hidden | houses stand at the back of their hex, and he shows through as a silhouette | I2, I5 |
+| Gunnerside's hall hides the hexes behind it | its back wall cut low, like a doll's house, and it fades near the mouse | I2, I5 |
+| The telephone exchange and the Dakota are far bigger than one hex | kept: they are landmarks, with their own hex marked on the sheet | I2 |
+| The duct fills its hex end to end | shorten it by a fifth | I5 |
+| A charge is too small to see | its marker does the telling, as on paper | I2 |
+| Trucks look blocky beside the aircraft | first to be remodelled on the airfield | I7 |
+| Desert scrub is too slight to look like cover | half as big again, and thicker | I7 |
+| Off the map, scrub and orchards run in columns | scatter them wider the further out they are | France pass |
+| Ripples cover all the water alike | gather them under the moon | France pass |
+
+## The look-dev stills (I0)
 
 Made from the real France map by `tools/lookdev/build_board.py`, headless, from the repo folder:
 
@@ -392,7 +431,7 @@ Made from the real France map by `tools/lookdev/build_board.py`, headless, from 
 | `turn10_train.png` | 10 | 0.6 | the goods train with its headlamp, where `train.js` has it that turn |
 | `turn15_firstlight.png` | 15 | 0.93 | the low sun, long shadows, torches fading |
 
-They set the look, the light and the camera that I4 is judged against. The models are stand-ins
+They set the hours, the blast and the camera; the look is now the maps' above. The models are stand-ins
 (I5 makes the real ones). The torch pools are the rules' own hexes: the script copies
 `visibleHexes`, and all eight enemies matched the game's when it was written.
 

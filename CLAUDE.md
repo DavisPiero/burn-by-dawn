@@ -49,7 +49,7 @@ writing code.
   (everything made, with its prompt; not read every session) when it is done.
 - `STATE.md` — one page: where the project stands, what is next, what is open with the
   operator. **Read it at the start of every session and rewrite it at the end.**
-- `DECISIONS.md` — append-only log. See below. Entries before M56 are in
+- `DECISIONS.md` — append-only log. See below. Entries before M58 are in
   `DECISIONS-ARCHIVE.md`, which is not read every session.
 - `ROADMAP.md` — what comes after the current milestone, and in what order. Read it when
   choosing or scoping the next milestone. SPEC.md still wins where they differ.
