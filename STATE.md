@@ -23,6 +23,14 @@ Last updated: 20 Dec 2026: I0, the isometric view's spec, signed off and merged.
    M62's. Plan it first and wait for the operator's go-ahead.
 2. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
 
+**The operator's notes on the iso look, 20 Dec 2026** (proposed as a step I0b before I1, waiting
+on their go-ahead):
+
+- Plain, shaded primitive models of **every terrain and object on all the maps** first, to check
+  scale and proportion. Then raise France's quality: lighting, models, shaders.
+- **Land beyond the map's edge**, so the board is not a game board floating in space; it fades,
+  darkens or mists so the play area stays clear.
+
 ## Open with the operator
 
 **Guesses in I0**, kept unless changed (the look itself is signed off):
