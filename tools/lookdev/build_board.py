@@ -3,8 +3,8 @@ Burn by Dawn - look-dev board builder (ART-ISO.md, phase I0).
 
 Builds a 3/4 diorama of France in Blender, straight from the game's own data
 (data/map.json, terrain.json, enemies.json), so the look-dev frames sit on the
-real board. It settles the look the iso view aims at: the paper board's palette
-and ink line under a bright full moon, the garrison's torchlight, the blast.
+real board. It settles the look the iso view aims at: simple inked models in
+near-real colours on rolling, bevelled hexes, under a bright full moon, the garrison's torchlight, the blast.
 Art heights, models and lights here are look-dev only: no rule reads them.
 
 Headless, never touching an open scene (from the repo folder):
@@ -28,14 +28,14 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, kdtree, noise
 
 REPO = globals().get("REPO") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAP = globals().get("MAP", "map.json")
 
 HEX = 3.0          # hex circumradius in metres (diorama scale)
-BASE = 0.9         # thickness of the board under ground level
-WATER = -0.45      # the water's surface, below the bank
+BASE = 2.0         # thickness of the board under ground level
+WATER = -1.05      # the water's surface, below the bank
 SEED = 7
 LINE = 0.055       # the ink line's thickness, metres
 PIECE = 1.75       # pieces are drawn larger than life, as model soldiers are
@@ -50,20 +50,23 @@ def rgb(h):
 # The paper board's palette (src/render/theme.js PALETTE), and its tints.
 PAPER, INK, GREEN = rgb("#F2E8D5"), rgb("#1A1A18"), rgb("#5C6B4A")
 RED, BLUE, FIRE, LEADER, MEADOW = rgb("#C1272D"), rgb("#3D5A73"), rgb("#C98249"), rgb("#2F7BBF"), rgb("#D3D6B7")
-LEAF, LEAF_LIT = rgb("#4C6238"), rgb("#627A45")       # the hedges and crowns, as printed
-CANAL = rgb("#2C4A70")
-GRASS = rgb("#C3CF98")                                # the meadow, a little stronger: moonlight greys it
-MARSH, RIDGE, SAND = rgb("#AEB8A6"), rgb("#B5B798"), rgb("#DCC9A0")
+# The land's: a step from the print toward the real thing, still few and flat.
+LEAVES = [rgb("#4B6339"), rgb("#5B7342"), rgb("#40573A")]
+HEDGE, EARTH, DIRT, RUT = rgb("#465E36"), rgb("#6B533A"), rgb("#A89272"), rgb("#95805F")
+CANAL = rgb("#1F4A58")
 TORCH = (1.0, 0.80, 0.42)                              # a torch's straw yellow
 LAMP = (1.0, 0.66, 0.30)                               # windows, lanterns
 
-# terrain id -> (ground colour, art height). Anything else is a plain prism.
+# terrain id -> (ground colour, the second colour it is patched with, art height, how much it rolls).
 GROUND = {
-    "field": (GRASS, 0.0), "track": (PAPER, 0.0), "hedgerow": (GRASS, 0.0), "wood": (rgb("#869A62"), 0.0),
-    "orchard": (rgb("#B4C48A"), 0.0), "marsh": (MARSH, -0.15), "canal": (CANAL, WATER), "ridge": (RIDGE, 1.2),
-    "farmhouse": (PAPER, 0.0), "emplacement": (SAND, 0.0), "bridge": (CANAL, WATER), "lock": (CANAL, WATER),
-    "depot": (SAND, 0.0),
+    "field": ("#8B9B62", "#7B8C56", 0.0, 1.0), "track": ("#929C66", "#A0976A", 0.0, 0.6),
+    "hedgerow": ("#82935A", "#738550", 0.0, 0.9), "wood": ("#627146", "#6C6846", 0.1, 1.0),
+    "orchard": ("#939F62", "#839258", 0.0, 0.8), "marsh": ("#74855A", "#5A7263", -0.3, 0.7),
+    "ridge": ("#A29C68", "#8A9055", 1.5, 1.3), "farmhouse": ("#A99A70", "#93995E", 0.0, 0.15),
+    "emplacement": ("#A48D62", "#8F8A58", 0.0, 0.15), "depot": ("#A08C68", "#8C7C5C", 0.0, 0.1),
+    "canal": ("#1F4A58", None, WATER, 0.0), "bridge": ("#1F4A58", None, WATER, 0.0), "lock": ("#1F4A58", None, WATER, 0.0),
 }
+PLAIN = ("#9A9A90", "#8C8C82", 0.0, 0.5)
 WET = {"canal", "bridge", "lock"}
 NEIGHBOURS = [(0, -1), (1, -1), (1, 0), (0, 1), (-1, 1), (-1, 0)]   # src/hex.js NEIGHBOR_DIRS
 FACINGS = ["NW", "NE", "E", "SE", "SW", "W"]                         # src/hex.js DIRECTION_NAMES
@@ -166,7 +169,7 @@ def math_node(t, op, a, b=None, c=None, clamp=False):
     return n.outputs[0]
 
 
-def printed(name, colour, dots=0.30, grain=0.05):
+def printed(name, colour, dots=0.30, grain=0.05, patch=None):
     """The annual's print under real light: flat spot colour, lit by every lamp,
     with Ben-Day dots coming up in the shade and a little paper grain."""
     if name in _mats:
@@ -201,6 +204,16 @@ def printed(name, colour, dots=0.30, grain=0.05):
     scale = n.new("ShaderNodeVectorMath")
     scale.operation = "MULTIPLY"
     scale.inputs[1].default_value = colour
+    if patch:      # a second flat colour laid in soft-edged patches, as a colourist would
+        big = n.new("ShaderNodeTexNoise")
+        big.inputs["Scale"].default_value = 0.23
+        big.inputs["Detail"].default_value = 1.5
+        link(geo.outputs["Position"], big.inputs["Vector"])
+        two = n.new("ShaderNodeMix")
+        two.data_type = "RGBA"
+        two.inputs[6].default_value, two.inputs[7].default_value = (*colour, 1), (*patch, 1)
+        link(math_node(t, "DIVIDE", math_node(t, "SUBTRACT", big.outputs[0], 0.50), 0.05, clamp=True), two.inputs[0])
+        link(two.outputs[2], scale.inputs[1])
     link(s2r.outputs[0], scale.inputs[0])
     final = n.new("ShaderNodeVectorMath")
     final.operation = "SCALE"
@@ -357,10 +370,12 @@ def box(bm, loc, size, rz=0.0, rx=0.0):
 
 
 def ball(bm, loc, size, sub=2, lump=0.0, rng=None):
-    v = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=0.5)["verts"]
+    """A ball, or with `lump` a soft uneven one: a crown, a puff of smoke."""
+    v = bmesh.ops.create_icosphere(bm, subdivisions=max(sub, 3) if lump else sub, radius=0.5)["verts"]
     if lump:
+        off = Vector((rng.uniform(-50, 50), rng.uniform(-50, 50), 0))
         for p in v:
-            p.co *= 1 + rng.uniform(-lump, lump)
+            p.co *= 1 + lump * 2.2 * noise.noise(p.co * 3.4 + off)
     place(bm, v, loc, size)
 
 
@@ -454,25 +469,26 @@ def build(scene="night"):
     for h, t in list(cells.items()):      # the railway goes through the ridge in a cutting
         if t == "ridge" and min((p - at(*h)).length for p, _ in along(line, 0.5)) < HEX * 0.8:
             cells[h] = "field"
-    ground_z = {h: max(GROUND.get(t, (PAPER, 0.0))[1], 0.0) for h, t in cells.items()}
 
     def links(h, kinds):
         return [n for n in ((h[0] + a, h[1] + b) for a, b in NEIGHBOURS) if cells.get(n) in kinds]
 
-    build_ground(land, cells)
-    build_water(land, cells)
-    build_roads(land, cells, links, {h for h, t in cells.items() if t == "track" and h[1] == m["railway"][-1][1]})
+    runs = road_runs(cells, links, {h for h, t in cells.items() if t == "track" and h[1] == m["railway"][-1][1]})
+    ground = Land(cells, runs, line)
+    build_ground(land, ground)
+    build_water(land, ground)
+    build_roads(land, ground, runs)
     build_railway(land, line, bridge)
     build_bridge(dress, bridge, blown=scene == "blast")
-    build_growth(dress, cells, links, rng)
-    build_places(dress, lights, cells, exchange, rng)
+    build_growth(dress, ground, links, rng)
+    build_places(dress, lights, ground, exchange, rng)
 
     stick = STICK_BLAST if scene == "blast" else STICK
     for i, h in enumerate(stick):
-        trooper(pieces, at(*h, ground_z[h]), i)
+        trooper(pieces, ground.on(*h) + Vector((0, 0, 0.16)), i)
     for e in m["enemies"]:
         here, facing, seen = vision(load_cells(m), terrain, types, e)
-        garrison(pieces, lights, at(*here, ground_z[here]), facing, e, seen, ground_z, cells)
+        garrison(pieces, lights, ground.on(*here) + Vector((0, 0, 0.16)), facing, e, seen, ground)
     if scene == "train":
         build_train(dress, lights, line)
     if scene == "blast":
@@ -488,78 +504,176 @@ def build(scene="night"):
     return "built " + scene
 
 
-def build_ground(coll, cells):
+def smooth(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def level(p):
+    """The land's slow roll, the same function all over the board."""
+    return 0.62 * noise.noise(Vector((p.x / 8.5, p.y / 8.5, 3.1))) + 0.13 * noise.noise(Vector((p.x / 2.7, p.y / 2.7, 8.4)))
+
+
+class Land:
+    """The ground's height. Each hex is a tile of its own, a little higher or lower than
+    the next and rolling, its edges bevelled; roads and the railway are cut level through."""
+    RINGS = (0.22, 0.44, 0.62, 0.74, 0.82, 0.88, 0.93, 0.97, 1.0)
+    SIDE = 6       # points along each edge
+
+    def __init__(self, cells, roads, rail):
+        self.cells = cells
+        rng = random.Random(SEED + 1)
+        made = {"farmhouse", "emplacement", "depot", "track"}
+        self.base = {h: GROUND.get(t, PLAIN)[2] + (0 if t in WET or t in made else rng.uniform(-0.13, 0.13)) for h, t in sorted(cells.items())}
+        self.roads, self.rail = self.tree(roads), self.tree([rail])
+
+    @staticmethod
+    def tree(lines):
+        pts = [p for line in lines for p, _ in along(line, 0.3)]
+        kd = kdtree.KDTree(len(pts))
+        for i, p in enumerate(pts):
+            kd.insert((p.x, p.y, 0), i)
+        kd.balance()
+        return kd
+
+    def hex_at(self, p):
+        r = -p.y / (HEX * 1.5)
+        q = p.x / (HEX * math.sqrt(3)) - r / 2
+        return min(((js_round(q) + a, js_round(r) + b) for a in (-1, 0, 1) for b in (-1, 0, 1)), key=lambda h: (at(*h) - Vector((p.x, p.y, 0))).length)
+
+    def z(self, p, h=None):
+        h = h or self.hex_at(p)
+        t = self.cells.get(h)
+        z = self.base.get(h, 0.0) + level(p) * GROUND.get(t, PLAIN)[3]
+        flat = Vector((p.x, p.y, 0))
+        w = 1 - smooth((self.roads.find(flat)[2] - 1.0) / 0.9)
+        z += (level(p) * 0.6 - 0.16 - z) * w
+        w = 1 - smooth((self.rail.find(flat)[2] - 1.5) / 1.1)
+        return z + (-0.06 - z) * w
+
+    def on(self, q, r):
+        p = at(q, r)
+        return Vector((p.x, p.y, self.z(p, (q, r))))
+
+    def surface(self, h, s, k, f):
+        """A point of hex h's top: ring s (1 is the rim), edge k, f of the way along it."""
+        c = at(*h)
+        corner = [Vector((math.cos(math.radians(60 * (k + i) + 30)), math.sin(math.radians(60 * (k + i) + 30)), 0)) * HEX * 0.994 for i in (0, 1)]
+        p = c + (corner[0] + (corner[1] - corner[0]) * f) * s
+        wet = [self.shore(h, k + i) for i in (-1, 0, 1)]
+        bank = wet[1] + (((wet[0] + wet[1]) / 2 - wet[1]) * max(0, 1 - 3 * f) if f < 0.5 else ((wet[2] + wet[1]) / 2 - wet[1]) * max(0, 3 * f - 2))
+        inwards, wide, deep = (1 - s) * HEX * math.sqrt(3) / 2, 0.36 + 0.75 * bank, 0.24 + 0.36 * bank
+        z = self.z(p, h) - (deep * (1 - inwards / wide) ** 1.6 if inwards < wide else 0)
+        return Vector((p.x, p.y, z))
+
+    def shore(self, h, k):
+        """1 where edge k of a hex meets water: the bank falls away there."""
+        d = [(1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1), (1, 0)][k % 6]
+        return 1.0 if self.cells.get((h[0] + d[0], h[1] + d[1])) in WET else 0.0
+
+    def top(self, bm, h, lift=0.0):
+        n = 6 * self.SIDE
+        c = self.on(*h)
+        mid = bm.verts.new((c.x, c.y, c.z + lift))
+        last = None
+        for s in self.RINGS:
+            ring = [bm.verts.new(self.surface(h, s, i // self.SIDE, (i % self.SIDE) / self.SIDE) + Vector((0, 0, lift))) for i in range(n)]
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((mid, ring[i], ring[j]) if last is None else (last[i], ring[i], ring[j], last[j]))
+            last = ring
+        return last
+
+
+def build_ground(coll, land):
     by = {}
-    for h, t in cells.items():
-        if t in WET:
-            continue
-        colour, z = GROUND.get(t, (PAPER, 0.0))
-        near_made = any(cells.get((h[0] + a, h[1] + b)) in WET | {"track"} for a, b in NEIGHBOURS)
-        # As printed: land by a road or the water is left paler, the rest is meadow.
-        name = "pale" if t == "field" and near_made else t
-        colour = rgb("#DCD9B4") if name == "pale" else colour
-        by.setdefault(name, (colour, z, []))[2].append(h)
-    for name, (colour, z, hexes) in by.items():
+    for h, t in land.cells.items():
+        if t not in WET:
+            by.setdefault(t, []).append(h)
+    earth = bmesh.new()
+    for t, hexes in by.items():
+        colour, patch, *_ = GROUND.get(t, PLAIN)
         bm = bmesh.new()
         for h in hexes:
-            prism(bm, at(*h), z, -BASE, 0.988)
-        obj(coll, "ground_" + name, bm, printed("ground_" + name, colour), line=0)
-    # What shows between the tiles is the printed grid line.
-    bm = bmesh.new()
-    for h, t in cells.items():
-        z = GROUND.get(t, (PAPER, 0.0))[1]
-        if t not in WET:
-            prism(bm, at(*h), z - 0.05, -BASE - 0.02, 1.001)
-    obj(coll, "grid", bm, printed("grid", rgb("#7F8A68"), dots=0), line=0)
+            rim = [v.co.copy() for v in land.top(bm, h)]
+            hi = [earth.verts.new(p) for p in rim]
+            lo = [earth.verts.new((p.x, p.y, -BASE)) for p in rim]
+            for i in range(len(rim)):
+                j = (i + 1) % len(rim)
+                earth.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        obj(coll, "ground_" + t, bm, printed("ground_" + t, rgb(colour), patch=rgb(patch)), line=0, smooth=True)
+    obj(coll, "earth", earth, printed("earth", EARTH, patch=rgb("#5A4632")), line=0)
 
 
-def build_water(coll, cells):
-    bm = bmesh.new()
-    for h, t in cells.items():
-        if t in WET:
-            prism(bm, at(*h), WATER, -BASE - 0.02, 1.0)
-    obj(coll, "water", bm, water(), line=0)
-    # The bank's ink line, along every edge where water meets land.
-    bm = bmesh.new()
-    for h, t in cells.items():
+def build_water(coll, land):
+    bm, foam = bmesh.new(), bmesh.new()
+    for h, t in land.cells.items():
         if t not in WET:
             continue
-        for a, b in NEIGHBOURS:
+        prism(bm, at(*h), WATER, -BASE, 1.0)
+        for k, (a, b) in enumerate([(1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1), (1, 0)]):
             n = (h[0] + a, h[1] + b)
-            if n in cells and cells[n] not in WET:
+            if n in land.cells and land.cells[n] not in WET:      # a pale lap of water along the bank
                 d = at(a, b)
-                mid = at(*h) + d / 2
-                z = max(GROUND.get(cells[n], (PAPER, 0))[1], -0.15)
-                box(bm, Vector((mid.x, mid.y, z - 0.02)), (0.16, HEX + 0.12, 0.06), math.atan2(d.y, d.x))
-    obj(coll, "banks", bm, glow("bankline", tuple(c * 0.8 for c in INK), 1.0), line=0)
+                mid = at(*h) + d * 0.478
+                box(foam, Vector((mid.x, mid.y, WATER)), (0.13, HEX * 0.96, 0.02), math.atan2(d.y, d.x))
+    obj(coll, "water", bm, water(), line=0)
+    obj(coll, "foam", foam, printed("foam", rgb("#7FA3A6"), dots=0), line=0)
 
 
-def build_roads(coll, cells, links, on_rail):
-    runs = []
+def bends(c, others):
+    """A line through a hex's centre c to each neighbour it joins: bent from edge to edge, the
+    straightest pair first, any third meeting it in a T."""
+    mids = [(c + o) / 2 for o in others]
+    if len(mids) < 2:
+        return [[c + (m - c) * (i / 8) for i in range(9)] for m in mids]
+    a, b = min(((x, y) for i, x in enumerate(mids) for y in mids[i + 1:]), key=lambda e: (e[0] - c).normalized().dot((e[1] - c).normalized()))
+    bend = [(1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b for t in (i / 12 for i in range(13))]
+    return [bend] + [[bend[6] + (m - bend[6]) * (i / 8) for i in range(9)] for m in mids if m is not a and m is not b]
 
+
+def road_runs(cells, links, on_rail):
     def ways(h):      # not along the railway's own hexes
         return [n for n in links(h, {"track", "lock"}) if not (h in on_rail and n in on_rail)]
     # Where two of them could carry a road over the line, only the one that joins both sides does.
     spare = {h for h in on_rail if any(len(ways(n)) > len(ways(h)) for n in on_rail if distance(h, n) == 1)}
+    runs = []
     for h in cells:
         if cells[h] != "track" or h in spare:
             continue
         c, near = at(*h), [at(*n) for n in ways(h) if n not in spare]
-        mids = [(c + n) / 2 for n in near]
-        off = [c + at(a, b) / 2 for a, b in NEIGHBOURS if (h[0] + a, h[1] + b) not in cells]
-        if len(mids) == 1 and off:      # a road that meets the edge runs off it
-            mids.append(min(off, key=lambda e: (e - c).normalized().dot((mids[0] - c).normalized())))
-        if len(mids) == 2:
-            runs.append([(1 - t) ** 2 * mids[0] + 2 * t * (1 - t) * c + t * t * mids[1] for t in (i / 8 for i in range(9))])
-        else:
-            runs += [[c, e] for e in mids]
-    for width, z, colour, name in ((1.75, 0.035, INK, "road_edge"), (1.45, 0.06, PAPER, "road")):
-        bm = bmesh.new()
-        for run in runs:
-            ribbon(bm, run, width, z)
-        for p in {tuple(round(v, 3) for v in x) for run in runs for x in (run[0], run[-1])}:
-            drum(bm, Vector((p[0], p[1], z - 0.05)), width / 2, 0.05, seg=20)
-        obj(coll, name, bm, printed(name, colour), line=0)
+        off = [c + at(a, b) for a, b in NEIGHBOURS if (h[0] + a, h[1] + b) not in cells]
+        if len(near) == 1 and off:      # a road that meets the edge runs off it
+            near.append(min(off, key=lambda e: (e - c).normalized().dot((near[0] - c).normalized())))
+        runs += bends(c, near)
+    return runs
+
+
+def swath(bm, run, profile, height):
+    """A strip along a run with a shaped cross-section: [(offset, rise)], laid at height(p)."""
+    rows = []
+    for i, p in enumerate(run):
+        d = (run[min(i + 1, len(run) - 1)] - run[max(i - 1, 0)]).normalized()
+        side = Vector((-d.y, d.x, 0))
+        z = height(p)
+        rows.append([bm.verts.new((*(p + side * o).xy, z + up)) for o, up in profile])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(len(profile) - 1):
+            bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+
+
+def build_roads(coll, land, runs):
+    """Worn dirt, sunk between its verges, crowned, with two wheel ruts."""
+    bed, ruts = bmesh.new(), bmesh.new()
+
+    def height(p):
+        return level(p) * 0.6 - 0.10
+    for run in runs:
+        swath(bed, run, [(-1.05, -0.12), (-0.85, 0.02), (-0.44, 0.0), (0, 0.035), (0.44, 0.0), (0.85, 0.02), (1.05, -0.12)], height)
+        for o in (-0.44, 0.44):
+            swath(ruts, run, [(o - 0.13, 0.03), (o + 0.13, 0.03)], height)
+    obj(coll, "road", bed, printed("road", DIRT, patch=rgb("#9E8966")), line=0, smooth=True)
+    obj(coll, "ruts", ruts, printed("ruts", RUT), line=0, smooth=True)
 
 
 def rail_path(m, cells):
@@ -595,8 +709,8 @@ def build_railway(land, path, bridge):
     sides = [[p for p, _ in along(path, 0.5) if p.x < gap[0]], [p for p, _ in along(path, 0.5) if p.x > gap[1]]]
     bed = bmesh.new()
     for s in sides:
-        ribbon(bed, s, 2.0, 0.16, 0.2)
-    obj(land, "ballast", bed, printed("ballast", rgb("#CFC6B0")), line=0)
+        swath(bed, s, [(-1.5, -0.2), (-0.95, 0.14), (0, 0.16), (0.95, 0.14), (1.5, -0.2)], lambda p: 0.0)
+    obj(land, "ballast", bed, printed("ballast", rgb("#8D8577"), patch=rgb("#7C7467")), line=0)
     ties, rails = bmesh.new(), bmesh.new()
     for p, d in along(path, 0.78):
         if gap[0] < p.x < gap[1]:
@@ -605,14 +719,14 @@ def build_railway(land, path, bridge):
     for s in sides:
         for off in (-0.5, 0.5):
             ribbon(rails, [p + Vector((0, off, 0)) for p in s], 0.12, 0.34, 0.1)
-    obj(land, "ties", ties, printed("ties", rgb("#4A4338")), line=0)
+    obj(land, "ties", ties, printed("ties", rgb("#4B3A2A")), line=0)
     obj(land, "rails", rails, printed("rails", rgb("#23231F")), line=0)
 
 
 def build_bridge(coll, bridge, blown):
     a, b = at(*bridge[0]), at(*bridge[-1])
     x0, x1, y = a.x - HEX * 0.95, b.x + HEX * 0.95, a.y
-    steel, deck, stone = printed("steel", rgb("#3F4A52")), printed("deck", rgb("#8C8168")), printed("pier", rgb("#CDBFA3"))
+    steel, deck, stone = printed("steel", rgb("#47525A")), printed("deck", rgb("#7A6448")), printed("pier", rgb("#A39A87"))
     bm = bmesh.new()
     for x in (x0 + 1.2, a.x + (b.x - a.x) * 0.34, a.x + (b.x - a.x) * 0.66, x1 - 1.2):
         box(bm, Vector((x, y, -BASE)), (1.1, 3.6, BASE + 0.35))
@@ -638,62 +752,102 @@ def build_bridge(coll, bridge, blown):
     if blown:   # the broken spans, hanging into the canal
         for i, (dx, tilt) in enumerate(((-span * 0.55, 0.62), (span * 0.55, -0.5))):
             v = bmesh.ops.create_cube(d_bm, size=1)["verts"]
-            mtx = Matrix.Translation((x0 + span * 3 + dx, y, -0.15)) @ Matrix.Rotation(tilt, 4, "Y") @ Matrix.Diagonal((span, 3.0, 0.22, 1))
+            mtx = Matrix.Translation((x0 + span * 3 + dx, y, -0.45)) @ Matrix.Rotation(tilt, 4, "Y") @ Matrix.Diagonal((span, 3.0, 0.22, 1))
             bmesh.ops.transform(d_bm, matrix=mtx, verts=v)
     obj(coll, "deck", d_bm, deck)
     obj(coll, "truss", s_bm, steel, line=0.04)
 
 
-def build_growth(coll, cells, links, rng):
-    leaf, lit, trunk = printed("leaf", LEAF), printed("leaf_lit", LEAF_LIT), printed("trunk", rgb("#5A4A36"))
-    hedge, hedge2, crowns, crowns2, stems, reeds, tufts = (bmesh.new() for _ in range(7))
-    done = set()
+def hedge_tree(cells):
+    """Which hedgerow hexes a hedge joins: board.js hedgeTree, copied. A tree, so three
+    touching hexes make a bend and never a triangle, and a hedge runs straight on where it can."""
+    hexes = [h for h, t in cells.items() if t == "hedgerow"]
+    touching = {h: sum((h[0] + a, h[1] + b) in hexes for a, b in NEIGHBOURS) for h in hexes}
+    edges = [(h, (h[0] + NEIGHBOURS[d][0], h[1] + NEIGHBOURS[d][1]), d) for h in hexes for d in (2, 3, 4)]
+    edges = [e for e in edges if e[1] in touching]
+    parent, links = {h: h for h in hexes}, {h: [] for h in hexes}
+
+    def root(h):
+        while parent[h] != h:
+            h = parent[h]
+        return h
+    while True:
+        edges = [e for e in edges if root(e[0]) != root(e[1])]
+        if not edges:
+            return {h: [(h[0] + NEIGHBOURS[d][0], h[1] + NEIGHBOURS[d][1]) for d in ds] for h, ds in links.items()}
+        best = min(edges, key=lambda e: (touching[e[0]] + touching[e[1]], -int((e[2] + 3) % 6 in links[e[0]] or e[2] in links[e[1]])))
+        parent[root(best[0])] = root(best[1])
+        links[best[0]].append(best[2])
+        links[best[1]].append((best[2] + 3) % 6)
+
+
+def flowing(ob, voxel, rounds):
+    """Melt an object's overlapping lumps into one soft mass, then ink it."""
+    m = ob.modifiers.new("melt", "REMESH")
+    m.mode, m.voxel_size, m.use_smooth_shade = "VOXEL", voxel, True
+    m = ob.modifiers.new("soften", "SMOOTH")
+    m.factor, m.iterations = 0.5, rounds
+    line = ob.modifiers.new("ink", "SOLIDIFY")
+    ob.data.materials.append(ink())
+    line.thickness, line.offset, line.use_flip_normals, line.material_offset, line.use_rim = 0.07, 1.0, True, 1, False
+
+
+def build_growth(coll, land, links, rng):
+    cells = land.cells
+    hedge, stems, reeds, tufts, pools = (bmesh.new() for _ in range(5))
+    crowns = [bmesh.new() for _ in LEAVES]
+
+    def spot(p, dx=0.0, dy=0.0):
+        q = Vector((p.x + dx, p.y + dy, 0))
+        return Vector((q.x, q.y, land.z(q)))
+    for h, near in hedge_tree(cells).items():
+        c = at(*h)
+        runs = bends(c, [at(*n) for n in near]) or [[c + Vector((x, 0, 0)) for x in (-1.6, 0, 1.6)]]
+        if len(near) == 1:      # a hedge's end runs on a little past the middle of its hex
+            runs.append([c, c + (c - at(*near[0])).normalized() * 1.1])
+        for run in runs:
+            for p, _ in along(run, 0.30):
+                w = 1 + 0.30 * noise.noise(Vector((p.x * 0.8, p.y * 0.8, 1.7)))
+                g = spot(p, 0.14 * noise.noise(Vector((p.x, p.y, 5))), 0.14 * noise.noise(Vector((p.x, p.y, 9))))
+                ball(hedge, g + Vector((0, 0, 0.38 * w)), (1.15 * w, 1.15 * w, 1.3 * w), 2)
+            for p, _ in along(run, 0.62):      # clumps of leaf, big and small, so it is a hedge and not a pipe
+                k = rng.uniform(0.75, 1.35)
+                g = spot(p, rng.uniform(-0.38, 0.38), rng.uniform(-0.38, 0.38))
+                ball(hedge, g + Vector((0, 0, rng.uniform(0.5, 0.95))), (k, k, k * 0.95), 2)
     for h, t in cells.items():
         p = at(*h)
-        if t == "hedgerow":
-            near = links(h, {"hedgerow"})
-            runs = [at(*n) for n in near if (n, h) not in done]
-            done.update((h, n) for n in near)
-            if not near:
-                runs = [p + Vector((HEX * 0.9, 0, 0))]
-            for b in runs:
-                d = b - p
-                k = int(d.length / 0.62)
-                for i in range(k):
-                    c = p + d * (i / k) + Vector((rng.uniform(-.12, .12), rng.uniform(-.12, .12), 0.5))
-                    s = rng.uniform(1.05, 1.4)
-                    ball(hedge if rng.random() < 0.7 else hedge2, c, (s, s, s * 1.05), 2, 0.05, rng)
-        elif t == "wood":
-            for i in range(6):
-                a = i * math.pi / 3 + rng.uniform(-.3, .3)
-                rad = 1.75 if i else 0.0
-                c = p + Vector((rad * math.cos(a), rad * math.sin(a), 0))
-                s = rng.uniform(2.1, 2.7)
-                top = rng.uniform(1.9, 2.8)
-                drum(stems, c, 0.16, top, seg=6)
-                bm = crowns if rng.random() < 0.65 else crowns2
-                ball(bm, c + Vector((0, 0, top)), (s, s, s * 0.85), 2, 0.05, rng)
-                ball(bm, c + Vector((s * .22, -s * .22, top + s * .18)), (s * .7, s * .7, s * .6), 2, 0.05, rng)
+        if t == "wood":
+            for i in range(4):
+                a = i * math.pi / 2 + rng.uniform(0.3, 1.1)
+                g = spot(p, 1.45 * math.cos(a), 1.35 * math.sin(a))
+                w, top = rng.uniform(2.7, 3.5), rng.uniform(2.0, 3.0)
+                drum(stems, g - Vector((0, 0, 0.2)), 0.2, top, seg=7)
+                ball(crowns[rng.choice((0, 0, 1, 2))], g + Vector((0, 0, top + 0.25)), (w, w, w * 0.82), 3, 0.11, rng)
         elif t == "orchard":
             for dx in (-1.25, 1.25):
                 for dy in (-0.95, 0.95):
-                    c = p + Vector((dx, dy, 0))
-                    drum(stems, c, 0.1, 0.9, seg=6)
-                    ball(crowns2, c + Vector((0, 0, 1.2)), (1.25, 1.25, 1.15), 2, 0.05, rng)
+                    g = spot(p, dx, dy)
+                    drum(stems, g - Vector((0, 0, 0.1)), 0.11, 1.0, seg=6)
+                    ball(crowns[1], g + Vector((0, 0, 1.35)), (1.45, 1.45, 1.3), 3, 0.09, rng)
         elif t == "marsh":
-            for _ in range(6):
-                c = p + Vector((rng.uniform(-1.9, 1.9), rng.uniform(-1.6, 1.6), -0.15))
+            for _ in range(2):
+                g = spot(p, rng.uniform(-1.2, 1.2), rng.uniform(-1.0, 1.0))
+                drum(pools, g + Vector((0, 0, 0.02)), rng.uniform(0.45, 0.8), 0.04, seg=18)
+            for _ in range(5):
+                g = spot(p, rng.uniform(-1.8, 1.8), rng.uniform(-1.5, 1.5))
                 for k in range(4):
-                    drum(reeds, c + Vector((0.13 * (k - 1.5), 0, 0)), 0.05, rng.uniform(.5, .9), 0.01, 4)
-        elif t == "field" and rng.random() < 0.3:
-            c = p + Vector((rng.uniform(-1.5, 1.5), rng.uniform(-1.2, 1.2), 0))
+                    drum(reeds, g + Vector((0.15 * (k - 1.5), 0, 0)), 0.06, rng.uniform(.5, .95), 0.015, 4)
+        elif t in ("field", "ridge") and rng.random() < 0.45:
+            g = spot(p, rng.uniform(-1.5, 1.5), rng.uniform(-1.2, 1.2))
             for k in range(3):
-                drum(tufts, c + Vector((0.14 * (k - 1), 0, 0)), 0.05, rng.uniform(.25, .4), 0.01, 4)
-    for name, bm, mt in (("hedge", hedge, leaf), ("hedge2", hedge2, lit), ("crowns", crowns, leaf), ("crowns2", crowns2, lit)):
-        obj(coll, name, bm, mt, line=0.07, smooth=True)
-    obj(coll, "stems", stems, trunk, line=0)
-    obj(coll, "reeds", reeds, printed("reed", rgb("#5F6B4B")), line=0)
-    obj(coll, "tufts", tufts, printed("tuft", rgb("#7C8A5E")), line=0)
+                drum(tufts, g + Vector((0.16 * (k - 1), 0, -0.02)), 0.07, rng.uniform(.25, .42), 0.015, 4)
+    flowing(obj(coll, "hedge", hedge, printed("hedge", HEDGE, patch=rgb("#587044")), line=0, smooth=True), 0.11, 3)
+    for i, bm in enumerate(crowns):
+        obj(coll, f"crowns{i}", bm, printed(f"leaf{i}", LEAVES[i]), line=0.08, smooth=True)
+    obj(coll, "stems", stems, printed("trunk", rgb("#5B4630")), line=0)
+    obj(coll, "reeds", reeds, printed("reed", rgb("#8C8F55")), line=0)
+    obj(coll, "tufts", tufts, printed("tuft", rgb("#647C3B")), line=0)
+    obj(coll, "pools", pools, printed("puddle", rgb("#3D6468"), dots=0), line=0)
 
 
 def house(walls, roofs, windows, p, w, d, h, rz=0.0):
@@ -706,10 +860,11 @@ def house(walls, roofs, windows, p, w, d, h, rz=0.0):
         box(windows, p + off, (0.38, 0.06, 0.55), rz)
 
 
-def build_places(coll, lights, cells, exchange, rng):
-    walls, red, slate, win, misc = (bmesh.new() for _ in range(5))
+def build_places(coll, lights, land, exchange, rng):
+    cells = land.cells
+    walls, red, slate, win, misc, gates = (bmesh.new() for _ in range(6))
     for h, t in cells.items():
-        p = at(*h)
+        p = land.on(*h) - Vector((0, 0, 0.08))
         if t == "farmhouse" and h not in exchange:
             house(walls, red, win, p + Vector((-0.4, 0.4, 0)), 3.0, 2.0, 1.7)
             house(walls, red, win, p + Vector((1.5, -0.7, 0)), 1.5, 1.4, 1.1)
@@ -720,8 +875,9 @@ def build_places(coll, lights, cells, exchange, rng):
                 for z, sc in ((0, 1.0), (0.32, 0.92)):
                     box(misc, p + Vector((1.75 * math.cos(a), 1.75 * math.sin(a), z)), (0.55, 1.0 * sc, 0.34), a)
         elif t == "lock":
-            box(misc, p + Vector((0, 0, -0.5)), (HEX * 1.8, 0.5, 0.75))
-            box(misc, p + Vector((0, 0, 0.2)), (HEX * 1.8, 0.9, 0.12))
+            p = at(*h)
+            box(gates, p + Vector((0, 0, WATER - 0.2)), (HEX * 1.75, 0.5, 1.25))
+            box(gates, p + Vector((0, 0, 0.05)), (HEX * 1.85, 1.1, 0.14))
     if exchange:   # the exchange, blue-roofed, with the church beside it
         c = sum((at(*h) for h in exchange), Vector()) / len(exchange)
         house(walls, slate, win, c + Vector((1.2, 0.2, 0)), 4.8, 2.9, 2.9)
@@ -732,14 +888,14 @@ def build_places(coll, lights, cells, exchange, rng):
         lamp(lights, "window_church", "POINT", c + Vector((-2.8, -2.4, 0.9)), LAMP, 35, 0.3, reach=6)
         poles = bmesh.new()
         for q, r in ((13, 1), (15, 2), (14, 4)):
-            p = at(q, r)
+            p = land.on(q, r) - Vector((0, 0, 0.1))
             drum(poles, p, 0.1, 3.0, seg=6)
             box(poles, p + Vector((0, 0, 2.6)), (1.2, 0.12, 0.12))
         obj(coll, "poles", poles, printed("pole", rgb("#4A3E2E")), line=0.04)
     depot = [h for h, t in cells.items() if t == "depot"]
     drums, net, tank = bmesh.new(), bmesh.new(), bmesh.new()
     for i, h in enumerate(depot):
-        p = at(*h)
+        p = land.on(*h) - Vector((0, 0, 0.05))
         if i == 0:
             for a in range(4):
                 for b in range(3):
@@ -750,14 +906,15 @@ def build_places(coll, lights, cells, exchange, rng):
         else:
             drum(tank, p + Vector((0, 0, 0.95)), 0.75, 3.4, seg=18, rz=math.pi / 2, rx=math.pi / 2)
             box(tank, p, (3.0, 1.0, 0.3))
-    obj(coll, "walls", walls, printed("wall", rgb("#EADDC2")))
-    obj(coll, "roofs_red", red, printed("roof_red", rgb("#A93A34")))
-    obj(coll, "roofs_blue", slate, printed("roof_blue", rgb("#3F6088")))
+    obj(coll, "walls", walls, printed("wall", rgb("#D6C5A0")))
+    obj(coll, "roofs_red", red, printed("roof_red", rgb("#A5523A")))
+    obj(coll, "roofs_blue", slate, printed("roof_blue", rgb("#576878")))
     obj(coll, "windows", win, glow("window", (1.0, 0.68, 0.30), 2.6), line=0.03)
-    obj(coll, "sandbags", misc, printed("sandbag", rgb("#BFA77A")))
-    obj(coll, "drums", drums, printed("drum", GREEN))
-    obj(coll, "net", net, printed("net", rgb("#7D7A52")))
-    obj(coll, "tank", tank, printed("tank", rgb("#6A6B5C")))
+    obj(coll, "gates", gates, printed("gate", rgb("#7A6448")))
+    obj(coll, "sandbags", misc, printed("sandbag", rgb("#B49C6E")))
+    obj(coll, "drums", drums, printed("drum", rgb("#5F6B42")))
+    obj(coll, "net", net, printed("net", rgb("#6F7046")))
+    obj(coll, "tank", tank, printed("tank", rgb("#6B6C60")))
 
 
 # ---------------------------------------------------------------- pieces
@@ -797,10 +954,10 @@ def figures(coll, name, places, smock, helmet):
 
 def trooper(coll, p, i):
     top = stand(coll, f"ours_{i}", p, GREEN, LEADER if i == 0 else PAPER)
-    figures(coll, f"ours_{i}", [(top, Vector((1, 0.15 * (i % 3 - 1), 0)).normalized(), 0.9)], rgb("#C2B47E"), rgb("#8E9C60"))
+    figures(coll, f"ours_{i}", [(top, Vector((1, 0.15 * (i % 3 - 1), 0)).normalized(), 0.9)], rgb("#DCC88E"), rgb("#A3AB6C"))
 
 
-def garrison(coll, lights, p, facing, enemy, seen, ground_z, cells):
+def garrison(coll, lights, p, facing, enemy, seen, land):
     name = "enemy_" + enemy["id"]
     top = stand(coll, name, p, rgb("#34342F"), RED)
     side = Vector((-facing.y, facing.x, 0))
@@ -815,49 +972,42 @@ def garrison(coll, lights, p, facing, enemy, seen, ground_z, cells):
     ball(bulb, hand, (0.3, 0.3, 0.3), 2)
     obj(coll, "bulb_" + enemy["id"], bulb, glow("bulb", (1.0, 0.88, 0.6), 9.0), line=0)
     if seen:
-        beam(coll, enemy["id"], p, seen, cells, reach)
+        beam(coll, enemy["id"], p, seen, land, reach)
 
 
-def beam(coll, name, origin, seen, cells, reach):
-    bm = bmesh.new()
-    n = 8
-    for h in seen:
-        c = at(*h)
-        z = GROUND.get(cells[h], (PAPER, 0.0))[1] + 0.09
-        ring = [c + Vector((HEX * math.cos(math.radians(60 * i + 30)), HEX * math.sin(math.radians(60 * i + 30)), 0)) for i in range(6)]
-        for i in range(6):     # each sixth cut fine, so the fall-off is smooth
-            a, b = ring[i], ring[(i + 1) % 6]
-            grid = {}
-            for u in range(n + 1):
-                for v in range(n + 1 - u):
-                    q = c + (a - c) * (u / n) + (b - c) * (v / n)
-                    grid[u, v] = bm.verts.new((q.x, q.y, z))
-            for u in range(n):
-                for v in range(n - u):
-                    bm.faces.new((grid[u, v], grid[u + 1, v], grid[u, v + 1]))
-                    if u + v < n - 1:
-                        bm.faces.new((grid[u + 1, v], grid[u + 1, v + 1], grid[u, v + 1]))
-    ob = obj(coll, "beam_" + name, bm, light_pool(), line=0)
-    ob.visible_shadow = False
-    me = ob.data
-    col = me.color_attributes.new("beam", "FLOAT_COLOR", "POINT")
-    wet = GROUND["canal"][1] + 0.1
-    for i, v in enumerate(me.vertices):
-        d = (Vector((v.co.x, v.co.y, 0)) - Vector((origin.x, origin.y, 0))).length / reach
-        k = 0.07 + 0.62 * max(0.0, 1 - d) ** 1.7
-        k *= 0.5 if v.co.z < wet else 1.0
-        col.data[i].color = (TORCH[0] * k, TORCH[1] * k, TORCH[2] * k, 1)
-    # Its edge, so where his sight ends is never a guess.
-    edge = bmesh.new()
+def beam(coll, name, origin, seen, land, reach):
+    bm, edge = bmesh.new(), bmesh.new()
     inside = set(seen)
     for h in seen:
-        for a, b in NEIGHBOURS:
-            if (h[0] + a, h[1] + b) not in inside:
-                d = at(a, b)
-                mid = at(*h) + d * 0.485
-                z = GROUND.get(cells[h], (PAPER, 0.0))[1] + 0.1
-                box(edge, Vector((mid.x, mid.y, z)), (0.1, HEX * 0.98, 0.02), math.atan2(d.y, d.x))
-    e = obj(coll, "beamedge_" + name, edge, glow("beamedge", (1.0, 0.84, 0.5), 0.85), line=0)
+        if land.cells[h] in WET:
+            c = at(*h)
+            for k in range(6):
+                a, b = (c + Vector((math.cos(math.radians(60 * (k + i) + 30)), math.sin(math.radians(60 * (k + i) + 30)), 0)) * HEX for i in (0, 1))
+                for i in range(5):
+                    for j in range(6):
+                        q = [c + (a + (b - a) * (f / 6) - c) * (g / 5) for g, f in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+                        q = q[1:] if i == 0 else q
+                        bm.faces.new([bm.verts.new((v.x, v.y, WATER + 0.05)) for v in q])
+        else:
+            land.top(bm, h, 0.17)
+        for k, (a, b) in enumerate([(1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1), (1, 0)]):
+            if (h[0] + a, h[1] + b) in inside:
+                continue      # its edge is drawn only where his sight ends
+            for i in range(6):
+                q = [land.surface(h, s, k, f / 6) for s, f in ((0.955, i), (0.99, i), (0.99, i + 1), (0.955, i + 1))]
+                wet = land.cells[h] in WET
+                edge.faces.new([edge.verts.new((v.x, v.y, WATER + 0.06 if wet else v.z + 0.19)) for v in q])
+    ob = obj(coll, "beam_" + name, bm, light_pool(), line=0)
+    ob.visible_shadow = False
+    col = ob.data.color_attributes.new("beam", "FLOAT_COLOR", "POINT")
+    for i, v in enumerate(ob.data.vertices):
+        d = Vector((v.co.x - origin.x, v.co.y - origin.y, 0)).length / reach
+        k = 0.05 + 0.50 * max(0.0, 1 - d) ** 1.6
+        tint = TORCH
+        if v.co.z < WATER + 0.1:      # on water: paler and weaker, so it never goes to mud
+            k, tint = k * 0.45, (0.85, 0.95, 0.80)
+        col.data[i].color = (tint[0] * k, tint[1] * k, tint[2] * k, 1)
+    e = obj(coll, "beamedge_" + name, edge, glow("beamedge", (1.0, 0.82, 0.42), 0.9), line=0)
     e.visible_shadow = False
 
 
@@ -940,11 +1090,11 @@ def build_blast(coll, lights, bridge, rng):
 # paper board prints them, and the water between it and the camera shines.
 #        night  key colour          power  azim  elev   sky fill               power  table               lamps  shimmer
 HOURS = [
-    (0.0, (0.78, 0.89, 1.00), 2.10, 322, 46, (0.36, 0.50, 0.84), 0.22, (0.010, 0.018, 0.042), 1.00, 1.7),
-    (0.6, (0.86, 0.91, 1.00), 1.50, 305, 34, (0.56, 0.62, 0.80), 0.32, (0.045, 0.058, 0.090), 0.95, 1.1),
-    (0.7, (1.00, 0.66, 0.52), 1.10, 80, 9, (0.66, 0.60, 0.72), 0.40, (0.090, 0.085, 0.110), 0.70, 0.8),
-    (0.93, (1.00, 0.74, 0.46), 3.40, 78, 20, (0.64, 0.62, 0.74), 0.34, (0.200, 0.150, 0.125), 0.40, 1.0),
-    (1.0, (1.00, 0.82, 0.58), 3.60, 80, 26, (0.70, 0.68, 0.76), 0.40, (0.260, 0.210, 0.170), 0.15, 0.9),
+    (0.0, (0.58, 0.76, 1.00), 3.30, 318, 40, (0.34, 0.50, 0.95), 0.36, (0.010, 0.018, 0.042), 1.00, 1.7),
+    (0.6, (0.70, 0.82, 1.00), 2.60, 305, 32, (0.46, 0.56, 0.88), 0.46, (0.045, 0.058, 0.090), 0.95, 1.1),
+    (0.7, (1.00, 0.66, 0.52), 1.60, 80, 9, (0.66, 0.60, 0.72), 0.60, (0.090, 0.085, 0.110), 0.70, 0.8),
+    (0.93, (1.00, 0.74, 0.46), 5.60, 78, 20, (0.62, 0.62, 0.78), 0.48, (0.200, 0.150, 0.125), 0.40, 1.0),
+    (1.0, (1.00, 0.82, 0.58), 5.80, 80, 26, (0.70, 0.68, 0.78), 0.55, (0.260, 0.210, 0.170), 0.15, 0.9),
 ]
 _full = {}
 
