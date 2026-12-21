@@ -16,6 +16,9 @@ from land import linear
 
 _mats = {}
 EDGE = {"centre": (0, 0), "half": (45, 28)}      # the board's own box, set for each map
+MOON_FAR = 600.0                                  # metres to the moon's spot: far enough that its shadows fall parallel
+MOON_POOL = (0.3, 1.35)                           # the moon's full light reaches this much of the board's short half; it dies at this many corners
+MOON_WATTS = 4 * math.pi                          # a spot's watts per (W/m^2 at the centre) per metre squared
 MIST = 38.0                                       # metres from the board's edge to nothing but night
 
 
@@ -285,8 +288,8 @@ def leaf():
 # night (0 is turn 1, 1 the last turn): the key (colour, power, compass bearing, height), the sky's fill
 # (colour, power), the haze the land is lost in, how bright lamps burn, the moon's path on the water, exposure.
 HOURS = [
-    (0.0, (0.70, 0.83, 1.00), 4.8, 318, 43, (0.30, 0.42, 0.66), 0.50, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
-    (0.6, (0.76, 0.86, 1.00), 3.5, 304, 35, (0.33, 0.42, 0.62), 0.56, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
+    (0.0, (0.60, 0.77, 1.00), 3.85, 318, 43, (0.30, 0.42, 0.66), 0.50, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
+    (0.6, (0.66, 0.80, 1.00), 2.8, 304, 35, (0.33, 0.42, 0.62), 0.56, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
     (0.7, (1.00, 0.62, 0.50), 2.4, 72, 9, (0.42, 0.42, 0.58), 0.66, (0.0600, 0.0570, 0.0820), 0.80, 0.30, 0.65),
     (0.93, (1.00, 0.70, 0.43), 6.4, 70, 16, (0.44, 0.50, 0.68), 0.72, (0.2300, 0.1700, 0.1500), 0.50, 0.16, 0.32),
     (1.0, (1.00, 0.80, 0.58), 6.6, 76, 24, (0.50, 0.56, 0.70), 0.78, (0.3200, 0.2600, 0.2250), 0.25, 0.12, 0.20),
@@ -295,8 +298,8 @@ HOURS = [
 
 def light_rig(coll, people=None, shine=(0.0, 200.0), waters=None):
     """shine: how far east of the camera the water lies, and how far off, so the moon's path falls on it."""
-    key = lamp(coll, "key", "SUN", (0, 0, 60), (1, 1, 1), 1.0)
-    key.data.angle = math.radians(0.9)
+    # The moon as a far spot on the board: full on the play area, dying softly into the land past it.
+    key = lamp(coll, "key", "SPOT", (0, 0, 60), (1, 1, 1), 1.0, radius=MOON_FAR * math.tan(math.radians(0.45)), cone=1.0, blend=1.0)
     # From the player's side, casting nothing: what faces him is dim, never a black shape.
     lamp(coll, "bounce", "SUN", (0, 0, 60), (1, 1, 1), 1.0, aim=Vector((-0.2, 0.72, -0.66)), shadow=False)
     # And one that falls on the men alone, so each side is told apart wherever he stands.
@@ -319,10 +322,20 @@ def set_night(t, exposure=0.0, torch=1.0):
     u = 0 if a is b else (t - a[0]) / (b[0] - a[0])
     _, colour, power, az, el, fill, fill_power, haze, lamps, glint, expose = [lerp(x, y, u) for x, y in zip(a, b)]
     key = bpy.data.objects["BBD_key"]
-    key.data.color, key.data.energy = colour, power
     az, el = math.radians(az), math.radians(el)
     stands = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
     key.rotation_euler = (-stands).to_track_quat("-Z", "Y").to_euler()
+    key.location = Vector((*EDGE["centre"], 0)) + stands * MOON_FAR
+    # Full light over the middle of the board, then a long soft fall to dark well past its edge. The
+    # spot is squashed along the moon's bearing, so its pool on the ground is round however low it stands.
+    # By dawn the pool has opened so wide the sun lights the land evenly.
+    full, reach = EDGE["half"][1] * MOON_POOL[0], math.hypot(*EDGE["half"]) * MOON_POOL[1]
+    if not night_side:
+        full, reach = full * 4, reach * 4
+    key.data.spot_size = 2 * math.atan(reach / MOON_FAR)
+    key.data.spot_blend = 1.0 - (full / reach) ** 2  # Blender blends by the square of the distance out
+    key.scale = (1.0, math.sin(el), 1.0)
+    key.data.color, key.data.energy = colour, power * MOON_WATTS * MOON_FAR ** 2
     bounce = bpy.data.objects["BBD_bounce"].data
     bounce.color, bounce.energy = fill, fill_power * 2.6
     bpy.data.objects["BBD_pieces"].data.energy = 1.05 if night_side else 0.6

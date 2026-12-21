@@ -13,7 +13,8 @@ Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on bran
   answered (DECISIONS.md, 21 Dec). Done so far: moon raised to the spec's 43° (it was 34°), shadows lighter
   and cooler, focus eased (f/0.1 to f/0.35) and glow tightened, objectives get the pieces' own light,
   water glassier with a softer shore line. Then the night moon dimmed and cooled (step 2, half size),
-  and the torch pools fixed at the cause (step 3, full size): `Claude outputs/france_i3b_step3.jpg`.
+  the torch pools fixed at the cause (step 3), then the moon 20% dimmer and bluer again and made a spotlight
+  that fades softly past the middle of the board (step 4): `Claude outputs/france_i3b_step4.jpg`, `gunnerside_i3b_step4.jpg`.
 
 ## Next
 
@@ -26,8 +27,9 @@ Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on bran
 
 ## Open with the operator
 
-1. **Look at** `Claude outputs/france_i3b_step3.jpg`: is the moon now dim and cool enough (about 9%
-   darker, bluer), and do the torch pools read as amber lamplight?
+1. **Two clashes with ART-ISO.md, to decide:** the spotlight dims the board's own edge hexes, against rule 3
+   ("moonlit all over, no dark corner looks like a place to hide"); and the moon is now plainly blue, against
+   "tinted, never coloured". Keep the fade past the edge only (board even), or change the spec?
 2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
 3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.
