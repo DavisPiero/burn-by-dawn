@@ -565,7 +565,7 @@ def camera(coll, centre, width, fill=0.575, lift=0.0):
     dist = width * fill / math.tan(math.atan(18 / lens))
     ob.location = Vector((centre[0], centre[1] + lift, 0)) + Vector((0, -dist * math.cos(elev), dist * math.sin(elev)))
     ob.rotation_euler = (math.pi / 2 - elev, 0, 0)
-    cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, dist, 0.1
+    cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, dist, 0.35  # the play area sharp, the land past it soft
     coll.objects.link(ob)
     bpy.context.scene.camera = ob
 
