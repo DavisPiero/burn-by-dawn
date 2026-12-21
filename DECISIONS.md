@@ -180,3 +180,8 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-20 | i0b | DECISIONS.md passed 200 lines: M56 and M57 moved unchanged to DECISIONS-ARCHIVE.md
 2026-12-21 | i0b | I0b signed off by the operator: the proportions and the land past the edge. Its fix list in ART-ISO.md stands as proposed
 2026-12-21 | i0b | Three.js post-processing add-ons allowed from I4 for the glow, grade and grain (the operator's): the stills' finish needs them, and they beat writing our own shaders
+2026-12-21 | i3b | The iso look is an elaborate tabletop war game by moonlight, the operator's: the miniature feel from shallow focus past the edge and felt-like ground, with no table edge drawn
+2026-12-21 | i3b | Three.js's Reflector add-on allowed at low resolution for the water, the operator's: the shore looked composited without reflections
+2026-12-21 | i3b | The pieces' own light extends to objectives, and the play area stays sharp with focus falling off only past the edge: the stills' f/0.1 focus and wide bloom blurred the men
+2026-12-21 | i3b | The stills' moon stood 34 degrees up against the spec's 43: a script fault, raised to 43, which shortens the shadows the operator found too long
+2026-12-21 | i3b | Gunnerside's second row of buildings up, and the bottom row, hide the approach to the hall (the operator's): to be lowered or cut low in the maps pass

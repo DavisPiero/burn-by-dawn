@@ -91,7 +91,9 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 
 ## Mood and palette
 
-**A miniature film set at night: realistic, vivid and cinematic, with the pastels kept** (the
+**An elaborate tabletop war game by moonlight** (the operator's, 21 Dec 2026, after I0b): the feel of
+miniatures under a lamp, from a gentle shallow focus past the map's edge and a soft felt-like ground,
+as France has it. No table edge is drawn. **Realistic, vivid and cinematic, with the pastels kept** (the
 operator's, 20 Dec 2026, after I0: "as realistic and vivid and cinematic as possible, rather than
 cheap and basic looking", by subtle light and colour, fine textures and some post-processing). This
 replaces I0's drawn look: **the ink line, the Ben-Day dots and the flat-stepped shade are gone from
@@ -159,8 +161,12 @@ it as a **new view field** (`night`, below).
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
 - **Water shimmers in the moonlight** (the operator's): ripples catching the moon, drifting slowly,
   coming and going, thickest under the moon.
-- **The pieces have a soft light of their own**, on men and enemies only, so they stand out from the
-  ground at any hour.
+- **The pieces have a soft light of their own**, on men, enemies and the objectives (the operator's,
+  21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
+- **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
+- **Focus**: the play area is sharp; only the land past the edge falls gently out of focus.
+- **Water reflects** its banks and trees, at low resolution (the operator's, 21 Dec 2026), with a wet
+  dark band and a faint lapping line where it meets the shore.
 - **Cloud shadows** drifting slowly over the board: a bonus for polishing, I7 (the operator's). Soft and
   shallow, never dark enough to hide a man or look like a blast's ground.
 - Windows glow, small and warm.
