@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026: France's quality pass (I3b) begun on branch `i3b-france-pass`, not merged.
+Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on branch `i3b-france-pass`, not merged.
 
 ## Where we are
 
@@ -12,23 +12,22 @@ Last updated: 21 Dec 2026: France's quality pass (I3b) begun on branch `i3b-fran
 - **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`): the operator's notes on I0b sorted and
   answered (DECISIONS.md, 21 Dec). Done so far: moon raised to the spec's 43° (it was 34°), shadows lighter
   and cooler, focus eased (f/0.1 to f/0.35) and glow tightened, objectives get the pieces' own light,
-  water glassier with a softer shore line. Half-size France: `Claude outputs/france_i3b_step1.jpg`.
+  water glassier with a softer shore line. Then the night moon dimmed and cooled (step 2, half size),
+  and the torch pools fixed at the cause (step 3, full size): `Claude outputs/france_i3b_step3.jpg`.
 
 ## Next
 
-1. **Torch pools still do not read.** Strength and colour changes in `look.py` barely moved them:
-   trace the `land_torch` mask in the land shader and in `land.torches` before tuning again.
-2. Rest of session one: the squint copy, the contrast number per piece and the hidden-hex check
+1. Rest of session one: the squint copy, the contrast number per piece and the hidden-hex check
    (fixes to the cause of three repeated notes); then France and Gunnerside at full size.
-3. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
+2. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
    the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
    past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
-4. Then I1, close the seams: plan it first.
+3. Then I1, close the seams: plan it first.
 
 ## Open with the operator
 
-1. **Look at** `Claude outputs/france_i3b_step1.jpg`: are the shorter, lighter shadows and the
-   reflective water right? It is no darker than before, so night may now read too bright.
+1. **Look at** `Claude outputs/france_i3b_step3.jpg`: is the moon now dim and cool enough (about 9%
+   darker, bluer), and do the torch pools read as amber lamplight?
 2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
 3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.

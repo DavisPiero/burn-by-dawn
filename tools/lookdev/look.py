@@ -205,11 +205,15 @@ def ground():
     light = t.nodes.new("ShaderNodeVectorMath")
     light.operation = "MULTIPLY"
     warm = t.nodes.new("ShaderNodeRGB")
-    warm.outputs[0].default_value = (1.0, 0.60, 0.22, 1)  # lamplight, never pale sand
+    warm.outputs[0].default_value = (1.0, 0.46, 0.12, 1)  # lamplight, never pale sand
     lifted = t.nodes.new("ShaderNodeVectorMath")
     lifted.operation = "ADD"
     lifted.inputs[1].default_value = (0.035, 0.035, 0.035)
-    t.links.new(c, lifted.inputs[0])
+    # By the ground's brightness, not its colour: green grass under amber light came out olive, then the
+    # film curve paled it to sand however strong it burned.
+    grey = t.nodes.new("ShaderNodeRGBToBW")
+    t.links.new(c, grey.inputs[0])
+    t.links.new(grey.outputs[0], lifted.inputs[0])
     t.links.new(lifted.outputs[0], light.inputs[0])
     t.links.new(warm.outputs[0], light.inputs[1])
     power = t.nodes.new("ShaderNodeValue")
@@ -336,7 +340,7 @@ def set_night(t, exposure=0.0, torch=1.0):
             if n.name.startswith("haze"):
                 n.inputs["Color"].default_value = (*haze, 1)
             elif n.name.startswith("torchpower"):
-                n.outputs[0].default_value = (1.8 + 3.0 * lamps) * torch  # the pools must read at a glance
+                n.outputs[0].default_value = (1.1 + 1.7 * lamps) * torch  # kept low: brighter, the film curve bleaches them to sand
             elif n.name.startswith(("lamplight", "bulb")) and "full" in n:
                 n.inputs["Strength"].default_value = n["full"] * (0.35 + 0.65 * lamps)
     for ob in bpy.data.objects:

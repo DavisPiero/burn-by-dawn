@@ -186,3 +186,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i3b | The stills' moon stood 34 degrees up against the spec's 43: a script fault, raised to 43, which shortens the shadows the operator found too long
 2026-12-21 | i3b | Gunnerside's second row of buildings up, and the bottom row, hide the approach to the hall (the operator's): to be lowered or cut low in the maps pass
 2026-12-21 | i3b | The night moon dimmed (key 5.9 to 4.8, 4.2 to 3.5 late) and cooled toward blue (the operator's: too bright, too warm); the stills come out about 9% darker
+2026-12-21 | i3b | Torchlight tinted by the ground's brightness, not its colour, and burned at about half the strength: green under amber made olive, and the AgX curve bleached anything brighter to sand, which is why turning them up never helped
