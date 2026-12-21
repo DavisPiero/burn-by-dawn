@@ -423,7 +423,7 @@ on it. All 34 enemies matched on 20 Dec 2026.
 | A charge is too small to see | its marker does the telling, as on paper | I2 |
 | Trucks look blocky beside the aircraft | first to be remodelled on the airfield | I7 |
 | Desert scrub is too slight to look like cover | half as big again, and thicker | I7 |
-| Off the map, scrub and orchards run in columns | scatter them wider the further out they are | France pass |
+| Off the map, scrub and orchards run in columns | thrown wider the further out, in clumps that follow the wandering ground | done (I3b) |
 | Ripples cover all the water alike | gather them under the moon | France pass |
 
 ## The look-dev stills (I0)

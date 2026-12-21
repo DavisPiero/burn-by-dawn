@@ -560,8 +560,18 @@ class Board:
             put("junction", here, 0.1)
         elif o["kind"] == "exchange":
             put("exchange", here + Vector((0.2, 0, 0)))
-            for spot, watts in (((2.2, -2.6, 1.4), 55), ((-2.9, -2.4, 1.2), 26)):
-                lamp(self.lights, "window_exchange", "POINT", here + Vector(spot), (1.0, 0.62, 0.28), watts, 0.7, reach=9)
+            # The exchange is manned all night: each lit window throws its own warm patch on the ground before it,
+            # a lamp burns over the door, and a little light hangs in the air round the house
+            for part in self.art["models"]["exchange"]["parts"]:
+                if part[0] == "box" and part[1] == "window":
+                    (x, y, z), (w, _, tall) = part[2], part[3]
+                    glass = here + Vector((0.2 + x, y - 0.08, z + tall / 2))
+                    lamp(self.lights, "window_exchange", "SPOT", glass, (1.0, 0.58, 0.26), 260 if z < 1.5 else 150, max(w, tall) / 2,
+                         aim=Vector((0, -1, -0.62)), cone=math.radians(95), blend=0.75, reach=10)
+            door = here + Vector((2.3, -1.45, 1.85))
+            put("doorlamp", door)
+            lamp(self.lights, "door_exchange", "POINT", door + Vector((0, -0.12, -0.08)), (1.0, 0.66, 0.34), 60, 0.08, reach=8)
+            lamp(self.lights, "glow_exchange", "POINT", here + Vector((0.6, -3.4, 2.6)), (1.0, 0.62, 0.30), 90, 2.5, reach=11, shadow=False)
         elif o["kind"] == "cellHall":
             for h in hexes:
                 put("cell", self.on(h))
