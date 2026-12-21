@@ -237,10 +237,10 @@ def water():
     shade = t.nodes.new("ShaderNodeSeparateXYZ")
     t.links.new(torch.outputs["Vector"], shade.inputs[0])
     colour = mixed(t, (0.060, 0.070, 0.050), (0.010, 0.021, 0.026), ramp(t, 0.05, 0.75, depth))
-    foam = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", 1.0, ramp(t, 0.02, 0.15, math_node(t, "ADD", depth, math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 1.8, 4), 0.5), 0.22)))), 0.34)
+    foam = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", 1.0, ramp(t, 0.0, 0.24, math_node(t, "ADD", depth, math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 1.8, 4), 0.5), 0.30)))), 0.46)  # a soft lapping line, broken, so the shore is not cut out
     colour = mixed(t, colour, (0.40, 0.47, 0.48), foam)
     ripple = math_node(t, "ADD", noise(t, 1.25, 3, stretch=(0.55, 1.7, 1)), math_node(t, "MULTIPLY", noise(t, 4.2, 2, stretch=(0.6, 1.6, 1)), 0.32))
-    p = principled(t, colour, 0.13, 0.0, ripple, 0.55, 0.16)
+    p = principled(t, colour, 0.05, 0.0, ripple, 0.55, 0.08)  # glassier: the banks and trees show in it
     p.inputs["IOR"].default_value = 1.33
     em = t.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (0.50, 0.38, 0.18, 1)
