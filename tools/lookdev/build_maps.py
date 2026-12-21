@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 import build_board as old  # noqa: E402
 import look  # noqa: E402
 from build_board import FACINGS, HEX, NEIGHBOURS, along, at, distance, lamp  # noqa: E402
-from land import APOTHEM, Land, perlin, step  # noqa: E402
+from land import APOTHEM, Land, perlin, ridged, step  # noqa: E402
 from models import Growth, Models, boulder_meshes  # noqa: E402
 
 MAPS = {"france": "map.json", "airfield": "map-airfield.json", "aqueduct": "map-aqueduct.json", "gunnerside": "map-gunnerside.json", "training": "map-training.json"}
@@ -173,6 +173,7 @@ class Board:
         rail = self.rail_line()
         self.roads = self.road_lines(rail)
         land.sculpt(self.roads, rail, self.flow("ravine"), self.flow("wadi"))
+        self.shape_land()
         land.paint()
         watch = []
         for e in self.m["enemies"]:
@@ -220,15 +221,18 @@ class Board:
             if ring and t == self.look.get("open") and "wild" in self.look:
                 grows = [self.look["wild"]]      # and some on the open ground out there, in the same clumps
             for kind, count, spread, lo, hi in grows:
-                for i in range(count):
-                    if spread:
+                rows = self.rows(h) if kind == "olive" else None
+                for i in range(len(rows) if rows is not None else count):
+                    if rows is not None:
+                        dx, dy = rows[i]
+                    elif spread:
                         a, d = (i + self.rng.random() * 0.8) * 2 * math.pi / count, spread * (0.55 + 0.45 * self.rng.random())
                         dx, dy = d * math.cos(a), d * math.sin(a)
                     else:
                         dx, dy = (v + self.rng.uniform(-0.2, 0.2) for v in grid[i % 4])
                     p = at(*h)
                     x, y, size = p.x + dx, p.y + dy, self.rng.uniform(lo, hi)
-                    if ring and kind in WILD:
+                    if ring and kind in WILD and rows is None:
                         # Off the board scrub and orchard trees are thrown wider the further out, kept only where the
                         # wandering ground is still theirs, and gathered in clumps with bare ground between
                         x, y = x + self.rng.gauss(0, 1.0 + 0.5 * ring), y + self.rng.gauss(0, 1.0 + 0.5 * ring)
@@ -252,6 +256,9 @@ class Board:
                         q = np.array([x, y, z - 0.05]) + np.concatenate([self.nrng.normal(0, 0.28, (n, 2)), np.zeros((n, 1))], 1)
                         self.growth.blades(q, self.nrng.uniform(0.5, 1.0, n) * size, np.tile([0.17, 0.17, 0.07], (n, 1)) * self.nrng.uniform(0.7, 1.4, (n, 1)), 0.05, 2)
                     else:
+                        if rows is not None and ring:      # off the board the rows thin to the wild clumps
+                            if land.wild_kind(x, y) != land.kinds[t]["beyond"] or self.rng.random() > float(step(-0.25, 0.3, perlin(np.array([x / 11]), np.array([y / 11]), 311))[0]):
+                                continue
                         behind = [self.cells.get((h[0] + a, h[1] - 1)) for a in (0, 1)]
                         if ring == 0 and kind in ("pine", "broadleaf", "olive", "apple") and any(b not in (None, t) for b in behind):
                             # a tree before open ground stands lower and a little forward, so the hex behind it shows (the
@@ -277,6 +284,55 @@ class Board:
             keep = z > -0.9
             x, y, z = x[keep], y[keep], z[keep]
             self.growth.blades(np.stack([x, y, z - 0.02], -1), self.nrng.uniform(0.10, 0.27, len(x)), land.sample(land.colour, x, y) * np.array([1.12, 1.16, 1.0]))
+
+    def rows(self, h):
+        """An olive grove's trees, planted in rows across the hillside, not four to a hex: the spots of one
+        grid that fall in this hex, a few left out, as old groves have gaps."""
+        c, out = at(*h), []
+        for k in range(math.floor((c.y - HEX) / 4.5) - 1, math.ceil((c.y + HEX) / 4.5) + 2):
+            for j in range(math.floor((c.x - HEX) / 2.6) - 1, math.ceil((c.x + HEX) / 2.6) + 2):
+                x = j * 2.6 + 0.15 * math.sin(k * 1.7 + j * 0.9)
+                y = k * 4.5 + 0.5 * math.sin(x / 11 + k) + 0.12 * math.cos(j * 2.1)
+                q, r = self.land.nearest(np.array([x]), np.array([y]))
+                if (int(q[0]), int(r[0])) == h and self.rng.random() < 0.88:
+                    out.append((x - c.x, y - c.y))
+        return out
+
+    def shape_land(self):
+        """What the board's own hexes do not say about the land: terraces stepped up behind tall walls, the
+        ground rising to an aqueduct's ends, mountains past the north edge (each where the map asks)."""
+        land, X, Y = self.land, self.land.X, self.land.Y
+        rise = np.zeros(X.shape, np.float32)
+        self.terraces = []
+        for run in self.flow("terrace"):      # the ground north of a terrace wall is stepped up, as a terrace is
+            pts = along(run, 0.4)
+            if not pts:
+                continue
+            (a, da), (b, db) = pts[0], pts[-1]      # and it runs on past the hex, lower and lower, into the hillside
+            pts = [(a - da * 0.4 * i, da, max(0.0, 1 - i * 0.4 / 3.0)) for i in range(8, 0, -1)] + [(p, d, 1.0) for p, d in pts] + [(b + db * 0.4 * i, db, max(0.0, 1 - i * 0.4 / 3.0)) for i in range(1, 9)]
+            for p, d, keep in pts:
+                n = Vector((-d.y, d.x, 0)) if d.x >= 0 else Vector((d.y, -d.x, 0))
+                self.terraces.append((p, d, n, keep))
+                i0, i1 = np.searchsorted(land.x, [p.x - 3.6, p.x + 3.6])
+                j0, j1 = np.searchsorted(land.y, [p.y - 3.6, p.y + 3.6])
+                sx, sy = X[j0:j1, i0:i1] - p.x, Y[j0:j1, i0:i1] - p.y
+                s, u = sx * n.x + sy * n.y, sx * d.x + sy * d.y
+                up = keep * TERRACE * step(-0.1, 0.12, s) * (1 - step(1.6, 3.4, s)) * (1 - step(0.25, 0.45, np.abs(u)))
+                rise[j0:j1, i0:i1] = np.maximum(rise[j0:j1, i0:i1], up)
+        for o in self.m["objectives"]:      # the ground rises to an aqueduct's ends, so it spans a valley
+            if o["kind"] == "aqueduct":
+                ends = [at(*o["hexes"][0]), at(*o["hexes"][-1])]
+                mid, half = (ends[0] + ends[1]) / 2, (ends[1] - ends[0]).length / 2 + APOTHEM
+                u, v = np.abs(X - mid.x), Y - mid.y
+                up = 3.2 * step(half - 3.5, half + 2.5, u) * (1 - step(half + 8, half + 22, u)) * np.exp(-(v / 6.5) ** 2)
+                rise = np.maximum(rise, up.astype(np.float32))
+        hills = self.look.get("mountains")
+        if hills:      # past the north edge the land climbs to mountains
+            out = Y - land.hi[1]
+            m = hills * step(6, 34, out + 4 * perlin(X / 13, Y / 13, 401)) * (0.55 + 0.45 * ridged(X / 17, Y / 11, 4, 403))
+            m += 0.3 * hills * step(4, 30, np.abs(X - land.centre[0]) - land.half[0]) * step(-10, 20, out) * ridged(X / 9, Y / 9, 3, 405)
+            rise += m.astype(np.float32)
+        land.H += rise
 
     def build_lines(self, rail):
         """The railway's sleepers and rails, the wire, the terrace walls, the telephone line."""
@@ -314,17 +370,16 @@ class Board:
             wire(self.dress, "barbed", coils, 0.026, look.surface(self.art, "rail"))
             self.models.put("posts", (0, 0, 0), mesh=self.models.join("posts", posts, bevel=0))
         walls = []
-        for run in self.flow("terrace"):
-            for p, d in along(run, 0.52):
-                turn = math.degrees(math.atan2(d.y, d.x))
-                z = float(land.z(p.x, p.y))
-                if land.sample(land.road_d, p.x, p.y) < 1.2:
-                    continue
-                for c in range(3):
-                    j = lambda s: self.rng.uniform(-s, s)      # noqa: E731
-                    walls.append(["box", "stone", [p.x + j(0.06), p.y + j(0.05), z - 0.15 + c * 0.40], [0.56 + j(0.1), 0.62 - c * 0.07 + j(0.06), 0.42 + j(0.05)], {"turn": turn + j(6)}])
-                if self.rng.random() < 0.16:
-                    self.growth.plant("shrub", (p.x + self.rng.uniform(-0.6, 0.6), p.y + 0.7, z), self.rng.uniform(0.7, 1.3))
+        for k, (p, d, n, keep) in enumerate(self.terraces):      # a dry-stone wall holds each terrace up, its face to the valley
+            if land.sample(land.road_d, p.x, p.y) < 1.2:
+                continue
+            turn = math.degrees(math.atan2(d.y, d.x))
+            z = float(land.z(p.x - n.x * 0.5, p.y - n.y * 0.5))
+            for c in range(round(5 * keep ** 0.7)):
+                j = lambda s: self.rng.uniform(-s, s)      # noqa: E731
+                walls.append(["box", "stone", [p.x + j(0.05), p.y + j(0.04), z - 0.2 + c * 0.34], [0.44 + j(0.08), 0.62 - c * 0.05 + j(0.05), 0.36 + j(0.04)], {"turn": turn + j(5)}])
+            if keep and self.rng.random() < 0.10:
+                self.growth.plant("shrub", (p.x + n.x * 0.9, p.y + n.y * 0.9, z + TERRACE * keep), self.rng.uniform(0.7, 1.3))
         if walls:
             self.models.put("walls", (0, 0, 0), mesh=self.models.join("walls", walls))
         poles = [self.on(h, 1.9, 1.2) for h in self.look.get("poles", [])]
@@ -514,11 +569,13 @@ class Board:
                 lamp(self.lights, "window_hall", "POINT", here + Vector((x * 18, -0.2, 3.6)), (1.0, 0.78, 0.48), 95, 0.8, reach=12)
         elif o["kind"] == "aqueduct":
             w = len(hexes) * 2 * APOTHEM
-            top = 4.5
-            parts = [["arches", "stone", w, len(hexes), 1.75, top, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
+            # Two tiers, as the great Roman ones were: the tall arches below, a row of small ones twice as many above
+            low, top = 4.5, 6.9
+            parts = [["arches", "stone", w, len(hexes), 1.75, low, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, low], [w + 0.4, 1.7, 0.22]],
+                     ["arches", "stone", w, len(hexes) * 2, low + 1.0, top, 1.25, 0.6, low + 0.2], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
                      ["box", "stone", [0, 0.72, top + 0.2], [w + 1.2, 0.28, 0.55]], ["box", "stone", [0, -0.72, top + 0.2], [w + 1.2, 0.28, 0.55]]]
             for s in (-1, 1):      # it runs into the hill at each end
-                parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, 5.6]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, 3.9]]]
+                parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, top + 1.1]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, top - 1.0]]]
             put("aqueduct", Vector((here.x, here.y, 0)), mesh=self.models.join("aqueduct", parts))
 
     def build_way_out(self):
@@ -607,7 +664,8 @@ class Board:
         self.models.put("bulb", hand, mesh=self.models.made.setdefault("bulb", self.models.join("bulb", [["ball", "lampglow", [0, 0, 0], [0.2, 0.2, 0.2]]], bevel=0)))
 
 
-WILD = ("scrub", "shrub", "apple", "olive")      # what grows past the board's edge in clumps, not in the edge's columns
+WILD = ("scrub", "shrub", "apple")      # olives keep their rows, thinned the same way
+TERRACE = 1.05       # how far a terrace stands above the ground below its wall      # what grows past the board's edge in clumps, not in the edge's columns
 
 
 def wire(coll, name, lines, thick, material):
