@@ -4,31 +4,31 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026: I0b, every map in the isometric look, signed off and merged.
+Last updated: 21 Dec 2026: France's quality pass (I3b) begun on branch `i3b-france-pass`, not merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0 and I0b, pushed.** The game is unchanged since M62. The margin says build M62.
-- **The isometric view** (the operator's, 20 Dec 2026) is a second way to draw the board, a lit
-  3/4 diorama, beside the paper one. Phases are in ROADMAP.md; the look is in `ART-ISO.md`.
-- **Phase I0b is done** (signed off 21 Dec 2026). Stills only, nothing in `src/`: all 45
-  terrains and 41 objects as plain models, all five maps with land running on past the edge, a
-  first-light France and a scale sheet, in `docs/lookdev/maps/`. The look is now cinematic: no
-  ink line, no printed dots. Its data is `data/iso/terrain-art.json`, with a test.
-- **Four missions and the course, all playable.**
+- **`main` is M62 plus I0 and I0b.** The game is unchanged since M62.
+- **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`): the operator's notes on I0b sorted and
+  answered (DECISIONS.md, 21 Dec). Done so far: moon raised to the spec's 43° (it was 34°), shadows lighter
+  and cooler, focus eased (f/0.1 to f/0.35) and glow tightened, objectives get the pieces' own light,
+  water glassier with a softer shore line. Half-size France: `Claude outputs/france_i3b_step1.jpg`.
 
 ## Next
 
-1. France's quality pass, in stills (I3b in ROADMAP.md): the moon on the water, ground, models; and the fixes in `ART-ISO.md`
-   (The maps in stills) that fall to it.
-2. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
-   M62's. Plan it first and wait for the operator's go-ahead.
-3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
+1. **Torch pools still do not read.** Strength and colour changes in `look.py` barely moved them:
+   trace the `land_torch` mask in the land shader and in `land.torches` before tuning again.
+2. Rest of session one: the squint copy, the contrast number per piece and the hidden-hex check
+   (fixes to the cause of three repeated notes); then France and Gunnerside at full size.
+3. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
+   the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
+   past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
+4. Then I1, close the seams: plan it first.
 
 ## Open with the operator
 
-1. **May I4 use Three.js's post-processing add-ons** for the glow and film finish? CLAUDE.md rule 1
-   says ask. Recommended: yes.
+1. **Look at** `Claude outputs/france_i3b_step1.jpg`: are the shorter, lighter shadows and the
+   reflective water right? It is no darker than before, so night may now read too bright.
 2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
 3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.

@@ -205,7 +205,7 @@ def ground():
     light = t.nodes.new("ShaderNodeVectorMath")
     light.operation = "MULTIPLY"
     warm = t.nodes.new("ShaderNodeRGB")
-    warm.outputs[0].default_value = (1.0, 0.78, 0.42, 1)
+    warm.outputs[0].default_value = (1.0, 0.60, 0.22, 1)  # lamplight, never pale sand
     lifted = t.nodes.new("ShaderNodeVectorMath")
     lifted.operation = "ADD"
     lifted.inputs[1].default_value = (0.035, 0.035, 0.035)
@@ -240,7 +240,7 @@ def water():
     foam = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", 1.0, ramp(t, 0.0, 0.24, math_node(t, "ADD", depth, math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 1.8, 4), 0.5), 0.30)))), 0.46)  # a soft lapping line, broken, so the shore is not cut out
     colour = mixed(t, colour, (0.40, 0.47, 0.48), foam)
     ripple = math_node(t, "ADD", noise(t, 1.25, 3, stretch=(0.55, 1.7, 1)), math_node(t, "MULTIPLY", noise(t, 4.2, 2, stretch=(0.6, 1.6, 1)), 0.32))
-    p = principled(t, colour, 0.05, 0.0, ripple, 0.55, 0.08)  # glassier: the banks and trees show in it
+    p = principled(t, colour, 0.09, 0.0, ripple, 0.55, 0.11)  # glassier: the banks and trees show in it
     p.inputs["IOR"].default_value = 1.33
     em = t.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (0.50, 0.38, 0.18, 1)
@@ -281,8 +281,8 @@ def leaf():
 # night (0 is turn 1, 1 the last turn): the key (colour, power, compass bearing, height), the sky's fill
 # (colour, power), the haze the land is lost in, how bright lamps burn, the moon's path on the water, exposure.
 HOURS = [
-    (0.0, (0.80, 0.885, 1.00), 5.9, 318, 43, (0.30, 0.42, 0.66), 0.62, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
-    (0.6, (0.86, 0.91, 1.00), 4.2, 304, 35, (0.33, 0.42, 0.62), 0.66, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
+    (0.0, (0.80, 0.885, 1.00), 5.9, 318, 43, (0.30, 0.42, 0.66), 0.50, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
+    (0.6, (0.86, 0.91, 1.00), 4.2, 304, 35, (0.33, 0.42, 0.62), 0.56, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
     (0.7, (1.00, 0.62, 0.50), 2.4, 72, 9, (0.42, 0.42, 0.58), 0.66, (0.0600, 0.0570, 0.0820), 0.80, 0.30, 0.65),
     (0.93, (1.00, 0.70, 0.43), 6.4, 70, 16, (0.44, 0.50, 0.68), 0.72, (0.2300, 0.1700, 0.1500), 0.50, 0.16, 0.32),
     (1.0, (1.00, 0.80, 0.58), 6.6, 76, 24, (0.50, 0.56, 0.70), 0.78, (0.3200, 0.2600, 0.2250), 0.25, 0.12, 0.20),
@@ -336,7 +336,7 @@ def set_night(t, exposure=0.0, torch=1.0):
             if n.name.startswith("haze"):
                 n.inputs["Color"].default_value = (*haze, 1)
             elif n.name.startswith("torchpower"):
-                n.outputs[0].default_value = (2.6 + 4.2 * lamps) * torch  # the pools must read at a glance
+                n.outputs[0].default_value = (1.8 + 3.0 * lamps) * torch  # the pools must read at a glance
             elif n.name.startswith(("lamplight", "bulb")) and "full" in n:
                 n.inputs["Strength"].default_value = n["full"] * (0.35 + 0.65 * lamps)
     for ob in bpy.data.objects:
