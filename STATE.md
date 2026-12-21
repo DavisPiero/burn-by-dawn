@@ -19,12 +19,13 @@ Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the 
 
 ## Next
 
-1. **Decide with the operator** what the checks' first readings ask for (below), then France and
-   Gunnerside at full size again with the fix. The checks: `--checks` on `tools/lookdev/build_maps.py`
-   writes a squint copy, a contrast table and a hidden-hex picture beside each still
-   (`Claude outputs/i3b_checks/`). France: 16 of 17 pieces under 3:1 against their ground, the men
-   1.5 to 2.2 and their counters 1.0 to 1.7; in the squint the men by the wood vanish. Gunnerside: 3 of 15
-   under, and 22 hexes behind the plant's bottom rows more than half hidden.
+1. **Decide with the operator** how France's pieces should stand out at a glance. The checks
+   (`--checks` on `tools/lookdev/build_maps.py`; readings in `Claude outputs/i3b_checks/`): 16 of 17
+   pieces under 3:1, men 1.5 to 2.2, counters 1.0 to 1.7 (their olive face is the grass's colour); in the
+   squint the men by the wood vanish. Brighter rims and more light on the men were tried and reverted:
+   the dark figures only came closer to the ground. Proposed next: a light paper face on the counters, so
+   each dark man stands on his own pale disc whatever the ground. Gunnerside: 22 hexes behind the plant's
+   bottom rows more than half hidden (the maps pass).
 2. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
    the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
    past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
