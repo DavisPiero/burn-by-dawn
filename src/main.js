@@ -40,7 +40,12 @@ import {
   chargeCapacity, chargeRoom, checkHide, checkKill, checkKnife, checkPackParachute, checkPassCharge, checkPickUpCharge, checkStabilise, checkSuppress, checkThrowStone,
   hasInSights, onBoard, overloadApLoss, planMove, reachableFor, returnsFire, traitEffects, unitAt,
 } from './units.js';
-import { boardPixelBounds, canisterPopAt, createBoard, diversionTimeline, drawCounterKey, drawHelpScene, dropTimeline, paintClearHexes, paintPlaces, pickDiversionLine, renderPieces, resetBoardMemory } from './render/board.js';
+// The board is asked for by the contract only (I1, ART-ISO.md), so the paper
+// board and the iso board are swapped by changing `board`. The counter key and
+// the ? pages' scenes are paper in both views, so they come from paper's own.
+import * as paperBoard from './render/board.js';
+import { drawCounterKey, drawHelpScene } from './render/board.js';
+import { createSpriteDefs } from './render/theme.js';
 import { isMuted, loadSuppliedSounds, playCue, setMuted, startMusic, stopMusic, unlockSound } from './render/sound.js';
 import { describeUnitReadout, renderRoster } from './render/roster.js';
 import {
@@ -53,7 +58,10 @@ import {
   capitalise, renderContentsBack, renderComicPanel, renderLesson, renderLessonArrow, renderRestart, renderResults, renderTimerTin, renderMusicToggle, renderSeed, renderSoundToggle, renderTipsToggle, renderTurnCounter, renderVersion, showPopup, titled, useMissionWords,
 } from './render/ui.js';
 
-const svg = document.getElementById('board');
+// The board's frame (I1): whichever board is drawn, it is drawn in here.
+const boardFrame = document.getElementById('board-frame');
+// The sprites are the page's, not the board's (I1): the right page draws with them too.
+const spriteHolder = document.getElementById('sprites');
 const readout = document.getElementById('coord-readout');
 const errorBox = document.getElementById('error');
 const turnCounter = document.getElementById('turn-counter');
@@ -117,6 +125,10 @@ let baseMap = null;
 let map = null;
 let rules = null;
 let layers = null;
+// Which board draws (I1): PAPER, or ISOMETRIC from `?skin=iso`. The iso board's
+// module is loaded only when it is chosen, so the paper view never loads 3D.
+let board = paperBoard;
+let skin = 'paper';
 // The files as loaded, before the difficulty level's patches (difficulty.js),
 // kept so the level can be changed on the orders before the jump. `level` is
 // the level in play; `rules` and `baseMap` above are already patched by it.
@@ -1805,10 +1817,10 @@ function render() {
   currentView = view;
   noteHeard();
   // The hexes the operator left clear of the ground colour (M58e, art only).
-  paintClearHexes(layers, clearHexes(layout, mission.id));
+  board.paintClearHexes(layers, clearHexes(layout, mission.id));
   // And its place names where it puts them (M59d).
-  paintPlaces(layers, labelsOf(layout, mission.id));
-  renderPieces(layers, state, view);
+  board.paintPlaces(layers, labelsOf(layout, mission.id));
+  board.renderPieces(layers, state, view);
   renderAlertDial(alertDial, alertCaption, view.alert);
   renderReport(reportList, state, view.place, locateHex, earlierReports);
   syncReportScroll?.();
@@ -1824,7 +1836,7 @@ function render() {
   renderRoster(rosterList, state, map, view, { onSelect: handleRosterClick, onHover: hoverRosterUnit });
   if (view.dropRuns) renderDropRuns(actionBar, view.dropRuns, handleChooseRun);
   else renderActions(actionBar, view.actions, handleAction, state.selectedUnitId);
-  renderTimerTin(timerTinBox, view.timerTin, svg, map, {
+  renderTimerTin(timerTinBox, view.timerTin, { toScreen: (h) => board.hexToScreen(layers, h.q, h.r), box: boardFrame.getBoundingClientRect() }, {
     pick: (fuse) => handleAction(`pencil-${fuse}`),
     set: () => handleAction('pencil-set'),
     back: () => handleAction('pencil-back'),
@@ -1908,7 +1920,7 @@ function renderBoard() {
   const view = deriveView();
   currentView = view;
   noteHeard();
-  renderPieces(layers, state, view);
+  board.renderPieces(layers, state, view);
 }
 
 /**
@@ -2132,9 +2144,9 @@ function handleAction(id) {
       flyShow = { since: performance.now() + lead, before, heading, points: before.enemies.map((e) => ({ q: e.q, r: e.r })) };
       // A vehicle on the ground (M31) takes the line clear of the counters.
       const chips = [...before.enemies, ...before.units.filter((u) => u.landed && !u.out && !u.dead)];
-      if (baseMap.diversionRun) flyShow.line = pickDiversionLine(baseMap, chips.map((c) => ({ q: c.q, r: c.r })));
+      if (baseMap.diversionRun) flyShow.line = board.pickDiversionLine(baseMap, chips.map((c) => ({ q: c.q, r: c.r })));
       clearTimeout(flyShowTimer);
-      flyShowTimer = setTimeout(endFlyShow, lead + diversionTimeline(baseMap, flyShow).length);
+      flyShowTimer = setTimeout(endFlyShow, lead + board.diversionTimeline(baseMap, flyShow).length);
     }
     render();
     return;
@@ -2351,14 +2363,14 @@ function flyAlertPips(origins) {
   const dial = alertDial.getBoundingClientRect();
   const to = { x: dial.left + dial.width / 2, y: dial.top + dial.height / 2 };
   origins.forEach((hex, i) => {
-    const from = svg.querySelector(`g[data-q="${hex.q}"][data-r="${hex.r}"]`)?.getBoundingClientRect();
+    const from = board.hexToScreen(layers, hex.q, hex.r);
     if (!from) return;
     const pip = document.createElement('div');
     pip.className = 'alert-pip';
-    pip.style.left = `${from.left + from.width / 2}px`;
-    pip.style.top = `${from.top + from.height / 2}px`;
+    pip.style.left = `${from.x}px`;
+    pip.style.top = `${from.y}px`;
     document.body.appendChild(pip);
-    const dx = to.x - (from.left + from.width / 2), dy = to.y - (from.top + from.height / 2);
+    const dx = to.x - from.x, dy = to.y - from.y;
     const flight = pip.animate([
       { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
       { transform: 'translate(0, -14px) scale(1.5)', opacity: 1, offset: 0.18 },
@@ -2529,7 +2541,7 @@ function clearShows() {
  */
 function restartMission() {
   clearShows();
-  resetBoardMemory(layers);
+  board.resetBoardMemory(layers);
   if (course) course = { ...course, lesson: null, progress: null, whistle: null };
   // A seed in the address would replay the old drop on a reload: the new one is fresh.
   const query = new URLSearchParams(window.location.search);
@@ -2768,7 +2780,7 @@ async function loadMission(id, seed) {
 
   if (layers) {
     clearShows();
-    resetBoardMemory(layers);
+    board.resetBoardMemory(layers);
   }
   mission = next;
   rawMap = nextMap;
@@ -2804,23 +2816,9 @@ function layBoard(seed) {
     course = { lessons: validateLessons(lessons, known, mission.lessons).lessons, passed: coursePassed, lesson: null, progress: null, whistle: null, ack: false };
   }
 
-  const bounds = boardPixelBounds(map);
-  svg.setAttribute('viewBox', `${bounds.minX} ${bounds.minY} ${bounds.maxX - bounds.minX} ${bounds.maxY - bounds.minY}`);
-  layers = createBoard(svg, map, {
-    onHexClick: handleHexClick,
-    onHexHover: handleHexHover,
-    onHexLeave: handleHexLeave,
-    // A drop run's name on the board has the same rollover as its button.
-    onRunHover: (runId, anchor) => showPopup(anchor, describeRun(currentView.dropRuns.find((r) => r.id === runId))),
-    onRunLeave: hidePopup,
-    onRunChoose: handleChooseRun,
-    onMarkerHover: (markerId, unitId, anchor) => showPopup(anchor, titled(...describeMarker(markerId, state.units.find((u) => u.id === unitId)))),
-    onMarkerLeave: hidePopup,
-    onEnemyMarkerHover: (enemyId, anchor) => {
-      const enemy = state.enemies.find((e) => e.id === enemyId);
-      if (enemy) showPopup(anchor, describeAlarm(enemy));
-    },
-  });
+  // The sprites first: the board and the right page draw with them.
+  spriteHolder.replaceChildren(createSpriteDefs());
+  buildBoard();
   // Portrait art dropped into assets/portraits replaces the drawn stand-in
   // as each file arrives (ART-ASSETS.md §2). So do a painted title card in
   // assets/title (§7), a painted aircraft in assets/aircraft and a painted
@@ -2836,6 +2834,62 @@ function layBoard(seed) {
     // The clipboard is only on a course's pages: nobody else downloads it.
     mission.lessons ? loadSuppliedClipboard() : Promise.resolve(),
   ];
+}
+
+/**
+ * The board drawn afresh in its frame by whichever board is chosen (I1), with
+ * the page's handlers. Drawing memory only: the game's state is not touched.
+ */
+function buildBoard() {
+  layers = board.createBoard(boardFrame, map, {
+    onHexClick: handleHexClick,
+    onHexHover: handleHexHover,
+    onHexLeave: handleHexLeave,
+    // A drop run's name on the board has the same rollover as its button.
+    onRunHover: (runId, anchor) => showPopup(anchor, describeRun(currentView.dropRuns.find((r) => r.id === runId))),
+    onRunLeave: hidePopup,
+    onRunChoose: handleChooseRun,
+    onMarkerHover: (markerId, unitId, anchor) => showPopup(anchor, titled(...describeMarker(markerId, state.units.find((u) => u.id === unitId)))),
+    onMarkerLeave: hidePopup,
+    onEnemyMarkerHover: (enemyId, anchor) => {
+      const enemy = state.enemies.find((e) => e.id === enemyId);
+      if (enemy) showPopup(anchor, describeAlarm(enemy));
+    },
+    // Right-click cancels (SPEC.md §4); the board listens for it on its own drawing.
+    onCancel: () => {
+      state = deselect(state);
+      render();
+    },
+  });
+}
+
+/**
+ * Change the board's view mid-game (I1, ART-ISO.md, The switch): a show in
+ * progress is ended, not replayed, and the board is rebuilt from the same
+ * state, so the turn, the selection and the undo are kept. Returns the view in
+ * force, which is paper if the iso board cannot be had.
+ */
+async function switchSkin(next) {
+  const chosen = await boardForSkin(next);
+  if (chosen.module === board) return skin;
+  clearShows();
+  board.resetBoardMemory(layers);
+  board = chosen.module;
+  skin = chosen.skin;
+  buildBoard();
+  render();
+  return skin;
+}
+
+/** The board module for a view: iso loaded on first asking; paper if it will not load. */
+async function boardForSkin(name) {
+  if (name !== 'iso') return { module: paperBoard, skin: 'paper' };
+  try {
+    return { module: await import('./render-iso/board.js'), skin: 'iso' };
+  } catch (error) {
+    console.error('The isometric board would not load; staying on paper.', error);
+    return { module: paperBoard, skin: 'paper' };
+  }
 }
 
 /**
@@ -2858,7 +2912,7 @@ function repaint(rows) {
     return named(error.message);
   }
   clearShows();
-  resetBoardMemory(layers);
+  board.resetBoardMemory(layers);
   rawMap = { ...was, rows };
   try {
     layBoard(state.seed);
@@ -2884,8 +2938,8 @@ function clickThroughCard(event) {
   // A comic panel over the card goes first (M55c, the operator's): the click is its.
   if (comicPanel) return;
   if (!CARDS_CLICKED_THROUGH.has(briefing?.kind) || briefingCard.contains(event.target)) return;
-  const at = event.target.closest?.('#board [data-q]');
-  const man = at && unitAt(state.units, Number(at.dataset.q), Number(at.dataset.r));
+  const at = board.hexAtEvent(layers, event);
+  const man = at && unitAt(state.units, at.q, at.r);
   closeBriefing();
   if (!man) event.stopPropagation();
 }
@@ -3386,7 +3440,7 @@ function layLessonState(next) {
   earlierReports = [];
   pencilsFor = null;
   pencilLifted = null;
-  resetBoardMemory(layers);
+  board.resetBoardMemory(layers);
   state = { ...next, hoverHex: state.hoverHex };
   lessonSeen = state;
   // A step laid with a man selected is not the player selecting him.
@@ -3699,7 +3753,7 @@ function jumpNow() {
     const canisters = state.report.filter((e) => e.kind === 'canisterLanded');
     const leaves = canisters.length ? canisterPoints(run, order.length, canisters.length) : [];
     dropShow.canisters = canisters.map((e, k) => ({ id: e.id, jump: leaves[k], land: { q: e.q, r: e.r } }));
-    const timeline = dropTimeline(baseMap, dropShow);
+    const timeline = board.dropTimeline(baseMap, dropShow);
     clearTimeout(dropShowTimer);
     dropShowTimer = setTimeout(endDropShow, timeline.length);
     // Each is on the ground, ringed, with its thump, as its canopy lands.
@@ -3723,7 +3777,7 @@ function endDropShow() {
   if (canisterCue) {
     const elapsed = performance.now() - canisterCue.since;
     const at = { ...canisterCue.at };
-    Object.keys(at).filter((id) => at[id] > elapsed).sort((a, b) => at[a] - at[b]).forEach((id, k) => { at[id] = elapsed + canisterPopAt(k); });
+    Object.keys(at).filter((id) => at[id] > elapsed).sort((a, b) => at[a] - at[b]).forEach((id, k) => { at[id] = elapsed + board.canisterPopAt(k); });
     startCanisterCue(canisterCue.since, at);
   }
   if (briefingAfterDrop) briefing = { kind: 'turn' };
@@ -4132,22 +4186,18 @@ try {
   // none, the clock picks a fresh one. It is shown on the page either way,
   // with the difficulty, which `?difficulty=` picks the same way (§10).
   const seed = seedFromQuery(window.location.search) ?? freshSeed(Date.now());
+  // The board's view (I1): `?skin=iso` or `?skin=paper`, paper by default and
+  // always for `?layout`, which drags and paints on the paper board's drawing.
+  const askedSkin = layoutFromQuery(window.location.search) ? 'paper' : new URLSearchParams(window.location.search).get('skin');
+  ({ module: board, skin } = await boardForSkin(askedSkin));
   const missionPictures = await loadMission(missionFromQuery(window.location.search, missions), seed);
 
   // The board takes all the room the window gives it (SPEC.md §11 layout).
   // Every mission's board is the same 18×13 (§10), so this is done once.
-  const bounds = boardPixelBounds(map);
-  const aspect = (bounds.maxX - bounds.minX) / (bounds.maxY - bounds.minY);
+  const aspect = board.boardAspect(map);
   fitSpread(aspect);
   window.addEventListener('resize', () => fitSpread(aspect));
 
-  // Right-click cancels (SPEC.md §4), so the browser menu has to get out of
-  // the way over the board.
-  svg.addEventListener('contextmenu', (event) => {
-    event.preventDefault();
-    state = deselect(state);
-    render();
-  });
   syncReportScroll = attachReportScroll(reportList, reportScroll, document.getElementById('report-up'), document.getElementById('report-down'));
   endTurnButton.addEventListener('click', handleEndTurn);
   undoButton.addEventListener('click', () => {

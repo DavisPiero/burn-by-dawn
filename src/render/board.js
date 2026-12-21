@@ -23,7 +23,7 @@ import { forEachCell, hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js'
 import { pixelsToAxial } from '../layout.js';
 import {
   BLAST, BOAT, CANISTER, HELP, CRY, COMMAND, CONTACT, COUNTER, CUE, DEATH, DROP, DROP_GHOST, DROP_SHOW, ENEMY, KNIFE_SPLAT, POWER_CUT, GARRISON_SHOW, HEDGE, HEDGE_CLUMP, RINGS, EXFIL, GRID, HIGHLIGHT, MARKER, MOTION, NOISE, OBJECTIVE, PATH, PRINTS, RAIL, RISK, ROAD, ROUTE,
-  DRIVE_BY, DRIVE_BY_ART, HOSE, TRAIN, SELECTION, SHOT, SPEECH, SUPPRESSED, TARGET, THROW, TYPE, VISION, WATCH, WIRE, WIRES, counterFrameId, exfilArtId, ordersMarkerId, createSpriteDefs, enemySymbolId, fuseMarkerId,
+  DRIVE_BY, DRIVE_BY_ART, HOSE, TRAIN, SELECTION, SHOT, SPEECH, SUPPRESSED, TARGET, THROW, TYPE, VISION, WATCH, WIRE, WIRES, counterFrameId, exfilArtId, ordersMarkerId, enemySymbolId, fuseMarkerId,
   AREA, PALETTE, PLACE, PRINT_WATCH, WALL, baseFill, dropCueColour, objectiveArt, portraitId, roleSymbolId, speechBubble, terrainArt, terrainMotifId, toneClass, wobbleAt,
 } from './theme.js';
 
@@ -57,11 +57,29 @@ function directionAngle(dir) {
  *   onRunHover?:Function, onRunLeave?:Function}} handlers
  * @returns {object} layer references, to hand to renderPieces
  */
-export function createBoard(svg, map, handlers) {
+export function createBoard(container, map, handlers) {
   const corners = hexCorners(map.hexSize);
+  // The frame may hold the other board's drawing (I1): this board keeps only its own svg.
+  let svg = container.querySelector('svg#board');
+  if (!svg) {
+    svg = document.createElementNS(SVG_NS, 'svg');
+    svg.id = 'board';
+  }
+  for (const child of [...container.children]) if (child !== svg) child.remove();
+  if (!svg.parentNode) container.appendChild(svg);
   while (svg.firstChild) svg.removeChild(svg.firstChild);
+  // The board frames itself (I1): its viewBox is its own business.
+  const bounds = boardPixelBounds(map);
+  svg.setAttribute('viewBox', `${bounds.minX} ${bounds.minY} ${bounds.maxX - bounds.minX} ${bounds.maxY - bounds.minY}`);
+  // Right-click cancels (SPEC.md §4), so the browser menu gets out of the way.
+  // Set, not added: the board is built again on the same svg each mission.
+  svg.oncontextmenu = (event) => {
+    event.preventDefault();
+    handlers.onCancel?.();
+  };
 
-  const defs = createSpriteDefs();
+  // The sprites are the page's, not the board's (I1): main.js puts them in #sprites.
+  const defs = el('defs');
   // The footprint wash's hatching (M58c): diagonal ink strokes.
   const hatch = el('pattern', { id: PRINT_WATCH.pattern, patternUnits: 'userSpaceOnUse', width: PRINT_WATCH.spacing, height: PRINT_WATCH.spacing, patternTransform: 'rotate(45)' });
   hatch.appendChild(el('line', { x1: 0, y1: 0, x2: 0, y2: PRINT_WATCH.spacing, stroke: PRINT_WATCH.stroke, 'stroke-width': PRINT_WATCH.width, 'stroke-opacity': PRINT_WATCH.opacity }));
@@ -109,7 +127,7 @@ export function createBoard(svg, map, handlers) {
     hexNodes.set(hexKey(q, r), hex);
   });
 
-  svg.addEventListener('mouseleave', () => handlers.onHexLeave());
+  svg.onmouseleave = () => handlers.onHexLeave();
 
   return {
     svg, map, corners, handlers, hexNodes, places, art, vision, chutes, sites, reachable, routes, path, highlight, counters, tokens, risk, effects, speech,
@@ -3418,6 +3436,36 @@ export function boardPixelBounds(map) {
     maxX: edge.right + padX,
     maxY: edge.bottom + padY,
   };
+}
+
+// --- where things are on screen (I1: the board contract) ----------------------
+
+/**
+ * The board's width over its height, for sizing the spread round it. The iso
+ * board keeps the paper board's box (ART-ISO.md), so both give this one.
+ */
+export function boardAspect(map) {
+  const b = boardPixelBounds(map);
+  return (b.maxX - b.minX) / (b.maxY - b.minY);
+}
+
+/**
+ * Where hex (q, r)'s centre is on screen, in window pixels, or null if the
+ * board is not on the page. Anything laid over the board places itself by this,
+ * never by the board's own drawing (ART-ISO.md, the board contract).
+ */
+export function hexToScreen(layers, q, r) {
+  const ctm = layers?.svg?.isConnected ? layers.svg.getScreenCTM() : null;
+  if (!ctm) return null;
+  const p = axialToPixel(q, r, layers.map.hexSize);
+  return { x: ctm.a * p.x + ctm.c * p.y + ctm.e, y: ctm.b * p.x + ctm.d * p.y + ctm.f };
+}
+
+/** The hex a mouse event is over, as { q, r }, or null if it is over none of this board's hexes. */
+export function hexAtEvent(layers, event) {
+  const node = event?.target?.closest?.('g[data-q][data-r]');
+  if (!node || !layers?.svg?.contains(node) || !layers.hexNodes.has(hexKey(Number(node.dataset.q), Number(node.dataset.r)))) return null;
+  return { q: Number(node.dataset.q), r: Number(node.dataset.r) };
 }
 
 // --- the counter key (M15) ------------------------------------------------------
