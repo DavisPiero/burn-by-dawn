@@ -14,7 +14,7 @@ Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on bran
   and cooler, focus eased (f/0.1 to f/0.35) and glow tightened, objectives get the pieces' own light,
   water glassier with a softer shore line. Then the night moon dimmed and cooled (step 2, half size),
   the torch pools fixed at the cause (step 3), then the moon 20% dimmer and bluer again (kept, the
-  operator's), the board evenly lit and the land past it falling softly into the dark (step 6):
+  operator's, airfield included), the board evenly lit and the land past it falling softly into the dark (step 6, accepted):
   `Claude outputs/france_i3b_step6.jpg`, `gunnerside_i3b_step6.jpg`, `airfield_i3b_step6.jpg`.
 
 ## Next
@@ -28,11 +28,8 @@ Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on bran
 
 ## Open with the operator
 
-1. **Look at** step 6: as dark outside as step 4 (darker above and below), but the board's own edge
-   hexes stay as bright as its middle (rule 3), where step 4 dimmed them. The airfield's sand goes a
-   little grey under the blue moon: right, or should the airfield get its own warmer moon?
-2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
-3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
+1. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
+2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**
