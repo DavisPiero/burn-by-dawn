@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 import build_board as old  # noqa: E402
 import look  # noqa: E402
 from build_board import FACINGS, HEX, NEIGHBOURS, along, at, distance, lamp  # noqa: E402
-from land import APOTHEM, Land  # noqa: E402
+from land import APOTHEM, Land, perlin, step  # noqa: E402
 from models import Growth, Models, boulder_meshes  # noqa: E402
 
 MAPS = {"france": "map.json", "airfield": "map-airfield.json", "aqueduct": "map-aqueduct.json", "gunnerside": "map-gunnerside.json", "training": "map-training.json"}
@@ -216,7 +216,10 @@ class Board:
             ring = self.off(h)
             if ring > (9 if h[1] < 0 else 5):
                 continue
-            for kind, count, spread, lo, hi in land.kinds[t].get("grow", []):
+            grows = land.kinds[t].get("grow", [])
+            if ring and t == self.look.get("open") and "wild" in self.look:
+                grows = [self.look["wild"]]      # and some on the open ground out there, in the same clumps
+            for kind, count, spread, lo, hi in grows:
                 for i in range(count):
                     if spread:
                         a, d = (i + self.rng.random() * 0.8) * 2 * math.pi / count, spread * (0.55 + 0.45 * self.rng.random())
@@ -225,6 +228,15 @@ class Board:
                         dx, dy = (v + self.rng.uniform(-0.2, 0.2) for v in grid[i % 4])
                     p = at(*h)
                     x, y, size = p.x + dx, p.y + dy, self.rng.uniform(lo, hi)
+                    if ring and kind in WILD:
+                        # Off the board scrub and orchard trees are thrown wider the further out, kept only where the
+                        # wandering ground is still theirs, and gathered in clumps with bare ground between
+                        x, y = x + self.rng.gauss(0, 1.0 + 0.5 * ring), y + self.rng.gauss(0, 1.0 + 0.5 * ring)
+                        if land.wild_kind(x, y) != land.kinds[t]["beyond"]:
+                            continue
+                        clump = float(step(-0.25, 0.3, perlin(np.array([x / 11]), np.array([y / 11]), 311))[0])
+                        if self.rng.random() > (clump ** 2 if grows is not land.kinds[t].get("grow") else 0.15 + 0.85 * clump):
+                            continue
                     small = kind in ("boulder", "snowrock", "shrub", "scrub", "reeds")
                     if land.sample(land.road_d, x, y) < (1.3 if small else 1.7) or land.sample(land.rail_d, x, y) < (1.9 if small else 2.6):
                         continue
@@ -593,6 +605,9 @@ class Board:
         spot = lamp(self.lights, "torch_" + e["id"], "SPOT", hand, TORCH, 520, 0.08, aim=facing * 5 + Vector((0, 0, -0.7)), cone=math.radians(96), blend=0.7, reach=reach)
         spot.light_linking.receiver_collection = self.dress
         self.models.put("bulb", hand, mesh=self.models.made.setdefault("bulb", self.models.join("bulb", [["ball", "lampglow", [0, 0, 0], [0.2, 0.2, 0.2]]], bevel=0)))
+
+
+WILD = ("scrub", "shrub", "apple", "olive")      # what grows past the board's edge in clumps, not in the edge's columns
 
 
 def wire(coll, name, lines, thick, material):
