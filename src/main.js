@@ -55,7 +55,7 @@ import {
   attachPopup, attachReportScroll, describeAlertStates, dropStalePopup, fitSpread, describeDetection, describePlan, describeRisk, describeRun,
   describeDiversion, hidePopup, markedReport, placeName, renderActions, renderBriefing, renderAlertDial, renderDawnStrip, renderDiversion, renderDropRuns,
   renderEndTurnButton, renderError, renderUndoButton, describeUndo, renderGutter, renderKeys, renderMission, renderReadout, renderReport,
-  capitalise, renderContentsBack, renderComicPanel, renderLesson, renderLessonArrow, renderRestart, renderResults, renderTimerTin, renderMusicToggle, renderSeed, renderSoundToggle, renderTipsToggle, renderTurnCounter, renderVersion, showPopup, titled, useMissionWords,
+  capitalise, renderContentsBack, renderComicPanel, renderLesson, renderLessonArrow, renderRestart, renderResults, renderTimerTin, renderMusicToggle, renderSeed, renderSoundToggle, renderTipsToggle, renderViewToggle, renderTurnCounter, renderVersion, showPopup, titled, useMissionWords,
 } from './render/ui.js';
 
 // The board's frame (I1): whichever board is drawn, it is drawn in here.
@@ -80,6 +80,7 @@ const comicPanelBox = document.getElementById('comic-panel');
 const seedBox = document.getElementById('seed');
 const soundToggle = document.getElementById('sound-toggle');
 const tipsToggleButton = document.getElementById('tips-toggle');
+const viewToggleButton = document.getElementById('view-toggle');
 const musicToggleButton = document.getElementById('music-toggle');
 const settingsOpenButton = document.getElementById('settings-open');
 const settingsCloseButton = document.getElementById('settings-close');
@@ -129,6 +130,11 @@ let layers = null;
 // module is loaded only when it is chosen, so the paper view never loads 3D.
 let board = paperBoard;
 let skin = 'paper';
+// The view asked for, kept from mission to mission: a mission not yet drawn in
+// 3D (`iso` in missions.json) is played on paper meanwhile. And why the iso
+// board could not be had, once it has failed.
+let skinAsked = 'paper';
+let isoFailed = null;
 // The files as loaded, before the difficulty level's patches (difficulty.js),
 // kept so the level can be changed on the orders before the jump. `level` is
 // the level in play; `rules` and `baseMap` above are already patched by it.
@@ -2777,11 +2783,13 @@ async function loadMission(id, seed) {
   // The levels, with the mission's own part of each (M28) carried on them.
   const nextDifficulty = missionLevels(next, validateDifficulty(await loadJson('data/difficulty.json'), nextRules, { types: nextMap.enemyTypes }), nextRules, nextMap.enemyTypes);
   const lessons = next.lessons ? await loadJson(next.lessons) : null;
+  const nextBoard = await boardForSkin(skinAsked, next);
 
   if (layers) {
     clearShows();
     board.resetBoardMemory(layers);
   }
+  ({ module: board, skin } = nextBoard);
   mission = next;
   rawMap = nextMap;
   rawRules = nextRules;
@@ -2795,6 +2803,7 @@ async function loadMission(id, seed) {
   // The drop cue in the mission's own colour, if it names one (M58e).
   applyDropCueColour(mission.dropCueColour ?? null);
   missionLessons = lessons;
+  renderSkinToggle();
   fileRows = rawMap.rows;
   return layBoard(seed);
 }
@@ -2870,7 +2879,9 @@ function buildBoard() {
  * force, which is paper if the iso board cannot be had.
  */
 async function switchSkin(next) {
-  const chosen = await boardForSkin(next);
+  skinAsked = next;
+  const chosen = await boardForSkin(next, mission);
+  renderSkinToggle();
   if (chosen.module === board) return skin;
   clearShows();
   board.resetBoardMemory(layers);
@@ -2878,15 +2889,30 @@ async function switchSkin(next) {
   skin = chosen.skin;
   buildBoard();
   render();
+  renderSkinToggle();
+  // Carried in the address, as the tips are, so Play again and a reload keep it.
+  const query = new URLSearchParams(window.location.search);
+  if (skin === 'iso') query.set('skin', 'iso');
+  else query.delete('skin');
+  window.history.replaceState(null, '', `${window.location.pathname}${query.size ? `?${query}` : ''}`);
   return skin;
 }
 
-/** The board module for a view: iso loaded on first asking; paper if it will not load. */
-async function boardForSkin(name) {
-  if (name !== 'iso') return { module: paperBoard, skin: 'paper' };
+/** The menu's BOARD button, or why it can only be paper. */
+function renderSkinToggle() {
+  const why = layoutFromQuery(window.location.search) ? 'The layout tool works on the paper board only'
+    : isoFailed ? 'This browser cannot draw the isometric board'
+      : mission && !mission.iso ? 'This mission is on paper only, so far' : null;
+  renderViewToggle(viewToggleButton, skin === 'iso', why);
+}
+
+/** The board module for a view: iso loaded on first asking; paper if it will not load, or the mission is not drawn in it yet. */
+async function boardForSkin(name, forMission) {
+  if (name !== 'iso' || !forMission.iso || isoFailed) return { module: paperBoard, skin: 'paper' };
   try {
     return { module: await import('./render-iso/board.js'), skin: 'iso' };
   } catch (error) {
+    isoFailed = error;
     console.error('The isometric board would not load; staying on paper.', error);
     return { module: paperBoard, skin: 'paper' };
   }
@@ -4188,8 +4214,7 @@ try {
   const seed = seedFromQuery(window.location.search) ?? freshSeed(Date.now());
   // The board's view (I1): `?skin=iso` or `?skin=paper`, paper by default and
   // always for `?layout`, which drags and paints on the paper board's drawing.
-  const askedSkin = layoutFromQuery(window.location.search) ? 'paper' : new URLSearchParams(window.location.search).get('skin');
-  ({ module: board, skin } = await boardForSkin(askedSkin));
+  if (!layoutFromQuery(window.location.search) && new URLSearchParams(window.location.search).get('skin') === 'iso') skinAsked = 'iso';
   const missionPictures = await loadMission(missionFromQuery(window.location.search, missions), seed);
 
   // The board takes all the room the window gives it (SPEC.md §11 layout).
@@ -4238,6 +4263,11 @@ try {
     setTips(!tipsOn);
   });
   renderTipsToggle(tipsToggleButton, tipsOn);
+  viewToggleButton.addEventListener('click', () => {
+    viewToggleButton.blur();
+    switchSkin(skin === 'iso' ? 'paper' : 'iso');
+  });
+  renderSkinToggle();
   musicToggleButton.addEventListener('click', () => {
     musicToggleButton.blur();
     musicOff = !musicOff;

@@ -29,6 +29,7 @@ export default [
   ['every map has an iso look, and its changes name terrains there are', async () => {
     const { art, maps } = await loadAll();
     none(maps.map(([file]) => file).filter((file) => !(file in art.maps)), 'no iso look');
+    none(maps.filter(([file, map]) => art.maps[file]?.name !== map.name).map(([file]) => file), 'the iso look has another name for');
     for (const [file, look] of Object.entries(art.maps)) {
       none([look.open, ...Object.keys(look.terrain ?? {})].filter((id) => !(id in art.terrain)), `${file} names no such terrain`);
     }

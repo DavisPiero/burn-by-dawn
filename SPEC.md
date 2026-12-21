@@ -116,6 +116,7 @@ tests.html        every test suite, in the browser
   version.json    the build shown in the margin
   layout.json     where the operator placed things by hand (art only, M48k; the board's labels since M59d)
   iso/terrain-art.json  the isometric view's look: terrains, models, materials (art only, I0b)
+  iso/camera.json  the isometric view's camera (art only, I2)
 /assets           supplied art, fonts and sound (ART-ASSETS.md); code draws what is missing
 /tests            headless suites (node tools/run-tests.mjs)
 /tools            balance-bot.mjs, run-tests.mjs, make-chips.js, lookdev/ (developer only)
@@ -371,7 +372,7 @@ bot is measured against.
 spread, colour, print and type, the board, counters and markers; `ART-CARDS.md`, the
 cards; `ART-PLAY.md`, the opening before the drop, the hover readout and the turn log,
 motion and feedback, and sound; `ART-ISO.md`, the isometric view, a second way to draw the
-board (specified, with stills of every map, not built yet). Read ART-DIRECTION.md, and the other one that covers
+board (France playable as plain blocks since I2; the rest specified, with stills). Read ART-DIRECTION.md, and the other one that covers
 it, before touching anything the player sees or hears.
 
 The one rule of it that binds the code's shape: all art is referenced by sprite id through
@@ -390,7 +391,7 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I2, the grey-box playable board**, to be planned and not started (I1, close the seams, signed off 22 Dec 2026):
+**I3, the iso board's shows and remaining markings**, not started, to be planned first (I2, the grey-box playable board, signed off 22 Dec 2026):
 the isometric view's next phase (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done

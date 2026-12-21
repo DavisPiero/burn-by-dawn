@@ -178,3 +178,19 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i1 | A mid-game switch (`switchSkin`, not yet on any control) ends what is showing, as a restart does, which also drops a hover's ring (a log line's hex) until the mouse moves again: interface memory, not state. Turn, selection and undo are kept
 2026-12-21 | i1 | Checked: the page's markup and every box identical to main's at the drop, landing, selection and hover (seed 7, France; the throbs' clock-set delays aside), with `?skin=iso` too; the bot's output byte-identical to M62's (four missions, careful and naive, 100 seeds); 312 browser tests and 328 headless pass
 2026-12-22 | i1 | I1 signed off by the operator and merged; next I2, planned first
+2026-12-22 | i2 | The plan's five recommendations accepted by the operator: a steeper camera chosen from stills, Three.js 0.170.0, the goods train brought into I2 as boxes, ISOMETRIC on France only until I7, counters standing upright on a coloured base
+2026-12-22 | i2 | Three.js 0.170.0 (`three.module.min.js`): the last version that is one file; from 0.171 the library is split in two, which rule 1 does not allow. Checked against npm's published hash
+2026-12-22 | i2 | The counters' drawing moved from `render/board.js` to `render/counters.js`, for both boards. The paper board's markup is byte-identical to main's at the drop, landed, a man selected, a hex hovered and an enemy hovered (seed 7, France, the throbs' clock-set delays aside)
+2026-12-22 | i2 | Counters shrink with the hexes toward the back (about 86% on the far row), a fixed share of the hex, so far men do not outgrow their ground
+2026-12-22 | i2 | An enemy's facing stays the paper counter's red wedge outside his counter: drawn on the ground it was hidden behind an upright counter when he looked north
+2026-12-22 | i2 | Every tree, house and hex is baked into one mesh with its colours on it, and the picture is drawn only when something changes, so a still board costs nothing
+2026-12-22 | i2 | `terrain-art.json`'s map entries carry the map's own name, which is how the game finds its look (a loaded map does not know its file)
+2026-12-22 | i2 | The camera is at 50 degrees, the operator's pick from stills at 38, 45, 50 and 55: the higher angles use the space better, and 50 keeps more form than 55
+2026-12-22 | i2 | Both boards' outlines, routes, pips, names and markers are drawn by the paper board's own functions, which ask `layers` where a hex is, so the two views cannot drift apart. Paper's markup is identical to main's at eleven moments of a France game (seed 7), and the bot's output byte-identical (four missions, careful and naive, 100 seeds)
+2026-12-22 | i2 | Colour on the ground is stronger than paper's (about double), because the night ground is darker than the page
+2026-12-22 | i2 | The man picked is drawn over the other counters, and the one under the mouse over him: at 50 degrees bunched men still cover each other's names
+2026-12-22 | i2 | The view asked for is kept from mission to mission; one not drawn in 3D yet (`iso` in missions.json) is played on paper and its BOARD button greyed with the reason
+2026-12-22 | i2 | Brought forward from I3 because they came free with the shared drawing, or the readout names them: the "!" and cries, the crosshair on a man under fire, and the dashed outline of what an enemy sees next turn
+2026-12-22 | i2 | The operator likes the grey-box as a possible view of its own, the "Euro game" version: parked in ROADMAP.md, and I4 and I5 must add their light and kit beside the plain ones
+2026-12-22 | i2 | `run.sh`'s server now queues 128 waiting connections, not Python's 5: the game asks for dozens of files at once and any dropped showed "A script failed to load" (the operator hit it; a burst test lost 469 of 840 requests before, none after)
+2026-12-22 | i2 | I2 signed off by the operator and merged; next I3, planned first

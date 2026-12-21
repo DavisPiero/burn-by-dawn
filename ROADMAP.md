@@ -44,7 +44,7 @@ switch, with the paper view unharmed. France goes all the way through first.
 | **I0** Spec and look-dev (**done**) | `ART-ISO.md`, the rules amended, stills of France at three hours of the night and a blast | The operator approves the stills and the spec |
 | **I0b** Every map in plain form (**done**) | Every terrain and object on all five maps as a plain model, a scale sheet, the cinematic look, the land past the edge; stills only | The operator approves the proportions and the edge |
 | **I1** Close the seams (**done**) | Everything outside `board.js` that assumes a flat SVG board (ten places, `ART-ISO.md`); the skin switch; a test that both boards keep the contract. No visible change | All tests pass; the bot's numbers byte-identical to M62's |
-| **I2** Grey-box, playable | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
+| **I2** Grey-box, playable (**done**) | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
 | **I3** Readability parity | The rest of the view fields; silhouettes; tall ground fading; zoom; a quarter turn if it reads; fits 1280x800 | A playtest where every risk reads as well as on paper |
 | **I3b** France's quality pass, in stills | France's light, ground, water and models raised again, after the proportions are approved; may come any time from I1 to I4 | The operator picks the frame I4 is judged against |
 | **I4** Light | The night's light from full moon to dawn; torchlight; the train's lamp; shimmering water; flashes; blasts, sparks and fires; the glow and the film finish | In-game frames match the stills |
@@ -108,6 +108,12 @@ session, that Blender is free for this project. Headless, from a script, always.
   button would ask one of them on demand and ring what it names on the board. To
   settle first: whether it names a man and a hex or only the thing to worry about,
   and whether asking costs anything (the score, a count on the back page).
+
+- **The grey-box as a view of its own, the "Euro game" version** (the operator's, 22 Dec 2026, on
+  seeing I2: "I really like this 'greybox' aesthetic!"): plain blocks and wooden-looking pieces,
+  kept as a third choice beside PAPER and ISOMETRIC. Not planned yet. **What it asks of I4 and I5:**
+  add the painted kit and the cinematic light beside the plain models and light, chosen in
+  `kit.js`, and never overwrite them; then the third view costs little.
 
 - **A better clipboard** (the operator's, 14 Oct 2026): the training record is drawn
   in code for now and is good enough; improve it later, in code or as a painting.

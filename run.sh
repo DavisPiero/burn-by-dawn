@@ -85,8 +85,14 @@ class NoStoreHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class PatientServer(ThreadingHTTPServer):
+    # Python queues only 5 waiting connections and drops the rest. The game asks
+    # for dozens of files at once, and one dropped is "A script failed to load".
+    request_queue_size = 128
+
+
 port = int(sys.argv[1])
-server = ThreadingHTTPServer(('', port), NoStoreHandler)
+server = PatientServer(('', port), NoStoreHandler)
 print('Serving HTTP on port %d, caching disabled' % port, flush=True)
 try:
     server.serve_forever()

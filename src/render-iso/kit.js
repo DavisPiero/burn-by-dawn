@@ -1,0 +1,203 @@
+// The isometric board's sprite registry (CLAUDE.md rule 8): every model,
+// material and colour is asked for here by id, and only this file knows the
+// tables in data/iso/. In I2 every model is the plain one the look-dev stills
+// were made of, built from the parts listed in terrain-art.json; from I5 the
+// same calls hand back the painted ones.
+//
+// Loaded only with the iso board, so the paper view never fetches any of it.
+
+import * as THREE from '../../vendor/three.module.min.js';
+import { loadJson } from '../map.js';
+
+const [ART, CAMERA] = await Promise.all([loadJson('data/iso/terrain-art.json'), loadJson('data/iso/camera.json')]);
+
+/** The camera's setting (camera.js). */
+export const cameraSetting = CAMERA;
+
+export const NIGHT = {
+  sky: '#141C26', // past the edge, where the land sinks into the dark
+  moon: '#D6E2F5', moonStrength: 3.1, moonHeight: 43, moonFrom: 318, // degrees up, and round from north
+  skyLight: '#B9CBE4', groundLight: '#6B6250', fill: 2.1,
+};
+
+/** What the garrison sees (ART-ISO.md, Mood and palette: the one new colour that carries meaning). */
+export const TORCH = { colour: '#FFD98A', opacity: 0.28, edgeWidth: 2, edgeOpacity: 0.7, hoverOpacity: 0.34, hoverEdgeWidth: 4 };
+
+/** What a map changes of the look, by the map's own name. An unlisted map changes nothing. */
+export function mapLook(map) {
+  return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};
+}
+
+/** How a terrain lies and is coloured on this map; one with no iso art is open ground (never broken, only plainer). */
+export function terrainLook(id, look) {
+  const change = look.terrain?.[id] ?? {};
+  const base = ART.terrain[change.as ?? id] ?? ART.terrain[look.open] ?? { h: 0, a: '#7B7B62', b: '#7B7B62' };
+  return { ...base, ...change };
+}
+
+/** The level that floods a terrain, in metres, or null. */
+export function waterLevel(terrain) {
+  return terrain.water ? ART.unit[`${terrain.water}Level`] : null;
+}
+
+export const WATER = '#3E5A6C';
+
+export function growth(kind) {
+  return ART.growth[kind] ?? null;
+}
+
+export function hasModel(id) {
+  return id in ART.models;
+}
+
+export function materialColour(id) {
+  return ART.materials[id]?.c ?? '#888888';
+}
+
+/** Whether a material lights itself: a window, a lamp. */
+export function glows(id) {
+  return (ART.materials[id]?.glow ?? 0) > 1;
+}
+
+// --- baking -------------------------------------------------------------------
+
+// The models' tables are z up and north along y; the board's world is y up and south along z.
+const Z_UP = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+
+/**
+ * Many small solids baked into one mesh, each vertex carrying its colour, so a
+ * whole board of ground, trees and houses is drawn in a call or two.
+ */
+export class Baker {
+  constructor() {
+    this.lit = { position: [], normal: [], color: [] };
+    this.glow = { position: [], normal: [], color: [] };
+  }
+
+  /** `shade` (0 to 1) sinks it that far into the night. */
+  add(geometry, matrix, colour, { glow = false, shade = 0 } = {}) {
+    const into = glow ? this.glow : this.lit;
+    const solid = geometry.index ? geometry.toNonIndexed() : geometry;
+    const at = solid.attributes.position, up = solid.attributes.normal;
+    const c = new THREE.Color(colour).lerp(new THREE.Color(NIGHT.sky).multiplyScalar(0.4), shade);
+    const turn = new THREE.Matrix3().getNormalMatrix(matrix);
+    // A mirrored part's faces are wound backwards: put them right.
+    const order = matrix.determinant() < 0 ? [0, 2, 1] : [0, 1, 2];
+    const v = new THREE.Vector3();
+    for (let i = 0; i < at.count; i += 3) {
+      for (const k of order) {
+        v.fromBufferAttribute(at, i + k).applyMatrix4(matrix);
+        into.position.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(up, i + k).applyMatrix3(turn).normalize();
+        into.normal.push(v.x, v.y, v.z);
+        into.color.push(c.r, c.g, c.b);
+      }
+    }
+  }
+
+  /** A model from the table, its foot at (x, y, z), turned `turn` radians anticlockwise from facing east. */
+  model(id, { x, y, z }, turn = 0, size = 1, shade = 0) {
+    for (const [shape, material, ...rest] of ART.models[id]?.parts ?? []) {
+      this.part(shape, material, rest, { x, y, z }, turn, size, shade);
+    }
+  }
+
+  /** One part as the table lists it: [shape, material, ...numbers, {options}], z up. */
+  part(shape, material, rest, { x, y, z }, turn = 0, size = 1, shade = 0) {
+    const root = new THREE.Matrix4().makeTranslation(x, y, z)
+      .multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(Z_UP).multiply(new THREE.Matrix4().makeScale(size, size, size));
+    const options = rest.at(-1)?.constructor === Object ? rest.at(-1) : {};
+    const args = options === rest.at(-1) ? rest.slice(0, -1) : rest;
+    const colour = materialColour(material);
+    for (const { geometry, matrix } of solids(shape, args, options)) {
+      const sides = options.mirror ? [new THREE.Matrix4(), new THREE.Matrix4().makeScale(1, -1, 1)] : [new THREE.Matrix4()];
+      for (const side of sides) this.add(geometry, root.clone().multiply(side).multiply(matrix), colour, { glow: glows(material), shade });
+    }
+  }
+
+  /** What was baked, as a group to put in the scene. */
+  mesh({ shadows = true } = {}) {
+    const group = new THREE.Group();
+    for (const [name, data] of [['lit', this.lit], ['glow', this.glow]]) {
+      if (!data.position.length) continue;
+      const geometry = new THREE.BufferGeometry();
+      for (const key of ['position', 'normal', 'color']) geometry.setAttribute(key, new THREE.Float32BufferAttribute(data[key], 3));
+      const mesh = new THREE.Mesh(geometry, name === 'lit' ? LIT : GLOW);
+      mesh.castShadow = shadows && name === 'lit';
+      mesh.receiveShadow = name === 'lit';
+      group.add(mesh);
+    }
+    return group;
+  }
+}
+
+const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+const degrees = (d) => ((d ?? 0) * Math.PI) / 180;
+const move = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+const scale = (x, y, z) => new THREE.Matrix4().makeScale(x, y, z);
+
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const UNIT_BALL = new THREE.IcosahedronGeometry(0.5, 1);
+// A gabled roof one metre each way, its ridge along x, standing on z = 0.
+const UNIT_ROOF = (() => {
+  const s = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
+  // Drawn in x and y and pushed along z: turn that to y, z and x.
+  g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, -0.5, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1));
+  return g;
+})();
+
+/** A cone or drum from a to b (z up), of radius r1 at a and r2 at b. */
+function between(a, b, r1, r2, sides) {
+  const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
+  const along = to.clone().sub(from);
+  const geometry = new THREE.CylinderGeometry(r2, r1, along.length(), sides);
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.clone().normalize());
+  return { geometry, matrix: new THREE.Matrix4().compose(from.add(to).multiplyScalar(0.5), turn, new THREE.Vector3(1, 1, 1)) };
+}
+
+/** The solids one part is made of, z up, as terrain-art.json's _models says. What a shape cannot be yet, it leaves out. */
+function solids(shape, args, o) {
+  const turned = new THREE.Matrix4().makeRotationZ(degrees(o.turn)).multiply(new THREE.Matrix4().makeRotationY(degrees(o.tilt)));
+  switch (shape) {
+    case 'box': {
+      const [at, size] = args;
+      return [{ geometry: UNIT_BOX, matrix: move(...at).multiply(turned).multiply(scale(...size)).multiply(move(0, 0, 0.5)) }];
+    }
+    case 'roof': {
+      const [at, size] = args;
+      return [{ geometry: UNIT_ROOF, matrix: move(...at).multiply(turned).multiply(scale(...size)) }];
+    }
+    case 'drum': {
+      const [at, r, h, r2 = r] = args;
+      const axis = { x: [1, 0, 0], y: [0, 1, 0] }[o.axis];
+      const end = axis ?? [0, 0, 1];
+      const from = axis ? end.map((v) => (-v * h) / 2) : [0, 0, 0];
+      const drum = between(from, from.map((v, i) => v + end[i] * h), r, r2, o.sides ?? 12);
+      return [{ geometry: drum.geometry, matrix: move(...at).multiply(scale(1, 1, axis ? o.flat ?? 1 : 1)).multiply(turned).multiply(drum.matrix) }];
+    }
+    case 'ball': return [{ geometry: UNIT_BALL, matrix: move(...args[0]).multiply(scale(...args[1])) }];
+    case 'limb': return [between(args[0], args[1], args[2], args[3], 7)];
+    case 'lathe': {
+      const [y, z, line] = args;
+      const geometry = new THREE.LatheGeometry(line.map(([x, r]) => new THREE.Vector2(r, x)), 12);
+      return [{ geometry, matrix: move(0, y, z).multiply(scale(1, 1, o.flat ?? 1)).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)) }];
+    }
+    case 'bags': {
+      const [r, courses, gap] = args;
+      const n = Math.floor((2 * Math.PI * r) / 0.62), out = [];
+      for (let c = 0; c <= courses; c++) {
+        for (let i = 0; i < n; i++) {
+          const a = ((i + 0.5 * (c % 2)) * 2 * Math.PI) / n;
+          // The gap is at the front as the table has it: the south.
+          if (Math.abs((((a * 180) / Math.PI + 90 + 180) % 360) - 180) < gap / 2) continue;
+          out.push({ geometry: UNIT_BALL, matrix: move(r * Math.cos(a), r * Math.sin(a), 0.13 + c * 0.24).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(scale(0.36, 0.7, 0.3)) });
+        }
+      }
+      return out;
+    }
+    default: return []; // plate, hull: the aircraft's and the boat's, which come with their maps (I7)
+  }
+}

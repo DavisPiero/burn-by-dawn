@@ -1307,6 +1307,18 @@ export function renderTipsToggle(button, on) {
 }
 
 /**
+ * Which way the board is drawn (I2, ART-ISO.md, The switch). `why` says why
+ * ISOMETRIC cannot be had, on this mission or in this browser, and then the
+ * button does nothing.
+ */
+export function renderViewToggle(button, iso, why = null) {
+  button.replaceChildren(html('span', null, 'BOARD'), html('span', 'state', iso ? 'ISOMETRIC' : 'PAPER'));
+  button.setAttribute('aria-pressed', String(iso));
+  button.disabled = Boolean(why);
+  button.title = why ?? 'The board as a printed map, or as a model on a table';
+}
+
+/**
  * The seed (SPEC.md §1), with a link that replays the same drop of the same
  * mission at the same difficulty, and the difficulty (§10). `levelQuery` is
  * the level's id for the address, or null for the default level; `missionQuery`
