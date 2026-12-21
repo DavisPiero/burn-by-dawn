@@ -1,0 +1,10 @@
+{
+  "_comment": "The isometric board's camera (ART-ISO.md, The camera). Art only: no rule may read it. elevation: degrees above the board, looking north. lens: millimetres on a 36 mm frame, the longer the flatter. projection: perspective, or orthographic if perspective ever makes trouble. fill: how much of the frame's width the front row may take. head, foot: the least room kept clear above the back row and below the front one, as shares of the frame's height, for the counters that stand there. counter: a counter's width as a share of the hex he stands on.",
+  "elevation": 50,
+  "lens": 85,
+  "projection": "perspective",
+  "fill": 0.985,
+  "head": 0.07,
+  "foot": 0.03,
+  "counter": 0.8
+}

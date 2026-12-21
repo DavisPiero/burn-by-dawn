@@ -178,3 +178,10 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i1 | A mid-game switch (`switchSkin`, not yet on any control) ends what is showing, as a restart does, which also drops a hover's ring (a log line's hex) until the mouse moves again: interface memory, not state. Turn, selection and undo are kept
 2026-12-21 | i1 | Checked: the page's markup and every box identical to main's at the drop, landing, selection and hover (seed 7, France; the throbs' clock-set delays aside), with `?skin=iso` too; the bot's output byte-identical to M62's (four missions, careful and naive, 100 seeds); 312 browser tests and 328 headless pass
 2026-12-22 | i1 | I1 signed off by the operator and merged; next I2, planned first
+2026-12-22 | i2 | The plan's five recommendations accepted by the operator: a steeper camera chosen from stills, Three.js 0.170.0, the goods train brought into I2 as boxes, ISOMETRIC on France only until I7, counters standing upright on a coloured base
+2026-12-22 | i2 | Three.js 0.170.0 (`three.module.min.js`): the last version that is one file; from 0.171 the library is split in two, which rule 1 does not allow. Checked against npm's published hash
+2026-12-22 | i2 | The counters' drawing moved from `render/board.js` to `render/counters.js`, for both boards. The paper board's markup is byte-identical to main's at the drop, landed, a man selected, a hex hovered and an enemy hovered (seed 7, France, the throbs' clock-set delays aside)
+2026-12-22 | i2 | Counters shrink with the hexes toward the back (about 86% on the far row), a fixed share of the hex, so far men do not outgrow their ground
+2026-12-22 | i2 | An enemy's facing stays the paper counter's red wedge outside his counter: drawn on the ground it was hidden behind an upright counter when he looked north
+2026-12-22 | i2 | Every tree, house and hex is baked into one mesh with its colours on it, and the picture is drawn only when something changes, so a still board costs nothing
+2026-12-22 | i2 | `terrain-art.json`'s map entries carry the map's own name, which is how the game finds its look (a loaded map does not know its file)

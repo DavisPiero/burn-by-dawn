@@ -254,8 +254,9 @@ boards and `?layout` reads the board's drawing. **A call added to one board is a
 test's list and to both boards.** The counter key and the ? pages' scenes stay paper in both
 views and are asked of the paper board by name.
 
-Until I2, `src/render-iso/board.js` is a stand-in that hands every call to the paper board, so
-`?skin=iso` already switches boards and looks the same.
+In I2 (being built) `src/render-iso/` draws its own board: `camera.js` (the only place that knows how a
+hex lands on screen; its setting is `data/iso/camera.json`), `ground.js`, `kit.js` and `board.js`. The
+counters' faces are the paper board's, shared from `src/render/counters.js`.
 
 The ten places that assumed a flat SVG board, all closed in I1 (the first five were the plan's,
 the last five were found while writing this file):

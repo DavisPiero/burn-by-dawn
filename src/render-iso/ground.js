@@ -1,0 +1,236 @@
+// The isometric board's ground (ART-ISO.md, The ground), as I2's grey-box has
+// it: a prism to a hex at its art height, plain blocks for what grows and
+// stands on it, and the land running on past the edge into the dark. Drawn
+// once, when the board is made. Art only: no rule reads a height.
+
+import * as THREE from '../../vendor/three.module.min.js';
+import { NEIGHBOR_DIRS, hexLine, rowQStart } from '../hex.js';
+import { hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js';
+import { createRng } from '../rng.js';
+import { hedgeTree, railTrack } from '../render/board.js';
+import { HEX } from './camera.js';
+import { Baker, WATER, growth, hasModel, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
+
+const APOTHEM = (HEX * Math.sqrt(3)) / 2;
+const DEEP = -4.5; // how far down a prism's sides go
+const CHAMFER = 0.15;
+const PAST = { rows: 13, foot: 4, columns: 9, dark: 7, edge: 0.55 }; // rings of land past the edge, and how soon it is dark
+
+/** A hex tile with a fine chamfer round its top, whose top is at y = 0. */
+const TILE = (() => {
+  const corner = (i, r, y) => {
+    const a = (i * Math.PI) / 3 + Math.PI / 6;
+    return [r * Math.cos(a), y, r * Math.sin(a)];
+  };
+  const at = [];
+  const tri = (a, b, c) => at.push(...a, ...b, ...c);
+  const rings = [[HEX - CHAMFER * 1.15, 0], [HEX, -CHAMFER], [HEX, DEEP]];
+  for (let i = 0; i < 6; i++) {
+    tri([0, 0, 0], corner(i + 1, ...rings[0]), corner(i, ...rings[0]));
+    for (let k = 0; k < 2; k++) {
+      const [a, b] = [corner(i, ...rings[k]), corner(i + 1, ...rings[k])];
+      const [c, d] = [corner(i, ...rings[k + 1]), corner(i + 1, ...rings[k + 1])];
+      tri(a, b, d);
+      tri(a, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.computeVertexNormals();
+  return g;
+})();
+const FLAT = new THREE.CylinderGeometry(HEX, HEX, 1, 6);
+const CROWN = new THREE.IcosahedronGeometry(1, 1);
+const ROCK = new THREE.DodecahedronGeometry(1, 0);
+const CONE = new THREE.ConeGeometry(1, 1, 7);
+const POST = new THREE.CylinderGeometry(1, 1, 1, 6);
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+const lift = (x, y, z, sx = 1, sy = 1, sz = 1, turn = 0) => new THREE.Matrix4().compose(
+  new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(sx, sy, sz),
+);
+
+/** How high a hex's ground is: its terrain's art height, or the water's if that lies over it. */
+export function groundHeight(map) {
+  const look = mapLook(map);
+  return (q, r) => {
+    const terrain = terrainLook(inBounds(map, q, r) ? terrainIdAt(map, q, r) : look.open, look);
+    // A deck across the water stands at the bank's height, and so does a man on it.
+    if (inBounds(map, q, r) && ['bridge', 'lock'].includes(terrainIdAt(map, q, r)) && terrain.water) return 0.02;
+    return Math.max(terrain.h, waterLevel(terrain) ?? -Infinity);
+  };
+}
+
+/**
+ * The land, its cover and its buildings, and one group for each objective, so
+ * a target can change on its own: { land, targets: Map(id -> Group) }.
+ */
+export function buildGround(map, view) {
+  const look = mapLook(map);
+  const baker = new Baker();
+  const rng = createRng(1941); // the scatter of trees is the map's, never the game's seed
+  const some = (lo, hi) => lo + (hi - lo) * rng.next();
+  const idAt = (q, r) => (inBounds(map, q, r) ? terrainIdAt(map, q, r) : null);
+  const targetHexes = new Set(map.objectives.flatMap((o) => o.hexes.map(([q, r]) => hexKey(q, r))));
+
+  const rail = [];
+  const waypoints = (map.railway ?? []).map(([q, r]) => ({ q, r }));
+  for (let i = 1; i < waypoints.length; i++) for (const h of hexLine(waypoints[i - 1], waypoints[i])) if (!rail.some((l) => l.q === h.q && l.r === h.r)) rail.push(h);
+  const onRail = new Set(rail.map((h) => hexKey(h.q, h.r)));
+
+  // --- the tiles, on the board and past it
+  const grown = (q, r, id, terrain, shade) => {
+    const g = view.ground(q, r);
+    const ring = shade > 0;
+    for (const [kind, count, spread, lo, hi] of terrain.grow ?? []) {
+      for (let i = 0; i < count; i++) {
+        const a = ((i + some(0, 0.8)) * 2 * Math.PI) / count, d = spread * some(0.6, 1);
+        const [gx, gz] = [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]][i % 4];
+        const x = g.x + (spread ? d * Math.cos(a) : gx + some(-0.2, 0.2)), z = g.z + (spread ? d * Math.sin(a) : gz + some(-0.2, 0.2));
+        let size = some(lo, hi);
+        const plant = growth(kind);
+        // A tree in front of open ground stands lower, so the hex behind it shows (the camera is to the south).
+        const behind = [idAt(q, r - 1), idAt(q + 1, r - 1)];
+        if (!ring && plant && plant.height > 2 && behind.some((b) => b && b !== id)) size *= 0.65;
+        if (kind === 'reeds') {
+          for (let k = 0; k < 4; k++) baker.add(CONE, lift(x + some(-0.3, 0.3), g.y + 0.35 * size, z + some(-0.3, 0.3), 0.05, 0.8 * size, 0.05), '#7C8050', { shade });
+        } else if (!plant) {
+          baker.add(ROCK, lift(x, g.y + 0.15 * size, z, size * 0.7, size * 0.5, size * 0.6, some(0, 6)), materialColour('rock'), { shade });
+        } else {
+          const tall = plant.height * size, crown = plant.crown * size;
+          const green = new THREE.Color(plant.a).lerp(new THREE.Color(plant.b), some(0.2, 0.8));
+          if (tall > 1.5) baker.add(POST, lift(x, g.y + tall * 0.25, z, 0.12 * size, tall * 0.5, 0.12 * size), materialColour('bark'), { shade });
+          if (kind === 'pine') baker.add(CONE, lift(x, g.y + tall * 0.55, z, crown, tall * 0.9, crown), green, { shade });
+          else baker.add(CROWN, lift(x, g.y + Math.max(tall - crown * 0.9, crown * 0.6), z, crown, crown * 0.9, crown, some(0, 6)), green, { shade });
+        }
+      }
+    }
+  };
+  for (let r = -PAST.rows; r < map.height + PAST.foot; r++) {
+    for (let i = -PAST.columns; i < map.width + PAST.columns; i++) {
+      const q = rowQStart(r) + i;
+      const onBoard = isInPlay(map, q, r);
+      // Past the edge each hex carries its nearest edge hex's ground outwards.
+      const nr = Math.min(map.height - 1, Math.max(0, r));
+      const first = nr % 2 === 0 ? 1 : 0;
+      const ni = Math.min(first + map.width - 2, Math.max(first, i));
+      const from = terrainIdAt(map, rowQStart(nr) + ni, nr);
+      let id = onBoard ? terrainIdAt(map, q, r) : from;
+      if (!onBoard) id = terrainLook(from, look).beyond ?? from;
+      const out = onBoard ? 0 : Math.hypot(Math.max(0, -r, r - map.height + 1) * 0.87, Math.max(0, first - i, i - first - map.width + 2));
+      const shade = onBoard ? 0 : Math.min(1, PAST.edge + (out * (1 - PAST.edge)) / PAST.dark);
+      if (shade >= 1) continue;
+      const terrain = terrainLook(id, look);
+      const p = view.ground(q, r);
+      const level = waterLevel(terrain);
+      const wet = level !== null && level > terrain.h;
+      const top = wet ? level : terrain.h;
+      const colour = wet ? new THREE.Color(WATER) : new THREE.Color(terrain.a).lerp(new THREE.Color(terrain.b), some(0, 1));
+      if (!onBoard) p.y = top;
+      if (wet) baker.add(FLAT, lift(p.x, top - 0.5, p.z), colour, { shade });
+      else baker.add(TILE, lift(p.x, top, p.z), colour, { shade });
+      if (out <= 3) grown(q, r, id, terrain, shade);
+    }
+  }
+
+  // --- lines: hedges, roads, the railway
+  /** A strip from (x0, z0) to (x1, z1), `wide` across and `high` deep, standing on `y`. */
+  const strip = (x0, z0, x1, z1, y, wide, high, colour, shade = 0) => {
+    const long = Math.hypot(x1 - x0, z1 - z0);
+    baker.add(BOX, lift((x0 + x1) / 2, y + high / 2, (z0 + z1) / 2, long, high, wide, -Math.atan2(z1 - z0, x1 - x0)), colour, { shade });
+  };
+  const hedge = growth('hedge');
+  for (const [key, dirs] of hedgeTree(map)) {
+    const [q, r] = key.split(',').map(Number);
+    if (!isInPlay(map, q, r)) continue;
+    const g = view.ground(q, r);
+    for (const dir of dirs) {
+      const n = view.ground(q + NEIGHBOR_DIRS[dir].q, r + NEIGHBOR_DIRS[dir].r);
+      const [mx, mz] = [(g.x + n.x) / 2, (g.z + n.z) / 2];
+      strip(g.x, g.z, mx, mz, g.y - 0.1, 1.1, hedge.height, hedge.b);
+    }
+    baker.add(FLAT, lift(g.x, g.y + hedge.height / 2 - 0.1, g.z, 0.2, hedge.height, 0.2), hedge.b);
+  }
+  for (const cell of view.cells) {
+    if (idAt(cell.q, cell.r) !== 'track') continue;
+    let ways = 0;
+    NEIGHBOR_DIRS.forEach((d) => {
+      const next = hexKey(cell.q + d.q, cell.r + d.r);
+      if (!['track', 'lock'].includes(idAt(cell.q + d.q, cell.r + d.r)) || (onRail.has(hexKey(cell.q, cell.r)) && onRail.has(next))) return;
+      ways++;
+      strip(cell.x, cell.z, cell.x + APOTHEM * (d.q + d.r / 2) * 1.02, cell.z + (HEX * 1.5 * d.r) / 2 * 1.02, cell.y, 1.5, 0.04, look.road);
+    });
+    if (ways > 1) baker.add(POST, lift(cell.x, cell.y + 0.02, cell.z, 0.75, 0.04, 0.75), look.road);
+  }
+  if (rail.length > 1) {
+    const middle = view.ground(0, 0);
+    const track = railTrack({ ...map, hexSize: HEX }, rail).map((p) => ({ x: p.x + middle.x, z: p.y + middle.z }));
+    const on = (a, b, k) => ({ x: a.x + (a.x - b.x) * k, z: a.z + (a.z - b.z) * k });
+    const line = [on(track[0], track[1], 5), ...track, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), 5)])];
+    line.slice(1).forEach((b, i) => {
+      const a = line[i];
+      const shade = i === 0 || i === line.length - 2 ? 0.55 : 0;
+      strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade);
+      const long = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / long, uz = (b.z - a.z) / long;
+      for (let s = 0.4; s < long; s += 0.85) strip(a.x + ux * s - uz * 0.9, a.z + uz * s + ux * 0.9, a.x + ux * s + uz * 0.9, a.z + uz * s - ux * 0.9, 0.12, 0.28, 0.1, materialColour('wood'), shade);
+      for (const side of [-0.52, 0.52]) strip(a.x - uz * side, a.z + ux * side, b.x - uz * side, b.z + ux * side, 0.2, 0.1, 0.12, materialColour('rail'), shade);
+    });
+  }
+
+  // --- what stands on the land and is nobody's target
+  const houses = look.farmhouse ?? ['farmhouse'];
+  let house = 0;
+  for (const cell of view.cells) {
+    const id = idAt(cell.q, cell.r);
+    if (id === 'farmhouse' && !targetHexes.has(hexKey(cell.q, cell.r))) {
+      const turn = [-9, 14, 4, -18, 9, -4][house % 6];
+      // At the back of its hex, so a man there stands before it (ART-ISO.md, what the proportions showed).
+      baker.model(houses[house % houses.length], { x: cell.x, y: cell.y, z: cell.z - 0.5 }, (turn * Math.PI) / 180);
+      house++;
+    } else if (id === 'emplacement') {
+      const man = map.enemies.find((e) => e.at?.[0] === cell.q && e.at?.[1] === cell.r);
+      const d = NEIGHBOR_DIRS[{ NW: 0, NE: 1, E: 2, SE: 3, SW: 4, W: 5 }[man?.facing ?? 'SW']];
+      baker.model(id, cell, -Math.atan2(1.5 * d.r, Math.sqrt(3) * (d.q + d.r / 2)));
+    } else if (id === 'lock') baker.model(id, { x: cell.x, y: 0, z: cell.z });
+  }
+  for (const [q, r] of look.poles ?? []) {
+    const g = view.ground(q, r);
+    baker.model('pole', { x: g.x + 1.9, y: g.y, z: g.z - 1.2 }, 0.2);
+  }
+
+  const targets = new Map();
+  for (const o of map.objectives) targets.set(o.id, buildTarget(map, view, o));
+  return { land: baker.mesh(), targets };
+}
+
+/** A target, whole, as its own group. */
+function buildTarget(map, view, o) {
+  const baker = new Baker();
+  const at = o.hexes.map(([q, r]) => view.ground(q, r));
+  const mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
+  if (o.kind === 'bridge') bridge(baker, at[0], at.at(-1), mid);
+  else if (o.kind === 'fuelDump') o.hexes.forEach((h, i) => baker.model(['drums', 'tarpaulin', 'fueltank'][i % 3], at[i], 0.08));
+  else if (hasModel(o.art ?? o.kind)) baker.model(o.art ?? o.kind, mid);
+  // What has no iso art yet is a plain block on each of its hexes.
+  else for (const p of at) baker.part('box', 'concrete', [[0, 0, 0], [3, 3, 1.4]], p);
+  return baker.mesh();
+}
+
+/** The Rail Bridge: a steel girder deck on stone piers, along its hexes (as the stills have it). */
+function bridge(baker, a, b, mid) {
+  const long = Math.hypot(b.x - a.x, b.z - a.z) + 2 * APOTHEM + 0.7;
+  const turn = -Math.atan2(b.z - a.z, b.x - a.x);
+  const n = 6, wide = 3.3, high = 2.15, bay = long / n, half = long / 2;
+  const parts = [['box', 'steel', [0, 0, -0.12], [long, wide - 0.2, 0.24]]];
+  for (const s of [-wide / 2, wide / 2]) {
+    parts.push(['box', 'steel', [0, s, -0.28], [long, 0.24, 0.42]], ['box', 'steel', [0, s, high], [long - bay, 0.24, 0.24]]);
+    for (let i = 0; i < n; i++) {
+      const x0 = i * bay - half, x1 = x0 + bay, top = high + 0.12;
+      parts.push(['limb', 'steel', [x0, s, 0], [(x0 + x1) / 2, s, top], 0.085, 0.085], ['limb', 'steel', [(x0 + x1) / 2, s, top], [x1, s, 0], 0.085, 0.085]);
+      if (i) parts.push(['limb', 'steel', [x0, s, 0], [x0, s, top], 0.06, 0.06]);
+    }
+  }
+  for (let i = 0; i < n; i++) parts.push(['box', 'steel', [(i + 0.5) * bay - half, 0, high + 0.02], [0.14, wide, 0.16]]);
+  for (const x of [-half + 0.7, -long / 6, long / 6, half - 0.7]) parts.push(['box', 'stone', [x, 0, -2.8], [1.15, wide + 0.5, 2.5]], ['box', 'stone', [x, 0, -0.5], [1.4, wide + 0.8, 0.24]]);
+  for (const [shape, material, ...rest] of parts) baker.part(shape, material, rest, { x: mid.x, y: 0, z: mid.z }, turn);
+}

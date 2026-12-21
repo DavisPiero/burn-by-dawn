@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I1, close the seams, signed off and merged.
+Last updated: 22 Dec 2026: I2, the grey-box, begun on `i2-grey-box`; stopped for the operator to pick the camera's angle.
 
 ## Where we are
 
@@ -18,7 +18,10 @@ Last updated: 22 Dec 2026: I1, close the seams, signed off and merged.
 
 ## Next
 
-1. **Plan I2** and wait for the go-ahead: the grey-box playable iso board (Three.js vendored).
+1. **The camera's angle** (the operator's to pick, stills in `Claude outputs/i2_camera/`; 55 degrees recommended),
+   then the rest of I2 in this order: ground markings, the sheet's markers and lettering, the ISOMETRIC / PAPER
+   switch (France only, WebGL missing means paper), the goods train as boxes, a full France game. Done on the
+   branch: Three.js 0.170.0, the camera, ground, targets, counters and mouse. I2 is the grey-box playable iso board (Three.js vendored).
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
