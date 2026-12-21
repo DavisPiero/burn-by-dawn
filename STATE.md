@@ -4,36 +4,27 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026 (late): France's quality pass (I3b) sessions one and two done in stills, on branch
-`i3b-france-pass`, not merged.
+Last updated: 21 Dec 2026 (late): France's quality pass (I3b) signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0 and I0b.** The game is unchanged since M62.
-- **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`). Session one: moon at 43°, dimmer and bluer
-  (kept), torch pools fixed, the board evenly lit with the land past it falling into the dark, the stills'
-  three checks (`--checks`), paper-faced counters. Session two, the maps pass, each map approved as seen:
-  Gunnerside's plant walls cut low as a cutaway and trees lowered before open ground (its hidden hexes 22 to
-  5); the airfield's triple concertina wire, darker roads, softer strip; scrub and orchards off the board in
-  natural clumps (every map); the aqueduct in two tiers with rising ground at its ends, mountains behind,
-  olives in rows and tall stepped terraces; the exchange's windows throwing warm light on the ground.
-  Stills: `Claude outputs/i3b_maps/` (before and after of each).
+- **`main` is M62 plus I0, I0b and I3b.** The game is unchanged since M62; the iso work so far is stills
+  (`tools/lookdev/`). I3b raised the light, counters and all five maps; its before-and-after stills are
+  in `Claude outputs/i3b_maps/`. **France at night** (`france_after.jpg`) is the frame I4 is judged against.
 
 ## Next
 
-1. **I3b's work is done and approved, map by map.** Left: the operator picks the frame I4 is judged
-   against, and signs off to merge `i3b-france-pass`.
-2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters now carry.
-3. Then I1, close the seams: plan it first.
+1. **I1, close the seams: plan it first** (ROADMAP.md).
+2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
+3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
+   end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
-1. **Guesses in the maps pass:** the cutaway height (1.5-1.75 m); "the airfield's roads and wire" read as
-   too white and too springy; tree lowering on every map; the aqueduct's sizes and mountains behind only.
-   The diagonal terrace walls' ends look like stairs; the west end's rising ground is hard to see.
-2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
-3. **Asked again:** the blue moon against ART-ISO's "tinted, never coloured" (the line was reworded).
-4. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
+1. **Guesses in the maps pass, kept unless changed:** the cutaway height (1.5-1.75 m); "the airfield's
+   roads and wire" read as too white and too springy; tree lowering on every map; the aqueduct's sizes
+   and mountains behind only.
+2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**

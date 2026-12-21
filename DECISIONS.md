@@ -211,3 +211,6 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i3b | The ground rises up to 3.2 m toward each end of the aqueduct, fading 8 to 22 m out, so it spans a valley; mountains (up to 16 m, `mountains` in the map's entry) climb past the north edge from 6 m out. Both are the stills' own shaping, not the hexes' heights
 2026-12-21 | i3b | The exchange's glow (the operator's): a spot behind each lit window, aimed out and down, throws its own warm patch on the ground before the house; a lamp burns over the door, and a soft unshadowed light hangs round the front. At first strength (70 W) nothing showed at the night's exposure; at 260 W a window the pool reaches the gun pit and stays amber
 2026-12-21 | i3b | The exchange's glow approved by the operator: every map of the maps pass now seen and kept
+2026-12-21 | i3b | The blue moon kept against ART-ISO's "tinted, never coloured", and dropping I0's ink line and dots, both confirmed by the operator at sign-off
+2026-12-21 | i3b | France at night (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4's in-game light is judged against (the operator's)
+2026-12-21 | i3b | I3b signed off by the operator and merged

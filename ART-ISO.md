@@ -104,7 +104,7 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
   faint patches of different fields. Torches, reds, blues and fire are the only strong colours, so
   they carry.
 - **Light is tinted, never coloured**: the sun is warm white. The moon is a clear cool blue (the
-  operator's, 21 Dec 2026, seen on France, Gunnerside and the airfield); keep the greens and sand
+  operator's, 21 Dec 2026, seen on France, Gunnerside and the airfield, and confirmed at I3b's sign-off); keep the greens and sand
   muted under it, since a strong key on saturated ground is what turned the greens garish.
 - **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
   low in contrast. The shapes stay big and plain, and read at a glance.
