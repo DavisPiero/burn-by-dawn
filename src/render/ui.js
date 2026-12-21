@@ -101,6 +101,7 @@ const KEYS = [
   ['D', 'the diversion (the leader\'s radio)'],
   ['E', 'pass a charge'],
   ['Esc', 'deselect, or back out of aiming (or right-click)'],
+  ['F', 'the whole board again, after zooming in with the wheel (isometric board)'],
   ['H', 'hide'],
   ['K', 'kill (gunners)'],
   ['M', 'sound on or off'],

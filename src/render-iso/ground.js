@@ -9,11 +9,12 @@ import { hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js';
 import { createRng } from '../rng.js';
 import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
-import { Baker, WATER, growth, hasModel, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
+import { Baker, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
 
 const APOTHEM = (HEX * Math.sqrt(3)) / 2;
 const DEEP = -4.5; // how far down a prism's sides go
 const CHAMFER = 0.15;
+const HOUSE = 5; // metres, about a house's ridge: how far it hides what is behind it
 const PAST = { rows: 13, foot: 4, columns: 9, dark: 7, edge: 0.55 }; // rings of land past the edge, and how soon it is dark
 
 /** A hex tile with a fine chamfer round its top, whose top is at y = 0. */
@@ -63,11 +64,22 @@ export function groundHeight(map) {
 
 /**
  * The land, its cover and its buildings, and one group for each objective, so
- * a target can change on its own: { land, targets: Map(id -> { whole, wreck }) }.
+ * a target can change on its own: { land, targets: Map(id -> { whole, wreck }),
+ * tall }. `tall` is each hex's trees or house, apart, so they can fade when
+ * they stand before something: [{ q, r, high, mesh }].
  */
 export function buildGround(map, view) {
   const look = mapLook(map);
   const baker = new Baker();
+  const talls = new Map();
+  /** What stands tall on a hex of the board, baked on its own; past the edge it is the land's. */
+  const tallAt = (q, r, high) => {
+    const key = hexKey(q, r);
+    if (!talls.has(key)) talls.set(key, { q, r, high: 0, baker: new Baker() });
+    const tall = talls.get(key);
+    tall.high = Math.max(tall.high, high);
+    return tall.baker;
+  };
   const rng = createRng(1941); // the scatter of trees is the map's, never the game's seed
   const some = (lo, hi) => lo + (hi - lo) * rng.next();
   const idAt = (q, r) => (inBounds(map, q, r) ? terrainIdAt(map, q, r) : null);
@@ -99,9 +111,10 @@ export function buildGround(map, view) {
         } else {
           const tall = plant.height * size, crown = plant.crown * size;
           const green = new THREE.Color(plant.a).lerp(new THREE.Color(plant.b), some(0.2, 0.8));
-          if (tall > 1.5) baker.add(POST, lift(x, g.y + tall * 0.25, z, 0.12 * size, tall * 0.5, 0.12 * size), materialColour('bark'), { shade });
-          if (kind === 'pine') baker.add(CONE, lift(x, g.y + tall * 0.55, z, crown, tall * 0.9, crown), green, { shade });
-          else baker.add(CROWN, lift(x, g.y + Math.max(tall - crown * 0.9, crown * 0.6), z, crown, crown * 0.9, crown, some(0, 6)), green, { shade });
+          const into = !ring && tall > 1.5 ? tallAt(q, r, tall) : baker;
+          if (tall > 1.5) into.add(POST, lift(x, g.y + tall * 0.25, z, 0.12 * size, tall * 0.5, 0.12 * size), materialColour('bark'), { shade });
+          if (kind === 'pine') into.add(CONE, lift(x, g.y + tall * 0.55, z, crown, tall * 0.9, crown), green, { shade });
+          else into.add(CROWN, lift(x, g.y + Math.max(tall - crown * 0.9, crown * 0.6), z, crown, crown * 0.9, crown, some(0, 6)), green, { shade });
         }
       }
     }
@@ -135,9 +148,9 @@ export function buildGround(map, view) {
 
   // --- lines: hedges, roads, the railway
   /** A strip from (x0, z0) to (x1, z1), `wide` across and `high` deep, standing on `y`. */
-  const strip = (x0, z0, x1, z1, y, wide, high, colour, shade = 0) => {
+  const strip = (x0, z0, x1, z1, y, wide, high, colour, shade = 0, into = baker) => {
     const long = Math.hypot(x1 - x0, z1 - z0);
-    baker.add(BOX, lift((x0 + x1) / 2, y + high / 2, (z0 + z1) / 2, long, high, wide, -Math.atan2(z1 - z0, x1 - x0)), colour, { shade });
+    into.add(BOX, lift((x0 + x1) / 2, y + high / 2, (z0 + z1) / 2, long, high, wide, -Math.atan2(z1 - z0, x1 - x0)), colour, { shade });
   };
   const hedge = growth('hedge');
   for (const [key, dirs] of hedgeTree(map)) {
@@ -162,18 +175,27 @@ export function buildGround(map, view) {
     });
     if (ways > 1) baker.add(POST, lift(cell.x, cell.y + 0.02, cell.z, 0.75, 0.04, 0.75), look.road);
   }
+  // The rails over a bridge are the bridge's own, and go down with it.
+  const decks = map.objectives.filter((o) => o.kind === 'bridge').map((o) => ({ id: o.id, on: new Set(o.hexes.map(([q, r]) => hexKey(q, r))), baker: new Baker() }));
   if (rail.length > 1) {
     const middle = view.ground(0, 0);
     const track = railTrack({ ...map, hexSize: HEX }, rail).map((p) => ({ x: p.x + middle.x, z: p.y + middle.z }));
     const on = (a, b, k) => ({ x: a.x + (a.x - b.x) * k, z: a.z + (a.z - b.z) * k });
-    const line = [on(track[0], track[1], 5), ...track, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), 5)])];
+    const deckOf = (h) => decks.find((d) => d.on.has(hexKey(h.q, h.r)))?.baker ?? baker;
+    // Cut at the hex's edge where the line runs on to a bridge or off it.
+    const laid = track.flatMap((p, i) => {
+      const own = { ...p, into: deckOf(rail[i]) };
+      const next = track[i + 1];
+      return next && deckOf(rail[i + 1]) !== own.into ? [own, { x: (p.x + next.x) / 2, z: (p.z + next.z) / 2, into: deckOf(rail[i + 1]) }] : [own];
+    });
+    const line = [{ ...on(track[0], track[1], 5), into: laid[0].into }, ...laid, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), 5)])];
     line.slice(1).forEach((b, i) => {
       const a = line[i];
       const shade = i === 0 || i === line.length - 2 ? 0.55 : 0;
-      strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade);
+      strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade, a.into);
       const long = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / long, uz = (b.z - a.z) / long;
-      for (let s = 0.4; s < long; s += 0.85) strip(a.x + ux * s - uz * 0.9, a.z + uz * s + ux * 0.9, a.x + ux * s + uz * 0.9, a.z + uz * s - ux * 0.9, 0.12, 0.28, 0.1, materialColour('wood'), shade);
-      for (const side of [-0.52, 0.52]) strip(a.x - uz * side, a.z + ux * side, b.x - uz * side, b.z + ux * side, 0.2, 0.1, 0.12, materialColour('rail'), shade);
+      for (let s = 0.4; s < long; s += 0.85) strip(a.x + ux * s - uz * 0.9, a.z + uz * s + ux * 0.9, a.x + ux * s + uz * 0.9, a.z + uz * s - ux * 0.9, 0.12, 0.28, 0.1, materialColour('wood'), shade, a.into);
+      for (const side of [-0.52, 0.52]) strip(a.x - uz * side, a.z + ux * side, b.x - uz * side, b.z + ux * side, 0.2, 0.1, 0.12, materialColour('rail'), shade, a.into);
     });
   }
 
@@ -185,7 +207,7 @@ export function buildGround(map, view) {
     if (id === 'farmhouse' && !targetHexes.has(hexKey(cell.q, cell.r))) {
       const turn = [-9, 14, 4, -18, 9, -4][house % 6];
       // At the back of its hex, so a man there stands before it (ART-ISO.md, what the proportions showed).
-      baker.model(houses[house % houses.length], { x: cell.x, y: cell.y, z: cell.z - 0.5 }, (turn * Math.PI) / 180);
+      tallAt(cell.q, cell.r, HOUSE).model(houses[house % houses.length], { x: cell.x, y: cell.y, z: cell.z - 0.5 }, (turn * Math.PI) / 180);
       house++;
     } else if (id === 'emplacement') {
       const man = map.enemies.find((e) => e.at?.[0] === cell.q && e.at?.[1] === cell.r);
@@ -200,11 +222,14 @@ export function buildGround(map, view) {
 
   const targets = new Map();
   for (const o of map.objectives) {
-    const whole = buildTarget(map, view, o), wreck = buildWreck(view, o, some);
+    const whole = lampsOf(buildTarget(map, view, o)), wreck = buildWreck(view, o, some);
+    const deck = decks.find((d) => d.id === o.id);
+    if (deck) whole.add(deck.baker.mesh());
     wreck.visible = false;
     targets.set(o.id, { whole, wreck });
   }
-  return { land: baker.mesh(), targets };
+  const tall = [...talls.values()].map(({ baker: own, ...at }) => ({ ...at, mesh: fades(own.mesh()) }));
+  return { land: baker.mesh(), targets, tall };
 }
 
 /** A target, whole, as its own group. */

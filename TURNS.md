@@ -208,6 +208,11 @@ to be casual while still being strategic.
   other key or click stays. Not in a lesson, whose steps end the turn. Once asked it
   does not ask again that turn; the boat's own card counts as the asking.
 - **Right-click**: deselect / cancel.
+- **Zoom** (the isometric board only; I3): the wheel, or two fingers on a trackpad, zooms
+  toward the mouse, up to `zoom` in `data/iso/camera.json`; dragging moves a zoomed board,
+  and a drag is never a click. `F` shows the whole board again, and so does the start of
+  the garrison's turn or an aircraft, so nothing happens out of frame. Everything grows
+  together, lettering too. The paper board does not zoom.
 - **Undo**: the button beside End turn, `Z`, or `Cmd`/`Ctrl`-`Z` takes back the last move
   or action. How far back it goes is `undo.steps`: one step on Normal and Hard, every step
   back to the start of the turn on Easy. It is forgotten when the turn ends or the stick
@@ -215,7 +220,7 @@ to be casual while still being strategic.
   (only the drop does), so undo can never re-roll anything: it is a mis-click safety net,
   not a scouting tool.
 - **Keyboard**: `1`–`6` select trooper, `Tab` cycle, `Space` end turn, `Esc` cancel,
-  `R` patrol-route overlay, `?` or `/` how to play (§11: a card of its own, apart from the orders), `M` sound on or off. Actions:
+  `R` patrol-route overlay, `F` the whole board (isometric), `?` or `/` how to play (§11: a card of its own, apart from the orders), `M` sound on or off. Actions:
   `H` hide, `S` suppress or return fire, `K` kill, `N` knife, `T` throw a stone, `A` stabilise (aid),
   `P` pick up a charge, `E` pass a charge, `C` place a charge, `X` cut the line, `W` swim,
   `U` pack a parachute, `B` signal the boat (or board it, once it is in), `D` RAF diversion, `Z` undo. An action with a target outlines where it can go and waits

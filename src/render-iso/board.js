@@ -3,8 +3,7 @@
 // transparent SVG sheet over it for everything lettered or worn as a marker.
 // Reads (state, view) and decides nothing (CLAUDE.md rule 7).
 //
-// In I2 it is a grey-box: plain blocks, no shows but men, enemies and the
-// train on their way. What each field of the view becomes, and in which
+// Until I4 and I5 it is a grey-box: plain blocks in plain light. What each field of the view becomes, and in which
 // phase, is ART-ISO.md's parity table.
 //
 // The sheet's outlines, pips, names and markers are drawn by the paper board's
@@ -18,17 +17,20 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { hexCorners } from '../hex.js';
 import {
-  boardPixelBounds, diversionTimeline as paperDiversion, drawAreaEdge, drawDeath, drawDrop, drawDropCue, drawOnGround, drawParachute, drawPlaces, drawPlan, drawRisk,
-  drawRoute, drawSelectCue, drawSites, drawTargets, drawWatch, dropTimeline as paperDrop, markEnemy, markMan, recallTrain, recallTravel, trainJourney,
+  appear, boardPixelBounds, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
+  drawGetClear, drawGhost, drawHeard, drawHighlight, drawHintRings, drawManNote, drawNoise, drawOnGround, drawParachute, drawPlaces, drawPlan, drawPowerCut, drawReachEdges,
+  drawRisk, drawRoute, drawScorches, drawSelectCue, drawShot, drawSites, drawSpeech, drawTargetRings, drawTargets, drawThrow, drawWatch, dropTimeline, markEnemy, markMan,
+  recallTrain, recallTravel, trainJourney,
 } from '../render/board.js';
 import { drawCounter, drawEnemy, el } from '../render/counters.js';
-import { COUNTER, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, SELECTION, TRAIN, VISION } from '../render/theme.js';
+import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, SELECTION, TRAIN, VISION } from '../render/theme.js';
 import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
 import { buildGround, groundHeight } from './ground.js';
-import { Baker, NIGHT, TORCH, cameraSetting, materialColour } from './kit.js';
+import { Baker, NIGHT, TORCH, cameraSetting, materialColour, noteAt } from './kit.js';
+import { flyDrop, flyGhosts, flyPast } from './shows.js';
 
-export { boardAspect, canisterPopAt, pickDiversionLine } from '../render/board.js';
+export { boardAspect, canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
 
 // No WebGL, no iso board: said here, as the module loads, so the game stays on
 // paper (main.js, boardForSkin) rather than finding out with a board half made.
@@ -38,7 +40,7 @@ if (typeof document !== 'undefined' && !document.createElement('canvas').getCont
 // is set up again many times.
 let renderer = null;
 
-const SHEET = ['places', 'sites', 'reachable', 'routes', 'path', 'chutes', 'highlight', 'counters', 'tokens', 'risk', 'effects'];
+const SHEET = ['places', 'scorch', 'sites', 'reachable', 'routes', 'path', 'chutes', 'highlight', 'counters', 'tokens', 'risk', 'effects', 'speech'];
 
 export function createBoard(container, map, handlers) {
   const bounds = boardPixelBounds(map); // the paper board's box, in its own units (ART-ISO.md, The camera)
@@ -48,13 +50,18 @@ export function createBoard(container, map, handlers) {
   renderer ??= new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // drawn again only when something that casts one has moved (draw)
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(NIGHT.sky).multiplyScalar(0.4);
   scene.add(...lights(view));
-  const { land, targets } = buildGround(map, view);
-  const pieces = new THREE.Group(), cars = new THREE.Group();
+  const { land, targets, tall } = buildGround(map, view);
+  const pieces = new THREE.Group(), cars = new THREE.Group(), sky = new THREE.Group();
   const decals = new Decals(view);
-  scene.add(land, decals.group, pieces, cars);
+  scene.add(land, decals.group, pieces, cars, sky);
+  for (const t of tall) {
+    t.before = view.hiddenBy(t.q, t.r, t.high);
+    scene.add(t.mesh);
+  }
   for (const { whole, wreck } of targets.values()) scene.add(whole, wreck);
 
   const canvas = renderer.domElement;
@@ -68,13 +75,15 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, scene, pieces, cars, targets, decals, svg, board: view,
+    map, handlers, sheet, scene, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
     corner: (q, r, i, inset = 1) => view.onSheet(q, r, corners[i].x * inset, corners[i].y * inset),
     edges: { left: 0, right: sheet.width, top: 0, bottom: sheet.height },
     fill: (area, opacity, colour) => decals.fill(area.values(), colour, opacity * FILL),
+    // A ring on the ground, seen from this height: its height over its width.
+    flat: Math.sin((cameraSetting.elevation * Math.PI) / 180),
     /** The middle of the counter that stands in a hex. */
     standing: (h) => {
       const { foot, scale } = placeOf(layers, h);
@@ -96,11 +105,29 @@ export function createBoard(container, map, handlers) {
   return layers;
 }
 
+const DRAG = 5; // pixels the mouse moves before a press is a drag
+
+/** Where the mouse is on the sheet, and at what share across and down the frame. */
+function sheetPoint(layers, event) {
+  const box = layers.svg.getBoundingClientRect(), w = layers.board.window;
+  const across = (event.clientX - box.left) / box.width, down = (event.clientY - box.top) / box.height;
+  return { x: w.x + across * w.width, y: w.y + down * w.height, across, down };
+}
+
+/** Look nearer or farther (camera.js look), the sheet and the picture together. */
+function look(layers, ...at) {
+  layers.board.look(...at);
+  const w = layers.board.window;
+  layers.svg.setAttribute('viewBox', `${w.x} ${w.y} ${w.width} ${w.height}`);
+  if (!layers.moving.length) draw(layers, false);
+}
+
 /** The mouse means the hex under it (ART-ISO.md, How the overlays read); a marker or a run's name has its own handlers. */
 function listen(layers) {
   const { svg, handlers } = layers;
   const own = (event) => event.target.closest?.('[pointer-events="all"]');
-  svg.addEventListener('mousemove', (event) => {
+  const hover = (event) => {
+    if (layers.drag?.moved) return;
     if (own(event) && !event.target.dataset.q) return;
     const at = hexAtEvent(layers, event);
     const key = at && `${at.q},${at.r}`;
@@ -109,11 +136,51 @@ function listen(layers) {
     svg.style.cursor = at ? 'pointer' : 'default';
     if (at) handlers.onHexHover(at.q, at.r);
     else handlers.onHexLeave();
-  });
+  };
+  svg.addEventListener('mousemove', hover);
   svg.addEventListener('mouseleave', () => {
     layers.over = null;
     handlers.onHexLeave();
   });
+  // The wheel (or two fingers on a trackpad) brings the board nearer, about the mouse.
+  svg.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const { board } = layers;
+    const lines = event.deltaMode === 1 ? 33 : 1; // a wheel counted in lines, not pixels
+    const zoom = board.zoom * 2 ** ((-event.deltaY * lines * (event.ctrlKey ? 5 : 1) * cameraSetting.wheel) / 100);
+    const p = sheetPoint(layers, event);
+    look(layers, zoom, p.x, p.y, p.across, p.down);
+    hover(event);
+  }, { passive: false });
+  // Nearer, the board is dragged about; a press that hardly moves is a click still.
+  svg.addEventListener('mousedown', (event) => {
+    layers.dragged = false;
+    if (event.button !== 0 || layers.board.zoom === 1) return;
+    const p = sheetPoint(layers, event);
+    layers.drag = { x: p.x, y: p.y, from: { x: event.clientX, y: event.clientY }, moved: false };
+    const move = (now) => {
+      const { drag } = layers;
+      if (!drag.moved && Math.hypot(now.clientX - drag.from.x, now.clientY - drag.from.y) < DRAG) return;
+      drag.moved = true;
+      svg.style.cursor = 'grabbing';
+      const at = sheetPoint(layers, now);
+      look(layers, layers.board.zoom, drag.x, drag.y, at.across, at.down);
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      layers.dragged = layers.drag.moved;
+      layers.drag = null;
+      svg.style.cursor = 'pointer';
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  });
+  svg.addEventListener('click', (event) => {
+    // The end of a drag is not a click, on a hex or on a marker.
+    if (layers.dragged) event.stopPropagation();
+    layers.dragged = false;
+  }, true);
   svg.addEventListener('click', (event) => {
     if (own(event)) return;
     const at = hexAtEvent(layers, event);
@@ -148,8 +215,9 @@ function fit(layers) {
 }
 
 /** Drawn only when something has changed: a still board costs nothing. */
-function draw(layers) {
-  renderer.render(layers.scene, layers.board.camera);
+function draw(layers, shadows = true) {
+  if (shadows) renderer.shadowMap.needsUpdate = true;
+  renderer.render(layers.scene, layers.board.shown);
 }
 
 // --- drawing the state ------------------------------------------------------------
@@ -159,31 +227,53 @@ export function renderPieces(layers, state, view) {
   layers.decals.clear();
   layers.pieces.clear();
   layers.cars.clear();
+  for (const plane of layers.sky.children) plane.discard?.();
+  layers.sky.clear();
   layers.moving = [];
   const now = performance.now();
+  // A new turn, or the RAF's pass, is seen whole: nothing the garrison does happens out of the picture.
+  const moment = `${state.turn}/${state.phase}/${view.flyShow?.since ?? ''}`;
+  if (layers.moment !== moment) showWholeBoard(layers);
+  layers.moment = moment;
+  const show = view.dropShow ? dropTimeline(layers.map, view.dropShow) : null;
+  const elapsed = show ? now - view.dropShow.since : 0;
+  fadeTall(layers, state, view);
 
   for (const objective of state.objectives) {
     const target = layers.targets.get(objective.id);
     if (!target) continue;
-    target.whole.visible = !objective.destroyed;
-    target.wreck.visible = Boolean(objective.destroyed);
+    // Its line cut, not blown: it stands, with its windows dark.
+    const stands = !objective.destroyed || Boolean(objective.cut);
+    target.whole.visible = stands;
+    target.whole.lamps(!objective.cut);
+    target.wreck.visible = !stands;
   }
 
   drawTorches(layers, view);
   // The names' nudges are measured for the paper board, and the iso board starts from the hex (ART-ISO.md).
   drawSites(layers, state, { ...view, labels: null });
   const runNames = view.drop ? drawDrop(layers, view.drop) : [];
+  if (view.drop && !view.drop.runs.some((r) => r.selected)) flyGhosts(layers, view.drop.runs);
+  drawScorches(layers, state, layers.scorch);
   if (view.reachable) drawRange(layers, view.reachable, view.dangerWash);
+  drawReachEdges(layers, view);
   for (const route of view.routes) drawRoute(layers, route);
   if (view.targets) drawTargets(layers, view.targets);
+  if (view.throwPreview) drawThrow(layers, view.throwPreview);
   if (view.plan && !view.planHidden) {
     drawPlan(layers, view.plan, view.risk);
     if (view.risk) drawRisk(layers, view.plan, view.risk, { enemies: state.enemies, cover: view.coverAt, now });
   }
+  // A swim's far bank has its risk and no path to it.
+  if (view.landing && !(view.plan && view.risk && !view.planHidden)) drawRisk(layers, view.landing.plan, view.landing.risk);
 
-  for (const chute of state.parachutes) drawParachute(layers, chute);
+  for (const hex of view.searchHexes) drawContact(layers, hex);
+  for (const noise of state.noises) drawNoise(layers, noise);
+  for (const chute of state.parachutes) appear(drawParachute(layers, chute), show?.byUnit.get(chute.unitId), elapsed);
+  const knife = view.strikeShow?.kind === 'knife' ? view.strikeShow : null;
   for (const body of state.bodies) {
-    if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
+    if (body.knifed && knife?.at.q === body.q && knife.at.r === body.r) drawBloodSpreading(layers, body, now - knife.since);
+    else if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
     drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, -1, MARKER.bodySize, MARKER.bodyOffset);
   }
   for (const charge of state.droppedCharges) drawOnGround(layers, 'marker-charge', charge, 1);
@@ -195,19 +285,52 @@ export function renderPieces(layers, state, view) {
     }));
   }
 
+  if (view.highlightHex) drawHighlight(layers, view.highlightHex);
+
   drawTrain(layers, view.train, now);
-  drawStanding(layers, state, view, now);
+  drawStanding(layers, state, view, now, show && { byUnit: show.byUnit, since: view.dropShow.since });
 
   if (view.aim) {
     const p = layers.standing(view.aim), size = layers.map.hexSize * MARKER.aimScale;
     layers.tokens.appendChild(el('use', { href: `#marker-${view.aim.icon ?? 'aim'}${view.aim.ok ? '' : '-no'}`, x: p.x - size / 2, y: p.y - size / 2, width: size, height: size }));
   }
-  if (view.dropCue && runNames.length) drawDropCue(layers, view.dropCue, runNames, view.dropCueAt, now);
+  drawBlasts(layers, state, now);
+  if (view.garrisonShow) drawHeard(layers, view.garrisonShow, now);
+  const runRings = view.dropCue ? runNames.length : 0;
+  // Where a note is moved to is this board's own (kit.js): data/layout.json's is measured for paper.
+  drawTargetRings(layers, view.targetRings?.map((ring) => ({ ...ring, noteNudge: noteAt(layers.map, ring.layoutKey?.split(':').at(-1)) })), now, runRings ? (runRings - 1) * CUE.runRing.staggerMs + CUE.runRing.drawMs + CUE.runRing.gapMs : 0);
+  if (runRings) drawDropCue(layers, view.dropCue, runNames, view.dropCueAt, now);
   else layers.runRingsSince = null;
+  if (view.chargeCue) drawChargeCue(layers, view.chargeCue, now);
+  drawHintRings(layers, view.hintRings ?? [], now);
+  if (view.ghost) drawGhost(layers, view.ghost, now);
+  else if (layers.cueSince) layers.cueSince.ghostFor = null;
+  if (view.getClear) drawGetClear(layers, view.getClear);
+  for (const note of view.manNotes ?? []) drawManNote(layers, note);
   // Round each man's counter, not the ground at his feet.
   if (view.selectCue) drawSelectCue({ ...layers, at: (q, r) => layers.standing({ q, r }) }, state, now);
+  if (view.shotShow) drawShot(layers, view.shotShow, now);
+  if (view.strikeShow?.kind === 'cut') {
+    const objective = state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
+    if (objective) drawPowerCut(layers, objective, now - view.strikeShow.since);
+  }
+  if (view.flyShow) flyPast(layers, diversionTimeline(layers.map, view.flyShow), view.flyShow.since);
+  if (show) flyDrop(layers, view.dropShow, show);
+  else drawSpeech(layers, state, view.speakers ?? new Set());
+  // Over the speech: the setter's own line would cover it.
+  if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
 
   step(layers);
+}
+
+/** Trees and houses thin out where they stand before the hex under the mouse, the path planned, or the man picked. */
+function fadeTall(layers, state, view) {
+  const wanted = new Set();
+  const want = (h) => h && wanted.add(`${h.q},${h.r}`);
+  want(state.hoverHex);
+  want(state.units.find((u) => u.id === state.selectedUnitId && u.landed && !u.dead && !u.out));
+  if (view.plan && !view.planHidden) view.plan.path.forEach(want);
+  for (const tall of layers.tall) tall.mesh.fade(tall.before.some((key) => wanted.has(key)));
 }
 
 /** What the garrison sees: torch yellow on exactly those hexes (rule 3: light never lies), edged where each man's sight ends. */
@@ -238,8 +361,6 @@ function drawRange(layers, reachable, wash) {
   layers.decals.fill(by.move, PATH.reachableFill, RANGE.move);
   layers.decals.fill(by.danger, PATH.dangerFill, RANGE.danger);
   layers.decals.fill(by.clear, PATH.clearFill, RANGE.clear);
-  drawAreaEdge(layers, layers.reachable, reachable, [[PATH.reachableEdgeCasing, PATH.reachableEdgeCasingWidth]]);
-  drawAreaEdge(layers, layers.reachable, reachable, [[PATH.reachableEdge, PATH.reachableEdgeWidth]]);
 }
 
 // Stronger than on paper: the ground is darker than the page.
@@ -248,7 +369,7 @@ const RANGE = { move: 0.55, danger: 0.46, clear: 0.55 };
 
 // --- men and enemies --------------------------------------------------------------
 
-function drawStanding(layers, state, view, now) {
+function drawStanding(layers, state, view, now, drop) {
   const standing = state.enemies.map((enemy) => ({ piece: enemy, enemy }));
   state.units.forEach((unit, i) => {
     const key = `unit:${unit.id}`;
@@ -283,6 +404,12 @@ function drawStanding(layers, state, view, now) {
     layers.counters.appendChild(mover);
     const disc = base(enemy ? 'rimred' : unit.role === 'leader' ? 'rimblue' : 'rimgreen');
     layers.pieces.add(disc);
+    // Still in the air: neither he nor his base is there until his canopy is down.
+    const landing = drop && unit && drop.byUnit.get(unit.id);
+    if (landing) {
+      appear(counter, landing, now - drop.since);
+      layers.moving.push({ since: drop.since, ms: landing.landAt, put: (gone) => { disc.visible = gone >= landing.landAt; } });
+    }
     const { foot, scale } = placeOf(layers, piece);
     const size = COUNTER.drawn * scale;
     layers.counterBoxes.unshift({ q: piece.q, r: piece.r, x: foot.x - size / 2, y: foot.y - size, size });
@@ -298,7 +425,7 @@ function drawStanding(layers, state, view, now) {
       : recallTravel(layers, unit, now, `unit:${unit.id}`, unit.trail, MOTION.travelMsPerHex);
     if (journey) {
       const path = journey.path.map((h) => layers.board.ground(h.q, h.r));
-      layers.moving.push({ since: now - journey.elapsed, ms: journey.duration, put: (share) => put(along(path, share)) });
+      layers.moving.push({ since: now - journey.elapsed, ms: journey.duration, put: (gone) => put(along(path, gone / journey.duration)) });
     }
   }
 }
@@ -311,15 +438,20 @@ function along(path, share) {
 }
 
 /** Move whatever is on its way to where it has got to, draw, and come back next frame while anything still is. */
-function step(layers) {
+function step(layers, first = true) {
   cancelAnimationFrame(layers.frame);
   const now = performance.now();
-  layers.moving = layers.moving.filter((m) => {
-    m.put(Math.min(1, (now - m.since) / m.ms));
-    return now - m.since < m.ms;
-  });
-  draw(layers);
-  if (layers.moving.length && layers.svg.isConnected) layers.frame = requestAnimationFrame(() => step(layers));
+  const passing = layers.moving.some((m) => m.ms < Infinity);
+  // The faint aircraft before the drop never stop: they cast nothing, and are drawn half as often.
+  if (first || passing || now - layers.drawn > 30) {
+    layers.moving = layers.moving.filter((m) => {
+      m.put(Math.min(m.ms, now - m.since));
+      return now - m.since < m.ms;
+    });
+    draw(layers, first || passing);
+    layers.drawn = now;
+  }
+  if (layers.moving.length && layers.svg.isConnected) layers.frame = requestAnimationFrame(() => step(layers, false));
 }
 
 /** Where a piece's counter stands on the sheet, and its size there: a fixed share of the hex, so the far rows' are a little smaller. */
@@ -396,7 +528,7 @@ function drawTrain(layers, train, now) {
       }
     };
     put(running ? 0 : 1);
-    if (running) layers.moving.push({ since, ms: journey.ms, put });
+    if (running) layers.moving.push({ since, ms: journey.ms, put: (gone) => put(gone / journey.ms) });
   });
 }
 
@@ -415,27 +547,23 @@ export function resetBoardMemory(layers) {
   cancelAnimationFrame(layers.frame);
   layers.motion = new Map();
   layers.deaths = new Map();
+  layers.blasts = { bangs: null, list: [] };
+  layers.ringsSince = null;
   layers.train = undefined;
   layers.cueSince = {};
   layers.runRingsSince = null;
 }
 
-/** Until the aircraft and canopies are drawn (I3) nothing is waited for: the men are simply down. */
-export function dropTimeline(map, show) {
-  const line = paperDrop(map, show);
-  const down = (times) => new Map([...times].map(([id, t]) => [id, { ...t, jumpAt: 0, landAt: 0 }]));
-  return { ...line, byUnit: down(line.byUnit), byCanister: down(line.byCanister), length: 0 };
-}
-
-export function diversionTimeline(map, fly) {
-  return { ...paperDiversion(map, fly), length: 0 };
+/** Back to the whole board, if it was zoomed. */
+export function showWholeBoard(layers) {
+  if (layers.board.zoom !== 1) look(layers, 1, 0, 0);
 }
 
 export function hexToScreen(layers, q, r) {
   if (!layers?.svg?.isConnected) return null;
   const box = layers.svg.getBoundingClientRect();
-  const p = layers.at(q, r);
-  return { x: box.left + (p.x / layers.sheet.width) * box.width, y: box.top + (p.y / layers.sheet.height) * box.height };
+  const p = layers.at(q, r), w = layers.board.window;
+  return { x: box.left + ((p.x - w.x) / w.width) * box.width, y: box.top + ((p.y - w.y) / w.height) * box.height };
 }
 
 /** The hex a mouse event means: the piece whose counter or marker it is on, or the ground hex under it. */
@@ -443,8 +571,7 @@ export function hexAtEvent(layers, event) {
   if (!layers?.svg?.isConnected || !layers.svg.contains(event?.target)) return null;
   const marked = event.target.closest?.('[data-q][data-r]');
   if (marked) return { q: Number(marked.dataset.q), r: Number(marked.dataset.r) };
-  const box = layers.svg.getBoundingClientRect();
-  const x = ((event.clientX - box.left) / box.width) * layers.sheet.width, y = ((event.clientY - box.top) / box.height) * layers.sheet.height;
+  const { x, y } = sheetPoint(layers, event);
   const piece = layers.counterBoxes.find((c) => x >= c.x && x <= c.x + c.size && y >= c.y && y <= c.y + c.size);
   return piece ? { q: piece.q, r: piece.r } : layers.board.hexAt(x, y);
 }

@@ -3903,6 +3903,9 @@ function handleDropKey(event) {
     event.preventDefault();
     jumpNow();
     return;
+  } else if (key === 'f' || key === 'F') {
+    board.showWholeBoard(layers);
+    return;
   } else if (key === 'r' || key === 'R') {
     state = toggleRoutes(state);
   } else if (key === 'Escape') {
@@ -4056,6 +4059,11 @@ function handleKey(event) {
     case ' ':
       event.preventDefault();
       endTurnNow();
+      return;
+    // Back to the whole board, where it can be zoomed.
+    case 'f':
+    case 'F':
+      board.showWholeBoard(layers);
       return;
     case 'r':
     case 'R':

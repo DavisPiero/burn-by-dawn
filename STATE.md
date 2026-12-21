@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I2, the grey-box playable board, signed off and merged.
+Last updated: 22 Dec 2026: I3, the iso board shows everything paper does, built on `i3-readability`; not signed off or merged.
 
 ## Where we are
 
@@ -16,25 +16,31 @@ Last updated: 22 Dec 2026: I2, the grey-box playable board, signed off and merge
   blocks, at 50 degrees (the operator's pick). BOARD in the gear menu switches ISOMETRIC / PAPER at any time; the
   other missions stay on paper. Paper and the bot's numbers are unchanged from M62's.
 
+- **I3** (on `i3-readability`, committed): France's iso board now has the drop, flyover, blasts, shots, knife, stones, swims,
+  orders' reach, the pen's notes and rings, search marks and red clock; trees and houses fade by the mouse, the path
+  and the picked man; the wheel zooms, a drag moves it, `F` shows it whole. Paper draws as before and the bot's numbers are main's.
+
 ## Next
 
-1. **Plan I3** (ROADMAP.md), then wait for the go-ahead: the drop and flyover, the blast, shots, stones, swims, orders'
-   reach, where the garrison will search, the pen's tips, zoom. Until then a tip can name a ring that is not there.
-   The parity table in ART-ISO.md says what is done.
+1. **The operator plays France in iso** (`?skin=iso`) and signs I3 off: every risk must read as well as on paper.
+   At sign-off: merge, and the milestone lines in MILESTONES.md, ROADMAP.md and SPEC.md. Then someone new plays it with
+   `?skin=iso&playtest`. Then plan I4 (light, glow, fire).
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
+0. **Guesses in I3**, kept unless changed: zoom stops at 2.5 times; the board goes whole by itself when the turn
+   passes; the Dakota flies at 9 m, a model's height, not a true one; faded trees keep about a fifth of their strength;
+   paper round the pen's rings; the fuel dump's note moved under its ring.
 0. **Guesses in I2**, kept unless changed: the button is called BOARD; ground colours about twice as strong as
    paper's; the picked man drawn over the others; counters 86% size on the back row; land past the edge darker; a
    switch mid-game drops a hover's ring until the mouse moves; the build number still M62.
 1. **Guesses in the maps pass, kept unless changed:** the cutaway height (1.5-1.75 m); "the airfield's
    roads and wire" read as too white and too springy; tree lowering on every map; the aqueduct's sizes
    and mountains behind only.
-2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
-   board; pieces larger than life; a plate under each man; PAPER the default.
+2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**
 

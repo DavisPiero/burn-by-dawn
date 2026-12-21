@@ -13,7 +13,7 @@ import * as isoBoard from '../src/render-iso/board.js';
 export const BOARD_CONTRACT = [
   'createBoard', 'renderPieces', 'paintPlaces', 'paintClearHexes', 'resetBoardMemory',
   'dropTimeline', 'diversionTimeline', 'canisterPopAt', 'pickDiversionLine',
-  'hexToScreen', 'hexAtEvent', 'boardAspect',
+  'hexToScreen', 'hexAtEvent', 'boardAspect', 'showWholeBoard',
 ];
 
 // Everything but the boards themselves and ?layout (a paper tool, ART-ISO.md),

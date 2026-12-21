@@ -13,7 +13,7 @@ heavy water plant (§16, `MISSION-GUNNERSIDE.md`), is playable too since M60.
 
 This file says how the game works **now**. It keeps no history: when and why each rule
 came to be as it is, and the balance numbers each change was measured against, are in
-`DECISIONS.md` (before M58, `DECISIONS-ARCHIVE.md`). What comes next is in `ROADMAP.md`.
+`DECISIONS.md` (before M60, `DECISIONS-ARCHIVE.md`). What comes next is in `ROADMAP.md`.
 Turns and actions (§4) are in `TURNS.md`, detection and alert (§6) in `DETECTION.md`,
 sabotage (§7) in `SABOTAGE.md`, the drop (§9) in `DROP.md` and winning and scoring (§10) in `WINNING.md`, each as
 authoritative as this file; the milestones done are in `MILESTONES.md`.
@@ -391,13 +391,13 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I3, the iso board's shows and remaining markings**, not started, to be planned first (I2, the grey-box playable board, signed off 22 Dec 2026):
+**I3, the iso board's shows and remaining markings**, built, waiting for the operator's sign-off (I2, the grey-box playable board, signed off 22 Dec 2026):
 the isometric view's next phase (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
 
 The table of milestones finished is in `MILESTONES.md`. Each is recorded in full in
-`DECISIONS.md` (before M58, `DECISIONS-ARCHIVE.md`) and the git history.
+`DECISIONS.md` (before M60, `DECISIONS-ARCHIVE.md`) and the git history.
 
 ---
 
