@@ -130,14 +130,28 @@ class Land:
         far = np.hypot(out_x, out_y)
         q, r = self.nearest(X, Y)
         k = np.where(self.lookup({h: 1 for h in self.cells}, q, r) > 0.5, 0, 0.35 + 0.65 * step(0, 4, far))
-        sway = step(0, 14, far)
-        px = np.clip(X + sway * (5.5 * perlin(Y / 19, X / 60, 201) + 1.2 * perlin(Y / 6, X / 9, 203)), lo[0], hi[0])
-        py = np.clip(Y + sway * (5.5 * perlin(X / 19, Y / 60, 205) + 1.2 * perlin(X / 6, Y / 9, 207)), lo[1], hi[1])
+        px, py = self.wander(X, Y, far)
         wild = {h: self.ids.index(self.kinds[t]["beyond"]) for h, t in self.all.items()}
         for h, t in self.all.items():      # a road's verge is open country out there
             if t == "track":
                 wild[h] = self.ids.index(self.look["open"])
         return on_map * (1 - k[..., None]) + self.melt(px, py, columns, 5, wild) * k[..., None]
+
+    def wander(self, X, Y, far=None):
+        """Where a point past the edge takes its land from: the edge's, swayed further the further out."""
+        lo, hi = self.lo + np.array([APOTHEM, HEX]), self.hi - np.array([APOTHEM, HEX])
+        if far is None:
+            far = np.hypot(np.maximum(np.maximum(self.lo[0] - X, X - self.hi[0]), 0), np.maximum(np.maximum(self.lo[1] - Y, Y - self.hi[1]), 0))
+        sway = step(0, 14, far)
+        px = np.clip(X + sway * (5.5 * perlin(Y / 19, X / 60, 201) + 1.2 * perlin(Y / 6, X / 9, 203)), lo[0], hi[0])
+        py = np.clip(Y + sway * (5.5 * perlin(X / 19, Y / 60, 205) + 1.2 * perlin(X / 6, Y / 9, 207)), lo[1], hi[1])
+        return px, py
+
+    def wild_kind(self, x, y):
+        """The kind of land drawn at a point past the edge, as blend() draws it."""
+        px, py = self.wander(np.array([x]), np.array([y]))
+        q, r = self.nearest(px, py)
+        return self.kinds[self.all[(int(q[0]), int(r[0]))]]["beyond"]
 
     def melt(self, X, Y, columns, sharp, index):
         q, r = self.nearest(X, Y)

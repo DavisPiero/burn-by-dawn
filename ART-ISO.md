@@ -91,7 +91,9 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 
 ## Mood and palette
 
-**A miniature film set at night: realistic, vivid and cinematic, with the pastels kept** (the
+**An elaborate tabletop war game by moonlight** (the operator's, 21 Dec 2026, after I0b): the feel of
+miniatures under a lamp, from a gentle shallow focus past the map's edge and a soft felt-like ground,
+as France has it. No table edge is drawn. **Realistic, vivid and cinematic, with the pastels kept** (the
 operator's, 20 Dec 2026, after I0: "as realistic and vivid and cinematic as possible, rather than
 cheap and basic looking", by subtle light and colour, fine textures and some post-processing). This
 replaces I0's drawn look: **the ink line, the Ben-Day dots and the flat-stepped shade are gone from
@@ -101,8 +103,9 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
   and slate roofs. Each ground has two close tones worn into each other, and farmland lies in
   faint patches of different fields. Torches, reds, blues and fire are the only strong colours, so
   they carry.
-- **Light is tinted, never coloured**: the moon is cool white, the sun warm white. A strongly blue
-  or orange key is what turned the greens garish.
+- **Light is tinted, never coloured**: the sun is warm white. The moon is a clear cool blue (the
+  operator's, 21 Dec 2026, seen on France, Gunnerside and the airfield, and confirmed at I3b's sign-off); keep the greens and sand
+  muted under it, since a strong key on saturated ground is what turned the greens garish.
 - **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
   low in contrast. The shapes stay big and plain, and read at a glance.
 - **Leaves are leaves**: trees, hedges and reeds are clouds of small leaves with light caught on
@@ -110,8 +113,10 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
 - **The picture is finished like film**: a soft glow round lamps and fire, cool shadows and warm
   lights, a gentle contrast curve, a slight darkening at the corners, a little grain. All of it on
   the world only, never on the overlays or lettering.
-- **Men stand on their counters**: a chit in army green with a paper rim (leader blue for
-  Holloway), or in ink with a red rim for the garrison.
+- **Men stand on their counters**: a paper face, a thin ink ring, and a wide rim in the side's
+  colour: a light army green for ours (leader blue for Holloway), red for the garrison. The face
+  gives every dark figure a pale disc of its own whatever the ground, and the rim says the side
+  (the operator's, I3b; an olive face was the grass's own colour).
 - **The language is still the print's.** The overlays, markers and pen keep the paper
   palette and its meanings: cold blue is where he can go, danger red is spotted or a blast,
   army green is ours and getting clear, leader blue is Holloway's alone, fire orange is
@@ -143,6 +148,9 @@ it as a **new view field** (`night`, below).
   the colour of the light and the dark round the board, not by darkness on it.
 - **The moon stands in the north-west**, behind the board and to the left, so shadows fall down and
   to the right, as the paper board prints them, and the water lies between it and the player.
+- **The moon falls in a pool the shape of the board** (the operator's, 21 Dec 2026): every hex evenly
+  lit (rule 3), the land past the edge falling quickly but softly into the dark, a strong vignette
+  like a spotlight's penumbra. By first light it has mostly lifted.
 - **One light casts shadows over the whole board**, the key. A soft bounce from the player's side,
   casting none, keeps faces from going black. Lamps and flashes are capped in number; which of them
   may cast shadows is settled by speed, in I4.
@@ -159,8 +167,12 @@ it as a **new view field** (`night`, below).
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
 - **Water shimmers in the moonlight** (the operator's): ripples catching the moon, drifting slowly,
   coming and going, thickest under the moon.
-- **The pieces have a soft light of their own**, on men and enemies only, so they stand out from the
-  ground at any hour.
+- **The pieces have a soft light of their own**, on men, enemies and the objectives (the operator's,
+  21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
+- **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
+- **Focus**: the play area is sharp; only the land past the edge falls gently out of focus.
+- **Water reflects** its banks and trees, at low resolution (the operator's, 21 Dec 2026), with a wet
+  dark band and a faint lapping line where it meets the shore.
 - **Cloud shadows** drifting slowly over the board: a bonus for polishing, I7 (the operator's). Soft and
   shallow, never dark enough to hide a man or look like a blast's ground.
 - Windows glow, small and warm.
@@ -411,7 +423,7 @@ on it. All 34 enemies matched on 20 Dec 2026.
 | A charge is too small to see | its marker does the telling, as on paper | I2 |
 | Trucks look blocky beside the aircraft | first to be remodelled on the airfield | I7 |
 | Desert scrub is too slight to look like cover | half as big again, and thicker | I7 |
-| Off the map, scrub and orchards run in columns | scatter them wider the further out they are | France pass |
+| Off the map, scrub and orchards run in columns | thrown wider the further out, in clumps that follow the wandering ground | done (I3b) |
 | Ripples cover all the water alike | gather them under the moon | France pass |
 
 ## The look-dev stills (I0)

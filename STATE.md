@@ -4,33 +4,27 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026: I0b, every map in the isometric look, signed off and merged.
+Last updated: 21 Dec 2026 (late): France's quality pass (I3b) signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0 and I0b, pushed.** The game is unchanged since M62. The margin says build M62.
-- **The isometric view** (the operator's, 20 Dec 2026) is a second way to draw the board, a lit
-  3/4 diorama, beside the paper one. Phases are in ROADMAP.md; the look is in `ART-ISO.md`.
-- **Phase I0b is done** (signed off 21 Dec 2026). Stills only, nothing in `src/`: all 45
-  terrains and 41 objects as plain models, all five maps with land running on past the edge, a
-  first-light France and a scale sheet, in `docs/lookdev/maps/`. The look is now cinematic: no
-  ink line, no printed dots. Its data is `data/iso/terrain-art.json`, with a test.
-- **Four missions and the course, all playable.**
+- **`main` is M62 plus I0, I0b and I3b.** The game is unchanged since M62; the iso work so far is stills
+  (`tools/lookdev/`). I3b raised the light, counters and all five maps; its before-and-after stills are
+  in `Claude outputs/i3b_maps/`. **France at night** (`france_after.jpg`) is the frame I4 is judged against.
 
 ## Next
 
-1. France's quality pass, in stills (I3b in ROADMAP.md): the moon on the water, ground, models; and the fixes in `ART-ISO.md`
-   (The maps in stills) that fall to it.
-2. I1, close the seams, on a new branch: no visible change, the bot's numbers identical to
-   M62's. Plan it first and wait for the operator's go-ahead.
-3. After the iso track: `docs/M62-FINDINGS.md`, Priority 33's paintings, a playtest.
+1. **I1, close the seams: plan it first** (ROADMAP.md).
+2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
+3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
+   end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
-1. **May I4 use Three.js's post-processing add-ons** for the glow and film finish? CLAUDE.md rule 1
-   says ask. Recommended: yes.
-2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
-3. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
+1. **Guesses in the maps pass, kept unless changed:** the cutaway height (1.5-1.75 m); "the airfield's
+   roads and wire" read as too white and too springy; tree lowering on every map; the aqueduct's sizes
+   and mountains behind only.
+2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**

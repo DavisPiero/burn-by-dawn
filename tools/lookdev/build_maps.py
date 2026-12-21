@@ -11,6 +11,7 @@ Headless, from the repo folder, never touching an open scene:
         --night 0.93             how far through the night, 0 to 1 (default: each still's own)
         --scale 50               a smaller picture
         --vision                 no picture: print what each enemy sees, for tools/lookdev/check-vision.mjs
+        --checks                 also the squint copy, the contrast per piece and the hidden hexes (checks.py)
 
 land.py is the ground, models.py the objects and leaves, look.py the light and the film. The
 hex maths is build_board.py's (phase I0's builder, which also keeps the blast).
@@ -33,7 +34,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 import build_board as old  # noqa: E402
 import look  # noqa: E402
 from build_board import FACINGS, HEX, NEIGHBOURS, along, at, distance, lamp  # noqa: E402
-from land import APOTHEM, Land  # noqa: E402
+from land import APOTHEM, Land, perlin, ridged, step  # noqa: E402
 from models import Growth, Models, boulder_meshes  # noqa: E402
 
 MAPS = {"france": "map.json", "airfield": "map-airfield.json", "aqueduct": "map-aqueduct.json", "gunnerside": "map-gunnerside.json", "training": "map-training.json"}
@@ -166,11 +167,13 @@ class Board:
         old.clear()
         look.reset()
         self.dress, self.people, self.lights, ground, waters = (old.collection(n) for n in ("Dressing", "Pieces", "Light", "Ground", "Water"))
+        self.pieces = []      # (what it is, its objects), for checks.py's contrast number
         land = self.land
         look.EDGE.update(centre=tuple(land.centre), half=tuple(land.half))
         rail = self.rail_line()
         self.roads = self.road_lines(rail)
         land.sculpt(self.roads, rail, self.flow("ravine"), self.flow("wadi"))
+        self.shape_land()
         land.paint()
         watch = []
         for e in self.m["enemies"]:
@@ -184,15 +187,22 @@ class Board:
         self.build_places()
         self.build_bridges()
         self.build_objectives()
+        self.models.coll = self.dress
         self.growth.build(self.dress)
         if scene == "train" and rail:
             self.build_train(rail)
         self.models.coll = self.people
         self.men()
         for e, here, facing, seen in watch:
-            self.enemy(e, here, facing, seen)
+            self.tag(f"{e['type']} {e['id']}", lambda a=(e, here, facing, seen): self.enemy(*a))
         self.models.coll = self.dress
         self.build_way_out()
+        for i, (what, obs) in enumerate(self.pieces):      # a bridge or a dump is built with the dressing: find it by its hexes
+            o = self.objectives.get(what.removeprefix("objective "))
+            if o and not obs:
+                spots = [at(*h) for h in o["hexes"]]
+                near = [ob for ob in self.dress.objects if ob.location.length > 0.1 and min((Vector(ob.location[:2]) - p.to_2d()).length for p in spots) < HEX]
+                self.pieces[i] = (what, near)
         wet = [at(*h) for h, t in self.cells.items() if land.kinds[t].get("water") in ("water", "stream") or t == "ice"]
         shine = (sum((p.x for p in wet)) / len(wet) - land.centre[0] if wet else 0, land.half[0] * 2 * 2.2)
         look.light_rig(self.lights, self.people, shine, waters)
@@ -207,15 +217,30 @@ class Board:
             ring = self.off(h)
             if ring > (9 if h[1] < 0 else 5):
                 continue
-            for kind, count, spread, lo, hi in land.kinds[t].get("grow", []):
-                for i in range(count):
-                    if spread:
+            grows = land.kinds[t].get("grow", [])
+            if ring and t == self.look.get("open") and "wild" in self.look:
+                grows = [self.look["wild"]]      # and some on the open ground out there, in the same clumps
+            for kind, count, spread, lo, hi in grows:
+                rows = self.rows(h) if kind == "olive" else None
+                for i in range(len(rows) if rows is not None else count):
+                    if rows is not None:
+                        dx, dy = rows[i]
+                    elif spread:
                         a, d = (i + self.rng.random() * 0.8) * 2 * math.pi / count, spread * (0.55 + 0.45 * self.rng.random())
                         dx, dy = d * math.cos(a), d * math.sin(a)
                     else:
                         dx, dy = (v + self.rng.uniform(-0.2, 0.2) for v in grid[i % 4])
                     p = at(*h)
                     x, y, size = p.x + dx, p.y + dy, self.rng.uniform(lo, hi)
+                    if ring and kind in WILD and rows is None:
+                        # Off the board scrub and orchard trees are thrown wider the further out, kept only where the
+                        # wandering ground is still theirs, and gathered in clumps with bare ground between
+                        x, y = x + self.rng.gauss(0, 1.0 + 0.5 * ring), y + self.rng.gauss(0, 1.0 + 0.5 * ring)
+                        if land.wild_kind(x, y) != land.kinds[t]["beyond"]:
+                            continue
+                        clump = float(step(-0.25, 0.3, perlin(np.array([x / 11]), np.array([y / 11]), 311))[0])
+                        if self.rng.random() > (clump ** 2 if grows is not land.kinds[t].get("grow") else 0.15 + 0.85 * clump):
+                            continue
                     small = kind in ("boulder", "snowrock", "shrub", "scrub", "reeds")
                     if land.sample(land.road_d, x, y) < (1.3 if small else 1.7) or land.sample(land.rail_d, x, y) < (1.9 if small else 2.6):
                         continue
@@ -231,6 +256,16 @@ class Board:
                         q = np.array([x, y, z - 0.05]) + np.concatenate([self.nrng.normal(0, 0.28, (n, 2)), np.zeros((n, 1))], 1)
                         self.growth.blades(q, self.nrng.uniform(0.5, 1.0, n) * size, np.tile([0.17, 0.17, 0.07], (n, 1)) * self.nrng.uniform(0.7, 1.4, (n, 1)), 0.05, 2)
                     else:
+                        if rows is not None and ring:      # off the board the rows thin to the wild clumps
+                            if land.wild_kind(x, y) != land.kinds[t]["beyond"] or self.rng.random() > float(step(-0.25, 0.3, perlin(np.array([x / 11]), np.array([y / 11]), 311))[0]):
+                                continue
+                        behind = [self.cells.get((h[0] + a, h[1] - 1)) for a in (0, 1)]
+                        if ring == 0 and kind in ("pine", "broadleaf", "olive", "apple") and any(b not in (None, t) for b in behind):
+                            # a tree before open ground stands lower and a little forward, so the hex behind it shows (the
+                            # camera is to the south); lower still before ground that drops away, as a gorge's side does
+                            sunk = min(land.kinds[b]["h"] for b in behind if b) < land.kinds[t]["h"] - 0.5
+                            size, y = (size * 0.5, y - 0.8) if sunk else (size * 0.65, y - 0.6)
+                            z = float(land.z(x, y))
                         self.growth.plant(kind, (x, y, z - 0.05), size)
         hedges = self.flow("hedgerow", 0)
         for h in self.of("hedgerow"):
@@ -250,6 +285,55 @@ class Board:
             x, y, z = x[keep], y[keep], z[keep]
             self.growth.blades(np.stack([x, y, z - 0.02], -1), self.nrng.uniform(0.10, 0.27, len(x)), land.sample(land.colour, x, y) * np.array([1.12, 1.16, 1.0]))
 
+    def rows(self, h):
+        """An olive grove's trees, planted in rows across the hillside, not four to a hex: the spots of one
+        grid that fall in this hex, a few left out, as old groves have gaps."""
+        c, out = at(*h), []
+        for k in range(math.floor((c.y - HEX) / 4.5) - 1, math.ceil((c.y + HEX) / 4.5) + 2):
+            for j in range(math.floor((c.x - HEX) / 2.6) - 1, math.ceil((c.x + HEX) / 2.6) + 2):
+                x = j * 2.6 + 0.15 * math.sin(k * 1.7 + j * 0.9)
+                y = k * 4.5 + 0.5 * math.sin(x / 11 + k) + 0.12 * math.cos(j * 2.1)
+                q, r = self.land.nearest(np.array([x]), np.array([y]))
+                if (int(q[0]), int(r[0])) == h and self.rng.random() < 0.88:
+                    out.append((x - c.x, y - c.y))
+        return out
+
+    def shape_land(self):
+        """What the board's own hexes do not say about the land: terraces stepped up behind tall walls, the
+        ground rising to an aqueduct's ends, mountains past the north edge (each where the map asks)."""
+        land, X, Y = self.land, self.land.X, self.land.Y
+        rise = np.zeros(X.shape, np.float32)
+        self.terraces = []
+        for run in self.flow("terrace"):      # the ground north of a terrace wall is stepped up, as a terrace is
+            pts = along(run, 0.4)
+            if not pts:
+                continue
+            (a, da), (b, db) = pts[0], pts[-1]      # and it runs on past the hex, lower and lower, into the hillside
+            pts = [(a - da * 0.4 * i, da, max(0.0, 1 - i * 0.4 / 3.0)) for i in range(8, 0, -1)] + [(p, d, 1.0) for p, d in pts] + [(b + db * 0.4 * i, db, max(0.0, 1 - i * 0.4 / 3.0)) for i in range(1, 9)]
+            for p, d, keep in pts:
+                n = Vector((-d.y, d.x, 0)) if d.x >= 0 else Vector((d.y, -d.x, 0))
+                self.terraces.append((p, d, n, keep))
+                i0, i1 = np.searchsorted(land.x, [p.x - 3.6, p.x + 3.6])
+                j0, j1 = np.searchsorted(land.y, [p.y - 3.6, p.y + 3.6])
+                sx, sy = X[j0:j1, i0:i1] - p.x, Y[j0:j1, i0:i1] - p.y
+                s, u = sx * n.x + sy * n.y, sx * d.x + sy * d.y
+                up = keep * TERRACE * step(-0.1, 0.12, s) * (1 - step(1.6, 3.4, s)) * (1 - step(0.25, 0.45, np.abs(u)))
+                rise[j0:j1, i0:i1] = np.maximum(rise[j0:j1, i0:i1], up)
+        for o in self.m["objectives"]:      # the ground rises to an aqueduct's ends, so it spans a valley
+            if o["kind"] == "aqueduct":
+                ends = [at(*o["hexes"][0]), at(*o["hexes"][-1])]
+                mid, half = (ends[0] + ends[1]) / 2, (ends[1] - ends[0]).length / 2 + APOTHEM
+                u, v = np.abs(X - mid.x), Y - mid.y
+                up = 3.2 * step(half - 3.5, half + 2.5, u) * (1 - step(half + 8, half + 22, u)) * np.exp(-(v / 6.5) ** 2)
+                rise = np.maximum(rise, up.astype(np.float32))
+        hills = self.look.get("mountains")
+        if hills:      # past the north edge the land climbs to mountains
+            out = Y - land.hi[1]
+            m = hills * step(6, 34, out + 4 * perlin(X / 13, Y / 13, 401)) * (0.55 + 0.45 * ridged(X / 17, Y / 11, 4, 403))
+            m += 0.3 * hills * step(4, 30, np.abs(X - land.centre[0]) - land.half[0]) * step(-10, 20, out) * ridged(X / 9, Y / 9, 3, 405)
+            rise += m.astype(np.float32)
+        land.H += rise
+
     def build_lines(self, rail):
         """The railway's sleepers and rails, the wire, the terrace walls, the telephone line."""
         land, parts = self.land, []
@@ -268,30 +352,34 @@ class Board:
                 pts = along(run, 0.035)
                 if len(pts) < 4:
                     continue
-                for k, high in ((0, 0.42), (1, 1.08)):
+                # A triple concertina, as an airfield was fenced: two coils side by side on the sand and one on them,
+                # each loop a little out of true, so it reads as wire and not as a spring
+                for k, side, high, r in ((0, -0.5, 0.42, 0.44), (2, 0.5, 0.42, 0.44), (1, 0.0, 1.12, 0.40)):
                     coil = []
                     for i, (p, d) in enumerate(pts):
-                        a = i * 0.36 + k
-                        c = p + Vector((-d.y, d.x, 0)) * 0.42 * math.cos(a)
-                        coil.append(Vector((c.x, c.y, float(land.z(p.x, p.y)) + high + 0.36 * math.sin(a))))
+                        a = i * 0.33 + k
+                        wob = 1 + 0.10 * math.sin(i * 0.071 + k * 2.3) + 0.06 * math.sin(i * 0.23 + k)
+                        c = p + Vector((-d.y, d.x, 0)) * (side + r * wob * math.cos(a))
+                        coil.append(Vector((c.x, c.y, float(land.z(p.x, p.y)) + high * wob + r * wob * math.sin(a))))
                     coils.append(coil)
-                for p, _ in along(run, 1.5):
-                    z = float(land.z(p.x, p.y))
-                    posts.append(["limb", "wood", [p.x, p.y, z - 0.2], [p.x + 0.05, p.y, z + 1.55], 0.055, 0.045])
+                for p, d in along(run, 2.4):      # iron pickets, a pair across the wire
+                    for side in (-0.75, 0.75):
+                        q = p + Vector((-d.y, d.x, 0)) * side
+                        z = float(land.z(q.x, q.y))
+                        posts.append(["limb", "gunmetal", [q.x, q.y, z - 0.2], [q.x + 0.04, q.y, z + 1.45], 0.04, 0.035])
             wire(self.dress, "barbed", coils, 0.026, look.surface(self.art, "rail"))
             self.models.put("posts", (0, 0, 0), mesh=self.models.join("posts", posts, bevel=0))
         walls = []
-        for run in self.flow("terrace"):
-            for p, d in along(run, 0.52):
-                turn = math.degrees(math.atan2(d.y, d.x))
-                z = float(land.z(p.x, p.y))
-                if land.sample(land.road_d, p.x, p.y) < 1.2:
-                    continue
-                for c in range(3):
-                    j = lambda s: self.rng.uniform(-s, s)      # noqa: E731
-                    walls.append(["box", "stone", [p.x + j(0.06), p.y + j(0.05), z - 0.15 + c * 0.40], [0.56 + j(0.1), 0.62 - c * 0.07 + j(0.06), 0.42 + j(0.05)], {"turn": turn + j(6)}])
-                if self.rng.random() < 0.16:
-                    self.growth.plant("shrub", (p.x + self.rng.uniform(-0.6, 0.6), p.y + 0.7, z), self.rng.uniform(0.7, 1.3))
+        for k, (p, d, n, keep) in enumerate(self.terraces):      # a dry-stone wall holds each terrace up, its face to the valley
+            if land.sample(land.road_d, p.x, p.y) < 1.2:
+                continue
+            turn = math.degrees(math.atan2(d.y, d.x))
+            z = float(land.z(p.x - n.x * 0.5, p.y - n.y * 0.5))
+            for c in range(round(5 * keep ** 0.7)):
+                j = lambda s: self.rng.uniform(-s, s)      # noqa: E731
+                walls.append(["box", "stone", [p.x + j(0.05), p.y + j(0.04), z - 0.2 + c * 0.34], [0.44 + j(0.08), 0.62 - c * 0.05 + j(0.05), 0.36 + j(0.04)], {"turn": turn + j(5)}])
+            if keep and self.rng.random() < 0.10:
+                self.growth.plant("shrub", (p.x + n.x * 0.9, p.y + n.y * 0.9, z + TERRACE * keep), self.rng.uniform(0.7, 1.3))
         if walls:
             self.models.put("walls", (0, 0, 0), mesh=self.models.join("walls", walls))
         poles = [self.on(h, 1.9, 1.2) for h in self.look.get("poles", [])]
@@ -363,18 +451,30 @@ class Board:
             while run:
                 n = min(len(run), 3 if len(run) != 4 else 2)
                 block, run = run[:n], run[n:]
-                w, high = n * 2 * APOTHEM, (3.3, 4.3, 3.7)[(block[0][0] + block[0][1]) % 3]
+                # Cut low, as a model's cutaway (the operator's, 21 Dec): at full height (3.3 to 4.3 m) a wall hid
+                # the hex behind it whole, from a camera 38 degrees up. Cut at about 1.6 m it hides a third of it.
+                w, high = n * 2 * APOTHEM, (1.5, 1.75, 1.6)[(block[0][0] + block[0][1]) % 3]
                 c = (at(*block[0]) + at(*block[-1])) / 2
-                parts = [["box", "concrete", [0, 0, -0.4], [w, 4.4, high + 0.4]], ["box", "snowroof", [0, 0, high], [w - 0.5, 3.9, 0.16]]]
-                parts += [["box", "concrete", [0, s * 2.1, high], [w, 0.24, 0.38]] for s in (-1, 1)] + [["box", "concrete", [s * (w / 2 - 0.12), 0, high], [0.24, 4.4, 0.38]] for s in (-1, 1)]
-                for i in range(int(w / 1.7)):
-                    x = (i + 0.5) * w / int(w / 1.7) - w / 2
-                    parts.append(["box", "window" if (i * 7 + n + block[0][0]) % 3 else "darkglass", [x, -2.21, high * 0.45], [0.8, 0.05, high * 0.32]])
-                    parts.append(["box", "concrete", [x + w / int(w / 1.7) / 2, -2.2, 0], [0.22, 0.25, high]])
-                if n > 1:
-                    parts += [["drum", "steel", [-w / 4, 0.5, high], 0.38, 1.3], ["box", "concrete", [w / 5, 0.4, high], [1.8, 1.5, 0.8]], ["box", "snowroof", [w / 5, 0.4, high + 0.8], [1.8, 1.5, 0.10]]]
+                t = 0.26
+                parts = [["box", "concrete", [0, 0, -0.4], [w, 4.4, 0.45]]]      # the floor, a step above the snow
+                parts += [["box", "concrete", [0, s * (2.2 - t / 2), -0.4], [w, t, high + 0.4]] for s in (-1, 1)]
+                parts += [["box", "concrete", [s * (w / 2 - t / 2), 0, -0.4], [t, 4.4, high + 0.4]] for s in (-1, 1)]
+                parts += [["box", "snowroof", [0, s * (2.2 - t / 2), high], [w + 0.04, t + 0.06, 0.07]] for s in (-1, 1)]      # snow on the cut
+                parts += [["box", "snowroof", [s * (w / 2 - t / 2), 0, high], [t + 0.06, 4.4, 0.07]] for s in (-1, 1)]
+                bays = int(w / 1.7)
+                for i in range(bays):      # the windows run up into the cut, lit from inside
+                    x = (i + 0.5) * w / bays - w / 2
+                    parts.append(["box", "window" if (i * 7 + n + block[0][0]) % 3 else "darkglass", [x, -2.2 - 0.02, 0.55], [0.8, 0.06, high - 0.6]])
+                    if i:
+                        parts.append(["box", "concrete", [x - w / bays / 2, -2.25, -0.2], [0.24, 0.16, high + 0.2]])
+                for i in range(max(1, n * 2 - 1)):      # the machines inside, below the cut
+                    x = (i + 0.5) * w / max(1, n * 2 - 1) - w / 2
+                    if i % 2:
+                        parts.append(["box", "gunmetal", [x, 0.3, 0.05], [1.3, 1.6, 0.85]])
+                    else:
+                        parts += [["drum", "steel", [x, 0.6, 0.05], 0.42, 1.15], ["drum", "steel", [x + 0.2, -0.8, 0.05], 0.3, 0.8]]
                 self.models.put("plant", Vector((c.x, c.y, 0)), mesh=self.models.join("plant", parts))
-                lamp(self.lights, "window_plant", "POINT", Vector((c.x, c.y - 3.2, 1.6)), (1.0, 0.66, 0.32), 24, 0.6, reach=7)
+                lamp(self.lights, "window_plant", "POINT", Vector((c.x, c.y, high + 0.6)), (1.0, 0.66, 0.32), 30 * n, 1.2, reach=7)
 
     def build_bridges(self):
         hexes = self.of("bridge")
@@ -430,38 +530,63 @@ class Board:
         self.models.put("bridge", c, turn, mesh=self.models.join("bridge", parts))
 
     def build_objectives(self):
-        put = self.models.put
+        # The objectives sit inside the pieces' collection, so the pieces' own light finds them too.
+        goals = bpy.data.collections.new("BBD_Objectives")
+        self.people.children.link(goals)
+        self.models.coll = goals
         for o in self.m["objectives"]:
-            hexes = [tuple(h) for h in o["hexes"]]
-            mid = sum((at(*h) for h in hexes), Vector()) / len(hexes)
-            here = Vector((mid.x, mid.y, float(self.land.z(mid.x, mid.y))))
-            if o["kind"] == "aircraft":
-                north = self.cells.get((hexes[0][0], hexes[0][1] + 1)) == "strip"
-                put(o["art"], here, math.radians((-90 if north else 90) + (12 if hexes[0][0] % 2 else -10)))
-            elif o["kind"] == "bombStore":
-                put("bombstore", here)
-            elif o["kind"] == "signals":
-                put("signals", here, 0.06)
-                lamp(self.lights, "window_signals", "POINT", here + Vector(self.art["models"]["signals"]["lamp"]), (1.0, 0.64, 0.3), 26, 0.4, reach=6)
-            elif o["kind"] == "telephone":
-                put("junction", here, 0.1)
-            elif o["kind"] == "exchange":
-                put("exchange", here + Vector((0.2, 0, 0)))
-                for spot, watts in (((2.2, -2.6, 1.4), 55), ((-2.9, -2.4, 1.2), 26)):
-                    lamp(self.lights, "window_exchange", "POINT", here + Vector(spot), (1.0, 0.62, 0.28), watts, 0.7, reach=9)
-            elif o["kind"] == "cellHall":
-                for h in hexes:
-                    put("cell", self.on(h))
-                for x in (-0.28, 0.28):
-                    lamp(self.lights, "window_hall", "POINT", here + Vector((x * 18, -0.2, 3.6)), (1.0, 0.78, 0.48), 95, 0.8, reach=12)
-            elif o["kind"] == "aqueduct":
-                w = len(hexes) * 2 * APOTHEM
-                top = 4.5
-                parts = [["arches", "stone", w, len(hexes), 1.75, top, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
-                         ["box", "stone", [0, 0.72, top + 0.2], [w + 1.2, 0.28, 0.55]], ["box", "stone", [0, -0.72, top + 0.2], [w + 1.2, 0.28, 0.55]]]
-                for s in (-1, 1):      # it runs into the hill at each end
-                    parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, 5.6]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, 3.9]]]
-                put("aqueduct", Vector((here.x, here.y, 0)), mesh=self.models.join("aqueduct", parts))
+            self.tag("objective " + o["id"], lambda o=o: self.objective(o))
+
+    def tag(self, what, make):
+        """Make a piece and remember which objects it is made of."""
+        before = set(self.people.all_objects)
+        make()
+        self.pieces.append((what, [ob for ob in self.people.all_objects if ob not in before]))
+
+    def objective(self, o):
+        put = self.models.put
+        hexes = [tuple(h) for h in o["hexes"]]
+        mid = sum((at(*h) for h in hexes), Vector()) / len(hexes)
+        here = Vector((mid.x, mid.y, float(self.land.z(mid.x, mid.y))))
+        if o["kind"] == "aircraft":
+            north = self.cells.get((hexes[0][0], hexes[0][1] + 1)) == "strip"
+            put(o["art"], here, math.radians((-90 if north else 90) + (12 if hexes[0][0] % 2 else -10)))
+        elif o["kind"] == "bombStore":
+            put("bombstore", here)
+        elif o["kind"] == "signals":
+            put("signals", here, 0.06)
+            lamp(self.lights, "window_signals", "POINT", here + Vector(self.art["models"]["signals"]["lamp"]), (1.0, 0.64, 0.3), 26, 0.4, reach=6)
+        elif o["kind"] == "telephone":
+            put("junction", here, 0.1)
+        elif o["kind"] == "exchange":
+            put("exchange", here + Vector((0.2, 0, 0)))
+            # The exchange is manned all night: each lit window throws its own warm patch on the ground before it,
+            # a lamp burns over the door, and a little light hangs in the air round the house
+            for part in self.art["models"]["exchange"]["parts"]:
+                if part[0] == "box" and part[1] == "window":
+                    (x, y, z), (w, _, tall) = part[2], part[3]
+                    glass = here + Vector((0.2 + x, y - 0.08, z + tall / 2))
+                    lamp(self.lights, "window_exchange", "SPOT", glass, (1.0, 0.58, 0.26), 260 if z < 1.5 else 150, max(w, tall) / 2,
+                         aim=Vector((0, -1, -0.62)), cone=math.radians(95), blend=0.75, reach=10)
+            door = here + Vector((2.3, -1.45, 1.85))
+            put("doorlamp", door)
+            lamp(self.lights, "door_exchange", "POINT", door + Vector((0, -0.12, -0.08)), (1.0, 0.66, 0.34), 60, 0.08, reach=8)
+            lamp(self.lights, "glow_exchange", "POINT", here + Vector((0.6, -3.4, 2.6)), (1.0, 0.62, 0.30), 90, 2.5, reach=11, shadow=False)
+        elif o["kind"] == "cellHall":
+            for h in hexes:
+                put("cell", self.on(h))
+            for x in (-0.28, 0.28):
+                lamp(self.lights, "window_hall", "POINT", here + Vector((x * 18, -0.2, 3.6)), (1.0, 0.78, 0.48), 95, 0.8, reach=12)
+        elif o["kind"] == "aqueduct":
+            w = len(hexes) * 2 * APOTHEM
+            # Two tiers, as the great Roman ones were: the tall arches below, a row of small ones twice as many above
+            low, top = 4.5, 6.9
+            parts = [["arches", "stone", w, len(hexes), 1.75, low, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, low], [w + 0.4, 1.7, 0.22]],
+                     ["arches", "stone", w, len(hexes) * 2, low + 1.0, top, 1.25, 0.6, low + 0.2], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
+                     ["box", "stone", [0, 0.72, top + 0.2], [w + 1.2, 0.28, 0.55]], ["box", "stone", [0, -0.72, top + 0.2], [w + 1.2, 0.28, 0.55]]]
+            for s in (-1, 1):      # it runs into the hill at each end
+                parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, top + 1.1]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, top - 1.0]]]
+            put("aqueduct", Vector((here.x, here.y, 0)), mesh=self.models.join("aqueduct", parts))
 
     def build_way_out(self):
         out = [tuple(h) for h in self.m["exfil"]]
@@ -490,9 +615,11 @@ class Board:
 
     # ---- people
 
-    def stand(self, p, rim, chit, r=1.28):
-        """The counter he stands on: what side he is, at a glance."""
-        me = self.models.made.get(rim) or self.models.join(rim, [["drum", rim, [0, 0, 0], r, 0.15], ["drum", chit, [0, 0, 0.10], r - 0.15, 0.09]], bevel=0.03)
+    def stand(self, p, rim, chit="chitpaper", r=1.28):
+        """The counter he stands on: what side he is, at a glance. A wide rim in his side's colour, an ink
+        ring, and a paper face, so a dark man stands on a pale disc of his own whatever the ground."""
+        me = self.models.made.get(rim) or self.models.join(rim, [["drum", rim, [0, 0, 0], r, 0.15], ["drum", "chitink", [0, 0, 0.10], r - 0.30, 0.08],
+                                                                 ["drum", chit, [0, 0, 0.10], r - 0.38, 0.09]], bevel=0.03)
         self.models.made[rim] = me
         self.models.put(rim, p, mesh=me)
         return p + Vector((0, 0, 0.19))
@@ -510,8 +637,10 @@ class Board:
                 if all(distance(h, s) > 1 for s in spots) and len(spots) < 6:
                     spots.append(h)
         for i, h in enumerate(spots):
-            p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimpaper", "chit")
-            self.models.put("paratrooper", p, (-0.25, 0.1, -0.5, 0.3, -0.1, -0.7)[i])
+            def make(i=i, h=h):
+                p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimgreen")
+                self.models.put("paratrooper", p, (-0.25, 0.1, -0.5, 0.3, -0.1, -0.7)[i])
+            self.tag(f"man {h[0]},{h[1]}", make)
         # One of his chutes still lies where it fell, and a canister by it.
         p = self.on(spots[-1], 0.3, 4.2)
         self.models.put("parachute", p, 0.6, 0.85)
@@ -526,11 +655,11 @@ class Board:
         if self.file == "map.json" and self.land.sample(self.land.rail_d, p.x, p.y) < 1.2:
             p.z = 0.40
         if e["type"] == "vehicle":
-            top = self.stand(p, "rimred", "chitdark")
+            top = self.stand(p, "rimred")
             self.models.put("car", top, turn, 1.0)
             hand = top + facing * 1.9 + Vector((0, 0, 0.9))
         else:
-            top = self.stand(p, "rimred", "chitdark")
+            top = self.stand(p, "rimred")
             if e["type"] == "sentry":
                 self.models.put("soldier", top, turn)
             else:
@@ -543,6 +672,10 @@ class Board:
         spot = lamp(self.lights, "torch_" + e["id"], "SPOT", hand, TORCH, 520, 0.08, aim=facing * 5 + Vector((0, 0, -0.7)), cone=math.radians(96), blend=0.7, reach=reach)
         spot.light_linking.receiver_collection = self.dress
         self.models.put("bulb", hand, mesh=self.models.made.setdefault("bulb", self.models.join("bulb", [["ball", "lampglow", [0, 0, 0], [0.2, 0.2, 0.2]]], bevel=0)))
+
+
+WILD = ("scrub", "shrub", "apple")      # olives keep their rows, thinned the same way
+TERRACE = 1.05       # how far a terrace stands above the ground below its wall      # what grows past the board's edge in clumps, not in the edge's columns
 
 
 def wire(coll, name, lines, thick, material):
@@ -565,7 +698,7 @@ def camera(coll, centre, width, fill=0.575, lift=0.0):
     dist = width * fill / math.tan(math.atan(18 / lens))
     ob.location = Vector((centre[0], centre[1] + lift, 0)) + Vector((0, -dist * math.cos(elev), dist * math.sin(elev)))
     ob.rotation_euler = (math.pi / 2 - elev, 0, 0)
-    cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, dist, 0.1
+    cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, dist, 0.35  # the play area sharp, the land past it soft
     coll.objects.link(ob)
     bpy.context.scene.camera = ob
 
@@ -630,14 +763,19 @@ def main(argv):
             continue
         night = float(option("--night", night))
         if board:
-            Board(board).build(night, option("--scene", ""))
+            current = Board(board)
+            current.build(night, option("--scene", ""))
         else:
             build_sheet()
         sc = bpy.context.scene
         sc.render.resolution_percentage = int(option("--scale", 100))
         sc.render.filepath = os.path.join(folder, name + ".png")
         bpy.ops.render.render(write_still=True)
-        print("STILL", look.grade(sc.render.filepath, night))
+        still = look.grade(sc.render.filepath, night)
+        print("STILL", still)
+        if "--checks" in argv and board:
+            import checks
+            print("CHECKS", checks.run(current, still))
         os.remove(sc.render.filepath)
 
 

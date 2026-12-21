@@ -49,7 +49,7 @@ writing code.
   (everything made, with its prompt; not read every session) when it is done.
 - `STATE.md` — one page: where the project stands, what is next, what is open with the
   operator. **Read it at the start of every session and rewrite it at the end.**
-- `DECISIONS.md` — append-only log. See below. Entries before M58 are in
+- `DECISIONS.md` — append-only log. See below. Entries before M59 are in
   `DECISIONS-ARCHIVE.md`, which is not read every session.
 - `ROADMAP.md` — what comes after the current milestone, and in what order. Read it when
   choosing or scoping the next milestone. SPEC.md still wins where they differ.
@@ -72,7 +72,8 @@ writing code.
    npm, and imported only by `src/render-iso/`. The paper view must run without loading it.
    Its **post-processing add-ons** are allowed too, from phase I4, for the glow, grade and grain
    (the operator's, 21 Dec 2026): the same pinned version, committed under `/vendor`, imported
-   only by `src/render-iso/`. Anything more, its other add-ons included (loaders, Draco or meshopt
+   only by `src/render-iso/`. So is its **water reflector** (`Reflector.js`), at low resolution, on the
+   same terms (the operator's, 21 Dec 2026). Anything more, its other add-ons included (loaders, Draco or meshopt
    decoders, physics), is another library: stop and ask first.
 2. **`./run.sh` then `localhost:8000` must run the game, with nothing else installed.**
    ES modules are blocked over `file://`, so a static file server is required and that is

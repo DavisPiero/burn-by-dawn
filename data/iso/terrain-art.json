@@ -24,7 +24,7 @@
     "dunes":       { "h": 0.65,  "roll": 0.8, "dunes": 1.0, "a": "#B48C58", "b": "#C29C69", "sand": 1.0 },
     "wadi":        { "h": -1.25, "roll": 0.8, "crags": 0.16, "a": "#9A7349", "b": "#AE8757", "sand": 0.4, "rock": 0.5, "flow": "gully", "grow": [["boulder", 5, 2.0, 0.25, 0.7]] },
     "wire":        { "h": 0.0,   "roll": 0.8, "a": "#A78352", "b": "#B69261", "sand": 0.9, "flow": "wire", "beyond": "sand" },
-    "strip":       { "h": -0.02, "roll": 0.1, "a": "#D3BE98", "b": "#DCCAA8", "sand": 0.2, "made": true, "beyond": "sand" },
+    "strip":       { "h": -0.02, "roll": 0.1, "a": "#C2AA80", "b": "#CDB68E", "sand": 0.45, "made": true, "beyond": "sand" },
     "pen":         { "h": 0.0,   "roll": 0.2, "a": "#B8935E", "b": "#C5A26D", "sand": 0.5, "made": true, "beyond": "sand" },
     "aircraft":    { "h": 0.0,   "roll": 0.1, "a": "#BD9A66", "b": "#CAA974", "sand": 0.4, "made": true, "beyond": "sand" },
     "camp":        { "h": 0.0,   "roll": 0.3, "a": "#A58459", "b": "#B39367", "sand": 0.5, "made": true, "beyond": "sand" },
@@ -59,8 +59,8 @@
   "maps": {
     "map.json":            { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2, "poles": [[12, 1], [13, 1], [15, 2], [14, 4]] },
     "map-training.json":   { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2 },
-    "map-airfield.json":   { "open": "sand", "cliff": "#8A6743", "road": "#C9AE82", "tufts": 0, "exposure": -0.45, "torch": 0.75, "terrain": { "track": { "as": "sand" }, "depot": { "as": "aircraft" }, "ridge": { "a": "#8C6C48", "b": "#A07D54", "grass": 0, "rock": 0.8, "crags": 0.7 } } },
-    "map-aqueduct.json":   { "open": "hillside", "cliff": "#7A7264", "road": "#9A815B", "terrain": { "track": { "as": "hillside" }, "farmhouse": { "a": "#8C8260", "b": "#7F7B52" }, "bridge": { "as": "ravine" } }, "farmhouse": ["cottage", "farmhouse", "barn"], "tufts": 1.6 },
+    "map-airfield.json":   { "open": "sand", "wild": ["scrub", 3, 2.4, 0.5, 1.1], "cliff": "#8A6743", "road": "#8F7756", "tufts": 0, "exposure": -0.45, "torch": 0.75, "terrain": { "track": { "as": "sand" }, "depot": { "as": "aircraft" }, "ridge": { "a": "#8C6C48", "b": "#A07D54", "grass": 0, "rock": 0.8, "crags": 0.7 } } },
+    "map-aqueduct.json":   { "open": "hillside", "mountains": 16, "cliff": "#7A7264", "road": "#9A815B", "terrain": { "track": { "as": "hillside" }, "farmhouse": { "a": "#8C8260", "b": "#7F7B52" }, "bridge": { "as": "ravine" } }, "farmhouse": ["cottage", "farmhouse", "barn"], "tufts": 1.6 },
     "map-gunnerside.json": { "open": "snowfield", "cliff": "#555B62", "road": "#87857F", "tufts": 0, "exposure": -0.40, "torch": 0.42, "terrain": { "track": { "as": "snowfield" }, "farmhouse": { "as": "barracks" }, "bridge": { "as": "gorgeSide", "grow": [] }, "crag": { "a": "#5D636B", "b": "#8F98A2", "snow": 0.45, "grow": [["snowrock", 4, 1.8, 0.7, 1.5]] } }, "farmhouse": ["cabin"], "poles": [[11, 8], [11, 9], [11, 10], [11, 11], [11, 12]] }
   },
 
@@ -119,11 +119,12 @@
     "charge":   { "c": "#C98249", "d": "#A9683A", "rough": 0.8 },
     "blood":    { "c": "#4A1512", "d": "#3A0F0D", "rough": 0.5 },
     "lampglow": { "c": "#FFE0A0", "d": "#FFD98A", "glow": 22.0 },
-    "chit":     { "c": "#4C5B3A", "d": "#435134", "rough": 0.5 },
-    "chitdark": { "c": "#24262A", "d": "#1D1F22", "rough": 0.45 },
     "rimpaper": { "c": "#D9CDB4", "d": "#CFC2A8", "rough": 0.5, "glow": 0.10 },
     "rimred":   { "c": "#B3131B", "d": "#A81118", "rough": 0.5, "glow": 0.30 },
-    "rimblue":  { "c": "#1668B8", "d": "#145FA8", "rough": 0.5, "glow": 0.40 }
+    "rimblue":  { "c": "#1668B8", "d": "#145FA8", "rough": 0.5, "glow": 0.40 },
+    "rimgreen": { "c": "#86A452", "d": "#7A964A", "rough": 0.5, "glow": 0.30 },
+    "chitpaper":{ "c": "#E3D8BF", "d": "#D6CAB0", "rough": 0.55, "glow": 0.10 },
+    "chitink":  { "c": "#17181B", "d": "#121315", "rough": 0.4 }
   },
 
   "_models": "Every object, facing +x, standing on z = 0. A part is [shape, material, ...numbers, {options}]. box: [x,y,z] of the middle of its foot, [long, wide, high]. drum: [x,y,z], radius, height, top radius. ball: middle, [long, wide, high]. roof: foot, [long, wide, high]. limb: from, to, radius at each. lathe: [[x, radius], ...] round the line through [0,y,z]. plate: points, thickness. hull: an open boat, [long, wide, deep]. Options: turn and tilt in degrees, axis x or y for a drum on its side, mirror to make its twin across the middle, flat for a lathe squashed in height.",
@@ -175,6 +176,7 @@
     "cottage": { "lamp": [0.4, -1.9, 1.0], "parts": [
       ["box", "stone", [0, 0.2, -0.2], [3.1, 2.2, 1.85]], ["roof", "slate", [0, 0.2, 1.65], [3.5, 2.8, 1.35]], ["box", "brick", [1.25, 0.2, 2.2], [0.42, 0.42, 1.25]], ["box", "window", [0.75, -0.92, 0.65], [0.42, 0.05, 0.55]], ["box", "wood", [-0.4, -0.92, -0.1], [0.6, 0.07, 1.35]], ["box", "stone", [0.2, -2.0, -0.1], [3.4, 0.25, 0.6]]
     ] },
+    "doorlamp": { "parts": [["box", "gunmetal", [0, 0.12, 0.18], [0.06, 0.3, 0.05]], ["ball", "window", [0, -0.05, 0], [0.16, 0.16, 0.2]], ["drum", "gunmetal", [0, -0.05, 0.1], 0.13, 0.05, 0.02]] },
     "exchange": { "lamp": [2.2, -2.6, 1.4], "parts": [
       ["box", "plaster", [1.9, 0.5, -0.2], [5.4, 3.2, 3.7]], ["roof", "slate", [1.9, 0.5, 3.5], [5.9, 3.9, 1.7]], ["box", "brick", [3.9, 0.9, 4.0], [0.5, 0.5, 1.8]], ["box", "brick", [0.0, 0.9, 4.0], [0.5, 0.5, 1.8]],
       ["box", "window", [-0.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "window", [1.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "wood", [2.1, -1.12, -0.1], [0.75, 0.08, 1.6]], ["box", "window", [3.1, -1.12, 0.6], [0.5, 0.06, 0.85]], ["box", "window", [4.0, -1.12, 0.6], [0.5, 0.06, 0.85]],

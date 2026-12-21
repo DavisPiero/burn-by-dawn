@@ -9,13 +9,17 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 from build_board import lamp, lerp, math_node, nodes_of
 from land import linear
 
 _mats = {}
 EDGE = {"centre": (0, 0), "half": (45, 28)}      # the board's own box, set for each map
+MOON_FAR = 600.0                                  # metres to the moon's spot: far enough that its shadows fall parallel
+MOON_POOL = (1.45, 2.3)                           # the moon's pool, in board ellipses (1 meets each edge's middle): full light to here, dark here
+DUSK = (0.45, 14.0)                               # past the board's edge the night takes this much of the light, over these metres
+MOON_WATTS = 4 * math.pi                          # a spot's watts per (W/m^2 at the centre) per metre squared
 MIST = 38.0                                       # metres from the board's edge to nothing but night
 
 
@@ -75,8 +79,8 @@ def ramp(t, a, b, x):
     return math_node(t, "DIVIDE", math_node(t, "SUBTRACT", x, a), b - a, clamp=True)
 
 
-def beyond(t):
-    """0 on the board, rising to 1 where the land past it is lost in the night. Broken, so it drifts like mist."""
+def past_edge(t):
+    """Metres past the board's edge: 0 on the board."""
     geo = t.nodes.new("ShaderNodeNewGeometry")
     sep = t.nodes.new("ShaderNodeSeparateXYZ")
     t.links.new(geo.outputs["Position"], sep.inputs[0])
@@ -84,7 +88,16 @@ def beyond(t):
     for i in (0, 1):
         d = math_node(t, "SUBTRACT", math_node(t, "ABSOLUTE", math_node(t, "SUBTRACT", sep.outputs[i], EDGE["centre"][i])), EDGE["half"][i])
         out.append(math_node(t, "MAXIMUM", d, 0.0))
-    d = math_node(t, "SQRT", math_node(t, "ADD", math_node(t, "MULTIPLY", out[0], out[0]), math_node(t, "MULTIPLY", out[1], out[1])))
+    return math_node(t, "SQRT", math_node(t, "ADD", math_node(t, "MULTIPLY", out[0], out[0]), math_node(t, "MULTIPLY", out[1], out[1])))
+
+
+def smooth(t, x):
+    return math_node(t, "MULTIPLY", math_node(t, "MULTIPLY", x, x), math_node(t, "SUBTRACT", 3.0, math_node(t, "MULTIPLY", x, 2.0)))
+
+
+def beyond(t):
+    """0 on the board, rising to 1 where the land past it is lost in the night. Broken, so it drifts like mist."""
+    d = past_edge(t)
     wisp = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 0.07, 4), 0.5), 15.0)
     d = math_node(t, "DIVIDE", math_node(t, "SUBTRACT", math_node(t, "ADD", d, math_node(t, "MULTIPLY", wisp, ramp(t, 1.0, 9.0, d))), 1.0), MIST, clamp=True)
     return math_node(t, "MULTIPLY", math_node(t, "MULTIPLY", d, d), math_node(t, "SUBTRACT", 3.0, math_node(t, "MULTIPLY", d, 2.0)))
@@ -92,11 +105,21 @@ def beyond(t):
 
 def finish(t, shader, out):
     """Every material ends here: past the board's edge it gives way to the night."""
+    # The penumbra: the board lit evenly, the land past its edge falling softly into the dark (the operator's).
+    dark = t.nodes.new("ShaderNodeEmission")
+    dark.inputs["Strength"].default_value = 0.0
+    dusk = t.nodes.new("ShaderNodeMixShader")
+    dusk.name = "dusk"
+    depth = math_node(t, "MULTIPLY", smooth(t, math_node(t, "DIVIDE", past_edge(t), DUSK[1], clamp=True)), DUSK[0])
+    depth.node.name = "duskdepth"  # set_night eases it off by first light
+    t.links.new(depth, dusk.inputs[0])
+    t.links.new(shader, dusk.inputs[1])
+    t.links.new(dark.outputs[0], dusk.inputs[2])
     haze = t.nodes.new("ShaderNodeEmission")
     haze.name = "haze"
     mix = t.nodes.new("ShaderNodeMixShader")
     t.links.new(beyond(t), mix.inputs[0])
-    t.links.new(shader, mix.inputs[1])
+    t.links.new(dusk.outputs[0], mix.inputs[1])
     t.links.new(haze.outputs[0], mix.inputs[2])
     t.links.new(mix.outputs[0], out.inputs["Surface"])
 
@@ -205,11 +228,15 @@ def ground():
     light = t.nodes.new("ShaderNodeVectorMath")
     light.operation = "MULTIPLY"
     warm = t.nodes.new("ShaderNodeRGB")
-    warm.outputs[0].default_value = (1.0, 0.78, 0.42, 1)
+    warm.outputs[0].default_value = (1.0, 0.46, 0.12, 1)  # lamplight, never pale sand
     lifted = t.nodes.new("ShaderNodeVectorMath")
     lifted.operation = "ADD"
     lifted.inputs[1].default_value = (0.035, 0.035, 0.035)
-    t.links.new(c, lifted.inputs[0])
+    # By the ground's brightness, not its colour: green grass under amber light came out olive, then the
+    # film curve paled it to sand however strong it burned.
+    grey = t.nodes.new("ShaderNodeRGBToBW")
+    t.links.new(c, grey.inputs[0])
+    t.links.new(grey.outputs[0], lifted.inputs[0])
     t.links.new(lifted.outputs[0], light.inputs[0])
     t.links.new(warm.outputs[0], light.inputs[1])
     power = t.nodes.new("ShaderNodeValue")
@@ -237,10 +264,10 @@ def water():
     shade = t.nodes.new("ShaderNodeSeparateXYZ")
     t.links.new(torch.outputs["Vector"], shade.inputs[0])
     colour = mixed(t, (0.060, 0.070, 0.050), (0.010, 0.021, 0.026), ramp(t, 0.05, 0.75, depth))
-    foam = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", 1.0, ramp(t, 0.02, 0.15, math_node(t, "ADD", depth, math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 1.8, 4), 0.5), 0.22)))), 0.34)
+    foam = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", 1.0, ramp(t, 0.0, 0.24, math_node(t, "ADD", depth, math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 1.8, 4), 0.5), 0.30)))), 0.46)  # a soft lapping line, broken, so the shore is not cut out
     colour = mixed(t, colour, (0.40, 0.47, 0.48), foam)
     ripple = math_node(t, "ADD", noise(t, 1.25, 3, stretch=(0.55, 1.7, 1)), math_node(t, "MULTIPLY", noise(t, 4.2, 2, stretch=(0.6, 1.6, 1)), 0.32))
-    p = principled(t, colour, 0.13, 0.0, ripple, 0.55, 0.16)
+    p = principled(t, colour, 0.09, 0.0, ripple, 0.55, 0.11)  # glassier: the banks and trees show in it
     p.inputs["IOR"].default_value = 1.33
     em = t.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (0.50, 0.38, 0.18, 1)
@@ -281,8 +308,8 @@ def leaf():
 # night (0 is turn 1, 1 the last turn): the key (colour, power, compass bearing, height), the sky's fill
 # (colour, power), the haze the land is lost in, how bright lamps burn, the moon's path on the water, exposure.
 HOURS = [
-    (0.0, (0.80, 0.885, 1.00), 5.9, 318, 34, (0.32, 0.43, 0.62), 0.42, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
-    (0.6, (0.86, 0.91, 1.00), 4.2, 304, 28, (0.36, 0.43, 0.57), 0.50, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
+    (0.0, (0.60, 0.77, 1.00), 3.85, 318, 43, (0.30, 0.42, 0.66), 0.50, (0.0200, 0.0320, 0.0550), 1.00, 0.42, 0.66),
+    (0.6, (0.66, 0.80, 1.00), 2.8, 304, 35, (0.33, 0.42, 0.62), 0.56, (0.0290, 0.0370, 0.0560), 0.95, 0.36, 0.66),
     (0.7, (1.00, 0.62, 0.50), 2.4, 72, 9, (0.42, 0.42, 0.58), 0.66, (0.0600, 0.0570, 0.0820), 0.80, 0.30, 0.65),
     (0.93, (1.00, 0.70, 0.43), 6.4, 70, 16, (0.44, 0.50, 0.68), 0.72, (0.2300, 0.1700, 0.1500), 0.50, 0.16, 0.32),
     (1.0, (1.00, 0.80, 0.58), 6.6, 76, 24, (0.50, 0.56, 0.70), 0.78, (0.3200, 0.2600, 0.2250), 0.25, 0.12, 0.20),
@@ -291,8 +318,8 @@ HOURS = [
 
 def light_rig(coll, people=None, shine=(0.0, 200.0), waters=None):
     """shine: how far east of the camera the water lies, and how far off, so the moon's path falls on it."""
-    key = lamp(coll, "key", "SUN", (0, 0, 60), (1, 1, 1), 1.0)
-    key.data.angle = math.radians(0.9)
+    # The moon as a far spot on the board: full on the play area, dying softly into the land past it.
+    key = lamp(coll, "key", "SPOT", (0, 0, 60), (1, 1, 1), 1.0, radius=MOON_FAR * math.tan(math.radians(0.45)), cone=1.0, blend=1.0)
     # From the player's side, casting nothing: what faces him is dim, never a black shape.
     lamp(coll, "bounce", "SUN", (0, 0, 60), (1, 1, 1), 1.0, aim=Vector((-0.2, 0.72, -0.66)), shadow=False)
     # And one that falls on the men alone, so each side is told apart wherever he stands.
@@ -315,10 +342,28 @@ def set_night(t, exposure=0.0, torch=1.0):
     u = 0 if a is b else (t - a[0]) / (b[0] - a[0])
     _, colour, power, az, el, fill, fill_power, haze, lamps, glint, expose = [lerp(x, y, u) for x, y in zip(a, b)]
     key = bpy.data.objects["BBD_key"]
-    key.data.color, key.data.energy = colour, power
     az, el = math.radians(az), math.radians(el)
     stands = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
     key.rotation_euler = (-stands).to_track_quat("-Z", "Y").to_euler()
+    key.location = Vector((*EDGE["centre"], 0)) + stands * MOON_FAR
+    # The pool is the board's own oblong: full light on every hex, falling softly to dark on the land past
+    # it (rule 3: no hex darker than another). A spot's pool is an ellipse in its own frame; find the roll
+    # and squash that land it on the ground as the board's ellipse, however the moon stands.
+    turn = key.rotation_euler.to_quaternion()
+    ground = np.array([[(w - stands * (w.z / stands.z))[i] for w in (turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0)))] for i in (0, 1)])
+    m = ground.T @ np.diag([1 / EDGE["half"][0] ** 2, 1 / EDGE["half"][1] ** 2]) @ ground
+    size, axes = np.linalg.eigh(m)
+    if np.linalg.det(axes) < 0:
+        axes[:, 1] = -axes[:, 1]
+    key.rotation_euler = (turn @ Quaternion((0, 0, 1), math.atan2(axes[1, 0], axes[0, 0]))).to_euler()
+    stretch = 1 / np.sqrt(size)
+    key.scale = (*(stretch / stretch.max()), 1.0)
+    full, reach = MOON_POOL[0] * stretch.max(), MOON_POOL[1] * stretch.max()
+    if not night_side:  # by dawn the pool has opened so wide the sun lights the land evenly
+        full, reach = full * 4, reach * 4
+    key.data.spot_size = 2 * math.atan(reach / MOON_FAR)
+    key.data.spot_blend = 1.0 - (full / reach) ** 2  # Blender blends by the square of the distance out
+    key.data.color, key.data.energy = colour, power * MOON_WATTS * MOON_FAR ** 2
     bounce = bpy.data.objects["BBD_bounce"].data
     bounce.color, bounce.energy = fill, fill_power * 2.6
     bpy.data.objects["BBD_pieces"].data.energy = 1.05 if night_side else 0.6
@@ -335,8 +380,10 @@ def set_night(t, exposure=0.0, torch=1.0):
         for n in m.node_tree.nodes:
             if n.name.startswith("haze"):
                 n.inputs["Color"].default_value = (*haze, 1)
+            elif n.name.startswith("duskdepth"):
+                n.inputs[1].default_value = DUSK[0] * (1.0 if night_side else 0.25)
             elif n.name.startswith("torchpower"):
-                n.outputs[0].default_value = (1.3 + 2.4 * lamps) * torch
+                n.outputs[0].default_value = (1.1 + 1.7 * lamps) * torch  # kept low: brighter, the film curve bleaches them to sand
             elif n.name.startswith(("lamplight", "bulb")) and "full" in n:
                 n.inputs["Strength"].default_value = n["full"] * (0.35 + 0.65 * lamps)
     for ob in bpy.data.objects:
@@ -380,7 +427,7 @@ def bloom(sc):
     if not t.interface.items_tree:
         t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     src, g, out = t.nodes.new("CompositorNodeRLayers"), t.nodes.new("CompositorNodeGlare"), t.nodes.new("NodeGroupOutput")
-    for key, value in (("Type", "Bloom"), ("Threshold", 1.4), ("Strength", 0.55), ("Size", 0.5), ("Saturation", 0.9)):
+    for key, value in (("Type", "Bloom"), ("Threshold", 2.0), ("Strength", 0.40), ("Size", 0.35), ("Saturation", 0.9)):
         if key in g.inputs:
             g.inputs[key].default_value = value
     t.links.new(src.outputs["Image"], g.inputs["Image"])
