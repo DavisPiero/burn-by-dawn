@@ -185,3 +185,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i3b | The pieces' own light extends to objectives, and the play area stays sharp with focus falling off only past the edge: the stills' f/0.1 focus and wide bloom blurred the men
 2026-12-21 | i3b | The stills' moon stood 34 degrees up against the spec's 43: a script fault, raised to 43, which shortens the shadows the operator found too long
 2026-12-21 | i3b | Gunnerside's second row of buildings up, and the bottom row, hide the approach to the hall (the operator's): to be lowered or cut low in the maps pass
+2026-12-21 | i3b | The night moon dimmed (key 5.9 to 4.8, 4.2 to 3.5 late) and cooled toward blue (the operator's: too bright, too warm); the stills come out about 9% darker
