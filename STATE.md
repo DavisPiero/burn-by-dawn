@@ -12,7 +12,7 @@ Last updated: 21 Dec 2026 (late): France's quality pass (I3b) sessions one and t
 - **`main` is M62 plus I0 and I0b.** The game is unchanged since M62.
 - **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`). Session one: moon at 43°, dimmer and bluer
   (kept), torch pools fixed, the board evenly lit with the land past it falling into the dark, the stills'
-  three checks (`--checks`), paper-faced counters. Session two, the maps pass, each map signed off as seen:
+  three checks (`--checks`), paper-faced counters. Session two, the maps pass, each map approved as seen:
   Gunnerside's plant walls cut low as a cutaway and trees lowered before open ground (its hidden hexes 22 to
   5); the airfield's triple concertina wire, darker roads, softer strip; scrub and orchards off the board in
   natural clumps (every map); the aqueduct in two tiers with rising ground at its ends, mountains behind,
@@ -21,8 +21,8 @@ Last updated: 21 Dec 2026 (late): France's quality pass (I3b) sessions one and t
 
 ## Next
 
-1. **The exchange's glow is waiting for the operator's look** (`exchange_after_crop.jpg`). Then I3b is done:
-   the operator picks the frame I4 is judged against, and signs off to merge.
+1. **I3b's work is done and approved, map by map.** Left: the operator picks the frame I4 is judged
+   against, and signs off to merge `i3b-france-pass`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters now carry.
 3. Then I1, close the seams: plan it first.
 
