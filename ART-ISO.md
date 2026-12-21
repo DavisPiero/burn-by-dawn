@@ -234,12 +234,31 @@ paintings, all sound.
 
 ## The board contract
 
-As `ISO-PLAN.md` lists it: `createBoard`, `renderPieces`, `paintPlaces`, `paintClearHexes`,
-`resetBoardMemory`, `dropTimeline`, `diversionTimeline`, `canisterPopAt`, `pickDiversionLine`,
-and the two new calls `hexToScreen(q, r)` and `hexAtEvent(event)`.
+The game asks a board for everything through one list of calls, and **closed in I1**:
 
-The plan names five places outside `board.js` that assume a flat SVG board. Reading the code
-for this file found **five more for I1**:
+- `createBoard(frame, map, handlers)`: draws in `#board-frame`, the page's frame for whichever
+  board is chosen, and frames itself. `handlers` has `onCancel` for right-click, as well as the hover,
+  click and rollover handlers.
+- `renderPieces`, `paintPlaces`, `paintClearHexes`, `resetBoardMemory` (each takes the board's
+  `layers` first), `dropTimeline`, `diversionTimeline`, `canisterPopAt`, `pickDiversionLine`.
+- `hexToScreen(layers, q, r)`: the hex's centre in window pixels, or null. Everything laid over
+  the board (the alert pips, the time-pencil tin) places itself by this.
+- `hexAtEvent(layers, event)`: the board's hex under the mouse, as `{ q, r }`, or null.
+- `boardAspect(map)`: the board's width over its height, for sizing the spread. The iso board
+  gives the paper board's, as it keeps its box.
+
+`main.js` holds the board in force as `board` and calls only these. The iso board's module is
+loaded only when it is chosen, so the paper view never loads 3D. `tests/board-contract.test.js`
+checks both boards export the whole list and give the same shape, and that nothing outside the
+boards and `?layout` reads the board's drawing. **A call added to one board is added to that
+test's list and to both boards.** The counter key and the ? pages' scenes stay paper in both
+views and are asked of the paper board by name.
+
+Until I2, `src/render-iso/board.js` is a stand-in that hands every call to the paper board, so
+`?skin=iso` already switches boards and looks the same.
+
+The ten places that assumed a flat SVG board, all closed in I1 (the first five were the plan's,
+the last five were found while writing this file):
 
 6. **The spread is sized from the board's shape**: `main.js` gives `fitSpread` the aspect of
    `boardPixelBounds`. Both boards must give the same shape, or switching moves the page.
@@ -335,7 +354,7 @@ need only the hover and selection to work (I2).
 | `selectCue` | CLICK A MAN TO START | a ring round each man, and the words | I2 | no |
 | `canisterRings` | where the canisters are | blue ring and name | I7 | no |
 | `canisterCue` | when each canister lands | its ring pops as it lands | I7 | no |
-| `timerTin` | the tin of time pencils | stays paper; placed by `hexToScreen` | I1 | no |
+| `timerTin` | the tin of time pencils | stays paper; placed by `hexToScreen` (I1: it is) | I1 | no |
 
 ### Before the drop
 

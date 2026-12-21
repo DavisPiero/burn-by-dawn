@@ -5,7 +5,7 @@
 // hard rule 7) — clicks are handed straight back to the caller.
 
 import { timesWord } from '../hints.js';
-import { axialToPixel, hexDistance } from '../hex.js';
+import { hexDistance } from '../hex.js';
 import { columnOf, moveCostAt, terrainAt } from '../map.js';
 import { ALERT_STATE, DAWN, DIAL, portraitId, timePencilId } from './theme.js';
 
@@ -1440,7 +1440,7 @@ function actionPopup(action) {
  * pencil clicked is lifted out; SET takes the one lifted. `tin` is from
  * main.js timerTin, or null to put it away. `on` is { pick(fuse), set(), back() }.
  */
-export function renderTimerTin(element, tin, board, map, on) {
+export function renderTimerTin(element, tin, place, on) {
   element.hidden = !tin;
   if (!tin) return;
 
@@ -1499,7 +1499,7 @@ export function renderTimerTin(element, tin, board, map, on) {
   );
   element.onclick = stop;
   element.onmousedown = stop;
-  placeTin(element, tin, board, map);
+  placeTin(element, tin, place);
 }
 
 /**
@@ -1507,24 +1507,26 @@ export function renderTimerTin(element, tin, board, map, on) {
  * charge). Eight places round him, each a hex clear of his counter and kept
  * inside the map; the one taken covers the fewest hexes of his blast and his
  * own, then is the nearest to him. Measured in the page's own pixels, under
- * any zoom of the spread.
+ * any zoom of the spread. `place` is { toScreen(hex), box }: the board's
+ * hexToScreen and its box on screen (I1: the tin never reads the board's drawing).
  */
-function placeTin(element, tin, board, map) {
+function placeTin(element, tin, place) {
   const host = element.offsetParent;
-  const ctm = board.getScreenCTM();
-  if (!host || !ctm) return;
+  const at = place.toScreen(tin.anchor);
+  if (!host || !at) return;
   const frame = host.getBoundingClientRect();
   const scale = frame.width / host.offsetWidth || 1;
   const toPage = (h) => {
-    const p = axialToPixel(h.q, h.r, map.hexSize);
-    return { x: (ctm.a * p.x + ctm.e - frame.left) / scale, y: (ctm.d * p.y + ctm.f - frame.top) / scale };
+    const p = place.toScreen(h);
+    return { x: (p.x - frame.left) / scale, y: (p.y - frame.top) / scale };
   };
   const man = toPage(tin.anchor);
   const clear = [man, ...(tin.keepClear ?? []).map(toPage)];
-  const boardBox = board.getBoundingClientRect();
-  const bounds = { width: boardBox.width / scale, height: boardBox.height / scale };
+  const bounds = { width: place.box.width / scale, height: place.box.height / scale };
   const w = element.offsetWidth, h = element.offsetHeight;
-  const gap = (ctm.a * map.hexSize * 1.1) / scale; // a hex radius and a bit: clear of his counter
+  // A hex radius on screen is the step to the next hex over √3.
+  const next = place.toScreen({ q: tin.anchor.q + 1, r: tin.anchor.r });
+  const gap = (Math.hypot(next.x - at.x, next.y - at.y) / Math.sqrt(3) * 1.1) / scale; // a hex radius and a bit: clear of his counter
   const xs = { left: man.x - gap - w, middle: man.x - w / 2, right: man.x + gap };
   const ys = { up: man.y - gap - h, middle: man.y - h / 2, down: man.y + gap };
   const spots = [['right', 'middle'], ['left', 'middle'], ['middle', 'up'], ['middle', 'down'], ['right', 'up'], ['right', 'down'], ['left', 'up'], ['left', 'down']]

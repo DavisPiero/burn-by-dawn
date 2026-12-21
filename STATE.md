@@ -4,23 +4,29 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026 (late): France's quality pass (I3b) signed off and merged.
+Last updated: 22 Dec 2026: I1, close the seams, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b and I3b.** The game is unchanged since M62; the iso work so far is stills
-  (`tools/lookdev/`). I3b raised the light, counters and all five maps; its before-and-after stills are
-  in `Claude outputs/i3b_maps/`. **France at night** (`france_after.jpg`) is the frame I4 is judged against.
+- **`main` is M62 plus I0, I0b, I3b and I1.** The game looks and plays as M62; the iso look so far is stills
+  (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
+  judged against.
+- **I1** (merged): the game asks the board for everything through one list of
+  calls (ART-ISO.md, The board contract), the ten seams closed, `?skin=iso` / `?skin=paper`, and a test
+  that both boards keep the contract. The iso board is a stand-in that draws paper until I2. Nothing looks
+  different: the page matched `main` exactly and the bot's output is byte-identical to M62's.
 
 ## Next
 
-1. **I1, close the seams: plan it first** (ROADMAP.md).
+1. **Plan I2** and wait for the go-ahead: the grey-box playable iso board (Three.js vendored).
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
+0. **Guesses in I1**, kept unless changed: no ISOMETRIC in the menu until I2; a switch mid-game drops a
+   hover's ring until the mouse moves.
 1. **Guesses in the maps pass, kept unless changed:** the cutaway height (1.5-1.75 m); "the airfield's
    roads and wire" read as too white and too springy; tree lowering on every map; the aqueduct's sizes
    and mountains behind only.

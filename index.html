@@ -243,12 +243,21 @@
       min-width: 0;
       min-height: 0;
     }
-    #board {
+    /* The board's frame (I1): whichever board is chosen draws in here. */
+    #board-frame {
       flex: 0 0 auto;
       display: block;
       width: 100%;
       height: var(--board-h);
     }
+    #board {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* The page's sprites (I1): out of sight, but not display:none, which
+       would stop their patterns painting where they are used. */
+    #sprites { position: absolute; width: 0; height: 0; overflow: hidden; }
     /* The fibre printed faintly over the map too (M16, the operator's), as
        if the map were printed on the same paper. Display only: no clicks. */
     #left-content { position: relative; }
@@ -1732,6 +1741,7 @@
   </style>
 </head>
 <body>
+  <svg id="sprites" aria-hidden="true" focusable="false"></svg>
   <main id="spread">
     <section id="left-page" class="page">
       <div id="outer-gutter">
@@ -1756,7 +1766,7 @@
       <svg id="lesson-arrow" hidden></svg>
       <div id="briefing-backdrop" hidden><section id="briefing" role="dialog" aria-modal="true"></section><aside id="counter-key" hidden><div class="key-head">HOW TO READ A COUNTER</div><svg id="counter-key-art" viewBox="-4 0 344 776" preserveAspectRatio="xMidYMin meet"></svg></aside></div>
       <div id="left-content">
-        <svg id="board"></svg>
+        <div id="board-frame"><svg id="board"></svg></div>
         <div id="board-paper"></div>
         <div id="timer-tin" hidden></div>
         <div id="comic-panel" hidden></div>
