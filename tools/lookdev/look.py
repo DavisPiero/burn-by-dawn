@@ -9,7 +9,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 from build_board import lamp, lerp, math_node, nodes_of
 from land import linear
@@ -17,7 +17,7 @@ from land import linear
 _mats = {}
 EDGE = {"centre": (0, 0), "half": (45, 28)}      # the board's own box, set for each map
 MOON_FAR = 600.0                                  # metres to the moon's spot: far enough that its shadows fall parallel
-MOON_POOL = (0.3, 1.35)                           # the moon's full light reaches this much of the board's short half; it dies at this many corners
+MOON_POOL = (1.25, 2.1)                           # the moon's pool, in board ellipses (1 meets each edge's middle): full light to here, dark here
 MOON_WATTS = 4 * math.pi                          # a spot's watts per (W/m^2 at the centre) per metre squared
 MIST = 38.0                                       # metres from the board's edge to nothing but night
 
@@ -326,15 +326,23 @@ def set_night(t, exposure=0.0, torch=1.0):
     stands = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
     key.rotation_euler = (-stands).to_track_quat("-Z", "Y").to_euler()
     key.location = Vector((*EDGE["centre"], 0)) + stands * MOON_FAR
-    # Full light over the middle of the board, then a long soft fall to dark well past its edge. The
-    # spot is squashed along the moon's bearing, so its pool on the ground is round however low it stands.
-    # By dawn the pool has opened so wide the sun lights the land evenly.
-    full, reach = EDGE["half"][1] * MOON_POOL[0], math.hypot(*EDGE["half"]) * MOON_POOL[1]
-    if not night_side:
+    # The pool is the board's own oblong: full light on every hex, falling softly to dark on the land past
+    # it (rule 3: no hex darker than another). A spot's pool is an ellipse in its own frame; find the roll
+    # and squash that land it on the ground as the board's ellipse, however the moon stands.
+    turn = key.rotation_euler.to_quaternion()
+    ground = np.array([[(w - stands * (w.z / stands.z))[i] for w in (turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0)))] for i in (0, 1)])
+    m = ground.T @ np.diag([1 / EDGE["half"][0] ** 2, 1 / EDGE["half"][1] ** 2]) @ ground
+    size, axes = np.linalg.eigh(m)
+    if np.linalg.det(axes) < 0:
+        axes[:, 1] = -axes[:, 1]
+    key.rotation_euler = (turn @ Quaternion((0, 0, 1), math.atan2(axes[1, 0], axes[0, 0]))).to_euler()
+    stretch = 1 / np.sqrt(size)
+    key.scale = (*(stretch / stretch.max()), 1.0)
+    full, reach = MOON_POOL[0] * stretch.max(), MOON_POOL[1] * stretch.max()
+    if not night_side:  # by dawn the pool has opened so wide the sun lights the land evenly
         full, reach = full * 4, reach * 4
     key.data.spot_size = 2 * math.atan(reach / MOON_FAR)
     key.data.spot_blend = 1.0 - (full / reach) ** 2  # Blender blends by the square of the distance out
-    key.scale = (1.0, math.sin(el), 1.0)
     key.data.color, key.data.energy = colour, power * MOON_WATTS * MOON_FAR ** 2
     bounce = bpy.data.objects["BBD_bounce"].data
     bounce.color, bounce.energy = fill, fill_power * 2.6

@@ -145,6 +145,9 @@ it as a **new view field** (`night`, below).
   the colour of the light and the dark round the board, not by darkness on it.
 - **The moon stands in the north-west**, behind the board and to the left, so shadows fall down and
   to the right, as the paper board prints them, and the water lies between it and the player.
+- **The moon falls in a pool the shape of the board** (the operator's, 21 Dec 2026): every hex evenly
+  lit (rule 3), the land past the edge fading softly to dark, like a spotlight's penumbra. By first
+  light the pool has opened so wide the sun lights the land evenly.
 - **One light casts shadows over the whole board**, the key. A soft bounce from the player's side,
   casting none, keeps faces from going black. Lamps and flashes are capped in number; which of them
   may cast shadows is settled by speed, in I4.
