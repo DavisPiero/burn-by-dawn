@@ -177,3 +177,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-21 | i1 | The iso board is loaded with `import()` when chosen; if it fails, the game stays on paper and says so in the console (the no-WebGL message comes with I2). `?layout` always opens paper
 2026-12-21 | i1 | A mid-game switch (`switchSkin`, not yet on any control) ends what is showing, as a restart does, which also drops a hover's ring (a log line's hex) until the mouse moves again: interface memory, not state. Turn, selection and undo are kept
 2026-12-21 | i1 | Checked: the page's markup and every box identical to main's at the drop, landing, selection and hover (seed 7, France; the throbs' clock-set delays aside), with `?skin=iso` too; the bot's output byte-identical to M62's (four missions, careful and naive, 100 seeds); 312 browser tests and 328 headless pass
+2026-12-22 | i1 | I1 signed off by the operator and merged; next I2, planned first
