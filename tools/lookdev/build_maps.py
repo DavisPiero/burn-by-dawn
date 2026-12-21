@@ -240,6 +240,13 @@ class Board:
                         q = np.array([x, y, z - 0.05]) + np.concatenate([self.nrng.normal(0, 0.28, (n, 2)), np.zeros((n, 1))], 1)
                         self.growth.blades(q, self.nrng.uniform(0.5, 1.0, n) * size, np.tile([0.17, 0.17, 0.07], (n, 1)) * self.nrng.uniform(0.7, 1.4, (n, 1)), 0.05, 2)
                     else:
+                        behind = [self.cells.get((h[0] + a, h[1] - 1)) for a in (0, 1)]
+                        if ring == 0 and kind in ("pine", "broadleaf", "olive", "apple") and any(b not in (None, t) for b in behind):
+                            # a tree before open ground stands lower and a little forward, so the hex behind it shows (the
+                            # camera is to the south); lower still before ground that drops away, as a gorge's side does
+                            sunk = min(land.kinds[b]["h"] for b in behind if b) < land.kinds[t]["h"] - 0.5
+                            size, y = (size * 0.5, y - 0.8) if sunk else (size * 0.65, y - 0.6)
+                            z = float(land.z(x, y))
                         self.growth.plant(kind, (x, y, z - 0.05), size)
         hedges = self.flow("hedgerow", 0)
         for h in self.of("hedgerow"):
@@ -372,18 +379,30 @@ class Board:
             while run:
                 n = min(len(run), 3 if len(run) != 4 else 2)
                 block, run = run[:n], run[n:]
-                w, high = n * 2 * APOTHEM, (3.3, 4.3, 3.7)[(block[0][0] + block[0][1]) % 3]
+                # Cut low, as a model's cutaway (the operator's, 21 Dec): at full height (3.3 to 4.3 m) a wall hid
+                # the hex behind it whole, from a camera 38 degrees up. Cut at about 1.6 m it hides a third of it.
+                w, high = n * 2 * APOTHEM, (1.5, 1.75, 1.6)[(block[0][0] + block[0][1]) % 3]
                 c = (at(*block[0]) + at(*block[-1])) / 2
-                parts = [["box", "concrete", [0, 0, -0.4], [w, 4.4, high + 0.4]], ["box", "snowroof", [0, 0, high], [w - 0.5, 3.9, 0.16]]]
-                parts += [["box", "concrete", [0, s * 2.1, high], [w, 0.24, 0.38]] for s in (-1, 1)] + [["box", "concrete", [s * (w / 2 - 0.12), 0, high], [0.24, 4.4, 0.38]] for s in (-1, 1)]
-                for i in range(int(w / 1.7)):
-                    x = (i + 0.5) * w / int(w / 1.7) - w / 2
-                    parts.append(["box", "window" if (i * 7 + n + block[0][0]) % 3 else "darkglass", [x, -2.21, high * 0.45], [0.8, 0.05, high * 0.32]])
-                    parts.append(["box", "concrete", [x + w / int(w / 1.7) / 2, -2.2, 0], [0.22, 0.25, high]])
-                if n > 1:
-                    parts += [["drum", "steel", [-w / 4, 0.5, high], 0.38, 1.3], ["box", "concrete", [w / 5, 0.4, high], [1.8, 1.5, 0.8]], ["box", "snowroof", [w / 5, 0.4, high + 0.8], [1.8, 1.5, 0.10]]]
+                t = 0.26
+                parts = [["box", "concrete", [0, 0, -0.4], [w, 4.4, 0.45]]]      # the floor, a step above the snow
+                parts += [["box", "concrete", [0, s * (2.2 - t / 2), -0.4], [w, t, high + 0.4]] for s in (-1, 1)]
+                parts += [["box", "concrete", [s * (w / 2 - t / 2), 0, -0.4], [t, 4.4, high + 0.4]] for s in (-1, 1)]
+                parts += [["box", "snowroof", [0, s * (2.2 - t / 2), high], [w + 0.04, t + 0.06, 0.07]] for s in (-1, 1)]      # snow on the cut
+                parts += [["box", "snowroof", [s * (w / 2 - t / 2), 0, high], [t + 0.06, 4.4, 0.07]] for s in (-1, 1)]
+                bays = int(w / 1.7)
+                for i in range(bays):      # the windows run up into the cut, lit from inside
+                    x = (i + 0.5) * w / bays - w / 2
+                    parts.append(["box", "window" if (i * 7 + n + block[0][0]) % 3 else "darkglass", [x, -2.2 - 0.02, 0.55], [0.8, 0.06, high - 0.6]])
+                    if i:
+                        parts.append(["box", "concrete", [x - w / bays / 2, -2.25, -0.2], [0.24, 0.16, high + 0.2]])
+                for i in range(max(1, n * 2 - 1)):      # the machines inside, below the cut
+                    x = (i + 0.5) * w / max(1, n * 2 - 1) - w / 2
+                    if i % 2:
+                        parts.append(["box", "gunmetal", [x, 0.3, 0.05], [1.3, 1.6, 0.85]])
+                    else:
+                        parts += [["drum", "steel", [x, 0.6, 0.05], 0.42, 1.15], ["drum", "steel", [x + 0.2, -0.8, 0.05], 0.3, 0.8]]
                 self.models.put("plant", Vector((c.x, c.y, 0)), mesh=self.models.join("plant", parts))
-                lamp(self.lights, "window_plant", "POINT", Vector((c.x, c.y - 3.2, 1.6)), (1.0, 0.66, 0.32), 24, 0.6, reach=7)
+                lamp(self.lights, "window_plant", "POINT", Vector((c.x, c.y, high + 0.6)), (1.0, 0.66, 0.32), 30 * n, 1.2, reach=7)
 
     def build_bridges(self):
         hexes = self.of("bridge")
