@@ -30,6 +30,21 @@ import { counterPlace, drawCounter, drawEnemy, el, hoverRing, marker, targetRing
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * Where a hex's centre is in `layers`' drawing. The paper board has it where
+ * the hexes are printed; the iso board (I2) gives its own `at`, through its
+ * camera, and with it `corner` (a hex's corner), `fill` (colour laid on the
+ * ground) and `edges`, so both boards' markings are drawn by the same code.
+ */
+function spot(layers, { q, r }) {
+  return layers.at ? layers.at(q, r) : axialToPixel(q, r, layers.map.hexSize);
+}
+
+/** The straight edges lettering is kept inside. */
+function edgesOf(layers) {
+  return layers.edges ?? boardEdges(layers.map);
+}
+
 function cornersToPoints(center, corners) {
   return corners.map((c) => `${center.x + c.x},${center.y + c.y}`).join(' ');
 }
@@ -602,12 +617,13 @@ export function hedgeTree(map, flag = 'hedge') {
  * `stampNudge` in map.json (M31d, art only) while an objective beside it is
  * destroyed too, so two stamps side by side do not print over each other.
  */
-function stampPoint(map, state, objective) {
+function stampPoint(layers, state, objective) {
+  const { map } = layers;
   const mapObjective = map.objectives?.find((o) => o.id === objective.id);
   // `stampShift` (M35, art only) moves it always: the Rail Bridge's is
   // printed below the bridge, clear of the wreck and the train on it.
   const [sx, sy] = mapObjective?.stampShift ?? [0, 0];
-  const middle = labelPoint(map, objective.hexes);
+  const middle = labelPoint(layers, objective.hexes);
   const at = { ...middle, x: middle.x + sx * map.hexSize, y: middle.y + sy * map.hexSize };
   const nudge = mapObjective?.stampNudge;
   const crowded = state.objectives.some((o) => o.id !== objective.id && o.destroyed
@@ -621,10 +637,10 @@ function stampPoint(map, state, objective) {
  * data/layout.json) moves each by [x, y] hex radii, by its name, and marks it
  * for the layout tool.
  */
-function drawPlaces(layer, map, labels = null) {
+export function drawPlaces(layer, map, labels = null, at = (q, r) => axialToPixel(q, r, map.hexSize)) {
   for (const place of map.places ?? []) {
     const style = PLACE[place.kind] ?? PLACE.other;
-    const c = axialToPixel(place.at[0], place.at[1], map.hexSize);
+    const c = at(place.at[0], place.at[1]);
     const [dx, dy] = labels?.places?.[place.name] ?? [0, 0];
     const x = c.x + dx * map.hexSize;
     const y = c.y + dy * map.hexSize;
@@ -907,51 +923,7 @@ export function renderPieces(layers, state, view) {
   for (const enemy of state.enemies) {
     const hovered = enemy.id === view.hoverEnemy?.id;
     const counter = drawEnemy(enemy, map, hovered, view.hearsIds?.has(enemy.id), view.nextFacing?.get(enemy.id));
-    // Suppressed, or the turn after, when it sees and fires again but a
-    // gunner can still kill it (SPEC.md §4): two markers, since M15.
-    if (enemy.suppressed) counter.appendChild(marker('marker-suppressed', 38, -12));
-    else if (enemy.openToKill) counter.appendChild(marker('marker-open-kill', 38, -12));
-    if (!enemy.killable) counter.appendChild(marker('marker-no-kill', -10, -12));
-    // What the selected man could do to it now (M46): the pen's red disc,
-    // a knife or a crosshair, on its top left corner.
-    const strike = view.strikes?.get(enemy.id);
-    if (strike) {
-      const mark = el('g', { class: 'nd-point', 'pointer-events': 'none' });
-      mark.appendChild(marker(`marker-strike-${strike}`, CUE.strikeAt.x, CUE.strikeAt.y + (enemy.killable ? 0 : MARKER.size), CUE.strikeSize));
-      counter.appendChild(mark);
-    }
-    // The garrison's turn (M15): a red "!" pops on each enemy that spotted a
-    // man or found something, once it has got there. After the show it stays
-    // on the chip for the player's turn, with a rollover saying what it saw or
-    // found (M20, the operator's).
-    const alarm = view.garrisonShow?.alarmed.get(enemy.id);
-    const alarmAt = [(COUNTER.size - GARRISON_SHOW.alarmSize) / 2 - 2, -GARRISON_SHOW.alarmSize - 2];
-    const elapsed = view.garrisonShow ? now - view.garrisonShow.since : Infinity;
-    if (alarm !== undefined && elapsed < view.garrisonShow.length + GARRISON_SHOW.alarmLingerMs) {
-      const pop = marker('marker-spotted', ...alarmAt, GARRISON_SHOW.alarmSize);
-      pop.style.transformBox = 'fill-box';
-      pop.style.transformOrigin = '50% 100%';
-      playFrom(pop, [
-        { opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.5 }, { opacity: 1, transform: 'scale(1)' },
-      ], { delay: alarm, duration: GARRISON_SHOW.popMs, easing: 'steps(3, end)' }, elapsed);
-      counter.appendChild(pop);
-      const cry = cryBubble(view.cries?.get(enemy.id));
-      if (cry) {
-        playFrom(cry, [{ opacity: 0 }, { opacity: 1 }], { delay: alarm, duration: GARRISON_SHOW.popMs }, elapsed);
-        counter.appendChild(cry);
-      }
-    } else if (view.alarmed?.has(enemy.id)) {
-      const cry = cryBubble(view.cries?.get(enemy.id));
-      if (cry) counter.appendChild(cry);
-      const node = marker('marker-spotted', ...alarmAt, GARRISON_SHOW.alarmSize);
-      node.setAttribute('pointer-events', 'all');
-      node.dataset.q = enemy.q;
-      node.dataset.r = enemy.r;
-      node.addEventListener('mouseenter', () => layers.handlers.onEnemyMarkerHover?.(enemy.id, node));
-      node.addEventListener('mouseleave', () => layers.handlers.onMarkerLeave?.());
-      node.addEventListener('click', () => layers.handlers.onHexClick(enemy.q, enemy.r));
-      counter.appendChild(node);
-    }
+    markEnemy(layers, counter, enemy, view, now);
     // Walked its steps this enemy phase, like a man his path (M15).
     const mover = el('g', {});
     mover.appendChild(counter);
@@ -981,40 +953,7 @@ export function renderPieces(layers, state, view) {
     // also his 1-6 hotkey and his position in the panel. One ordering, shown
     // in three places.
     const counter = drawCounter(unit, i + 1, map, unit.id === state.selectedUnitId);
-    // Under the mouse (M23): the dashed ring a hovered enemy wears, his card in the readout.
-    if (unit.id === view.hoverManId && unit.id !== state.selectedUnitId) hoverRing(counter);
-    if (view.aidTargetIds?.has(unit.id)) targetRing(counter);
-    // In an enemy's sights, and fired on as things stand (M45): a crosshair
-    // throbs over him until he has broken contact.
-    if (view.firedOn?.has(unit.id)) {
-      const size = CUE.sightsSize;
-      const sights = el('g', { class: 'nd-point', 'pointer-events': 'none', opacity: CUE.sightsOpacity });
-      sights.appendChild(marker('marker-aim', (COUNTER.size - size) / 2 - 2, (COUNTER.size - size) / 2 - 2, size));
-      counter.appendChild(sights);
-    }
-    // In contact top right, where the eye goes first; his condition top left.
-    // Each marker has a rollover saying what it means (M11).
-    if (unit.inContact) counter.appendChild(hoverMarker(layers, 'marker-spotted', 38, -12, unit));
-    if (unit.hits > 0 && !unit.stabilised) counter.appendChild(hoverMarker(layers, 'marker-wounded', -6, -12, unit));
-    if (unit.hidden) counter.appendChild(hoverMarker(layers, 'marker-hidden', MARKER.hiddenAt.x, MARKER.hiddenAt.y, unit));
-    // Faint on any man who could swim from here with his turn unspent, full
-    // on the selected man who can swim now (M49b).
-    const swim = view.swimMarks?.get(unit.id);
-    if (swim) {
-      const wave = hoverMarker(layers, 'marker-swim', MARKER.swimAt.x, MARKER.swimAt.y, unit);
-      if (swim === 'faint') wave.setAttribute('opacity', MARKER.swimFaint);
-      counter.appendChild(wave);
-    }
-    // Too far from the way out to make it before the night ends (M46).
-    if (view.late?.has(unit.id)) counter.appendChild(hoverMarker(layers, 'marker-late', CUE.lateAt.x, CUE.lateAt.y, unit, CUE.lateSize));
-    // The orders on the right, beside the AP they add to, clear of the rank flash (M12).
-    // One chevron for the ordinary orders, two for the strongest, beside him.
-    // Smaller since M14's blue AP dots say the same (M15: it outshone Dutch's own rank flash),
-    // centred where it was.
-    if (unit.commandBonus > 0) {
-      const size = MARKER.size * MARKER.ordersScale;
-      counter.appendChild(hoverMarker(layers, ordersMarkerId(unit.commandBonus), 51 - size / 2, 31 - size / 2, unit, size));
-    }
+    markMan(layers, counter, unit, state, view);
     const mover = el('g', {});
     mover.appendChild(counter);
     layers.counters.appendChild(mover);
@@ -1049,6 +988,95 @@ export function renderPieces(layers, state, view) {
   // Over the speech, so a man's line never hides what to press (M31b).
   // The charge note last of all (M37): the setter's own line would cover it.
   if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
+}
+
+// --- the marks a counter wears --------------------------------------------------
+
+/** What an enemy's counter wears over its face, on either board. */
+export function markEnemy(layers, counter, enemy, view, now) {
+  // Suppressed, or the turn after, when it sees and fires again but a
+  // gunner can still kill it (SPEC.md §4): two markers, since M15.
+  if (enemy.suppressed) counter.appendChild(marker('marker-suppressed', 38, -12));
+  else if (enemy.openToKill) counter.appendChild(marker('marker-open-kill', 38, -12));
+  if (!enemy.killable) counter.appendChild(marker('marker-no-kill', -10, -12));
+  // What the selected man could do to it now (M46): the pen's red disc,
+  // a knife or a crosshair, on its top left corner.
+  const strike = view.strikes?.get(enemy.id);
+  if (strike) {
+    const mark = el('g', { class: 'nd-point', 'pointer-events': 'none' });
+    mark.appendChild(marker(`marker-strike-${strike}`, CUE.strikeAt.x, CUE.strikeAt.y + (enemy.killable ? 0 : MARKER.size), CUE.strikeSize));
+    counter.appendChild(mark);
+  }
+  // The garrison's turn (M15): a red "!" pops on each enemy that spotted a
+  // man or found something, once it has got there. After the show it stays
+  // on the chip for the player's turn, with a rollover saying what it saw or
+  // found (M20, the operator's).
+  const alarm = view.garrisonShow?.alarmed.get(enemy.id);
+  const alarmAt = [(COUNTER.size - GARRISON_SHOW.alarmSize) / 2 - 2, -GARRISON_SHOW.alarmSize - 2];
+  const elapsed = view.garrisonShow ? now - view.garrisonShow.since : Infinity;
+  if (alarm !== undefined && elapsed < view.garrisonShow.length + GARRISON_SHOW.alarmLingerMs) {
+    const pop = marker('marker-spotted', ...alarmAt, GARRISON_SHOW.alarmSize);
+    pop.style.transformBox = 'fill-box';
+    pop.style.transformOrigin = '50% 100%';
+    playFrom(pop, [
+      { opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.5 }, { opacity: 1, transform: 'scale(1)' },
+    ], { delay: alarm, duration: GARRISON_SHOW.popMs, easing: 'steps(3, end)' }, elapsed);
+    counter.appendChild(pop);
+    const cry = cryBubble(view.cries?.get(enemy.id));
+    if (cry) {
+      playFrom(cry, [{ opacity: 0 }, { opacity: 1 }], { delay: alarm, duration: GARRISON_SHOW.popMs }, elapsed);
+      counter.appendChild(cry);
+    }
+  } else if (view.alarmed?.has(enemy.id)) {
+    const cry = cryBubble(view.cries?.get(enemy.id));
+    if (cry) counter.appendChild(cry);
+    const node = marker('marker-spotted', ...alarmAt, GARRISON_SHOW.alarmSize);
+    node.setAttribute('pointer-events', 'all');
+    node.dataset.q = enemy.q;
+    node.dataset.r = enemy.r;
+    node.addEventListener('mouseenter', () => layers.handlers.onEnemyMarkerHover?.(enemy.id, node));
+    node.addEventListener('mouseleave', () => layers.handlers.onMarkerLeave?.());
+    node.addEventListener('click', () => layers.handlers.onHexClick(enemy.q, enemy.r));
+    counter.appendChild(node);
+  }
+}
+
+/** What one of our men's counters wears over its face, on either board. */
+export function markMan(layers, counter, unit, state, view) {
+  // Under the mouse (M23): the dashed ring a hovered enemy wears, his card in the readout.
+  if (unit.id === view.hoverManId && unit.id !== state.selectedUnitId) hoverRing(counter);
+  if (view.aidTargetIds?.has(unit.id)) targetRing(counter);
+  // In an enemy's sights, and fired on as things stand (M45): a crosshair
+  // throbs over him until he has broken contact.
+  if (view.firedOn?.has(unit.id)) {
+    const size = CUE.sightsSize;
+    const sights = el('g', { class: 'nd-point', 'pointer-events': 'none', opacity: CUE.sightsOpacity });
+    sights.appendChild(marker('marker-aim', (COUNTER.size - size) / 2 - 2, (COUNTER.size - size) / 2 - 2, size));
+    counter.appendChild(sights);
+  }
+  // In contact top right, where the eye goes first; his condition top left.
+  // Each marker has a rollover saying what it means (M11).
+  if (unit.inContact) counter.appendChild(hoverMarker(layers, 'marker-spotted', 38, -12, unit));
+  if (unit.hits > 0 && !unit.stabilised) counter.appendChild(hoverMarker(layers, 'marker-wounded', -6, -12, unit));
+  if (unit.hidden) counter.appendChild(hoverMarker(layers, 'marker-hidden', MARKER.hiddenAt.x, MARKER.hiddenAt.y, unit));
+  // Faint on any man who could swim from here with his turn unspent, full
+  // on the selected man who can swim now (M49b).
+  const swim = view.swimMarks?.get(unit.id);
+  if (swim) {
+    const wave = hoverMarker(layers, 'marker-swim', MARKER.swimAt.x, MARKER.swimAt.y, unit);
+    if (swim === 'faint') wave.setAttribute('opacity', MARKER.swimFaint);
+    counter.appendChild(wave);
+  }
+  // Too far from the way out to make it before the night ends (M46).
+  if (view.late?.has(unit.id)) counter.appendChild(hoverMarker(layers, 'marker-late', CUE.lateAt.x, CUE.lateAt.y, unit, CUE.lateSize));
+  // The orders on the right, beside the AP they add to, clear of the rank flash (M12).
+  // One chevron for the ordinary orders, two for the strongest, beside him.
+  // Smaller since M14's blue AP dots say the same (M15: it outshone Dutch's own rank flash),
+  // centred where it was.
+  if (unit.commandBonus > 0) {
+    const size = MARKER.size * MARKER.ordersScale;
+    counter.appendChild(hoverMarker(layers, ordersMarkerId(unit.commandBonus), 51 - size / 2, 31 - size / 2, unit, size));
+  }
 }
 
 // --- target rings (SPEC.md §11) --------------------------------------------------
@@ -1187,10 +1215,10 @@ function throbbing(layers, key, now) {
  * kit, with a blue ring round each run to choose from, or round the one
  * chosen (M46, the operator's: in red it read as one with the targets' rings).
  */
-function drawDropCue(layers, cue, names, place = null, now = 0) {
+export function drawDropCue(layers, cue, names, place = null, now = 0) {
   // Where it centres is a hex in data/layout.json (M48k; each map's `dropCueAt`
   // since M29b), or with none the middle of the runs' names.
-  const at = place?.at && axialToPixel(place.at[0], place.at[1], layers.map.hexSize);
+  const at = place?.at && spot(layers, { q: place.at[0], r: place.at[1] });
   const x = at ? at.x : names.reduce((sum, p) => sum + p.x, 0) / names.length;
   const y = at ? at.y : names.reduce((sum, p) => sum + p.y, 0) / names.length;
   // Said for as many runs as the map has (M48b, the operator's: "press 1-3"
@@ -1229,11 +1257,11 @@ function drawDropCue(layers, cue, names, place = null, now = 0) {
  * Once the stick is down (M21): a pen ring round each man who can act, until
  * the player first selects one, and a note over the topmost saying so.
  */
-function drawSelectCue(layers, state, now, { men: forMen = true, canisters = false, canisterCue = null } = {}) {
+export function drawSelectCue(layers, state, now, { men: forMen = true, canisters = false, canisterCue = null } = {}) {
   const { map } = layers;
   const men = state.units.filter((u) => u.landed && !u.dead && !u.out && u.ap > 0);
   if (!men.length) return;
-  const points = men.map((u) => axialToPixel(u.q, u.r, map.hexSize));
+  const points = men.map((u) => spot(layers, u));
   // Each ring throbs about its own man (M22, the operator's: one group for
   // all of them swelled from the group's middle, so the rings slid off the
   // counters), at half strength. Not while the drop is still being shown,
@@ -1247,7 +1275,7 @@ function drawSelectCue(layers, state, now, { men: forMen = true, canisters = fal
   }
   // The note in the middle of the men (M22, the operator's; over the topmost
   // until then), kept on the board.
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   const middle = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
   // The lettering is wider than half its size a letter (M33b, the operator's:
   // men down by the west edge put the C of CLICK off the map).
@@ -1441,7 +1469,7 @@ function drawCanisterCue(layers, state, startNote, landing = null, now = 0) {
  */
 function drawChargeNote(layers, note) {
   const { map } = layers;
-  const at = labelPoint(map, note.hexes);
+  const at = labelPoint(layers, note.hexes);
   const edge = boardEdges(map);
   const size = CUE.chargeNoteSize;
   const width = Math.max(...note.lines.map((l) => l.length)) * size * CUE.noteAdvance;
@@ -1799,7 +1827,7 @@ function drawPowerCut(layers, objective, elapsed) {
   if (elapsed > POWER_CUT.ms) return;
   const { map } = layers;
   const art = objectiveArt(objective);
-  const centre = labelPoint(map, objective.hexes);
+  const centre = labelPoint(layers, objective.hexes);
   const origin = { x: centre.x - art.width / 2, y: centre.y - art.height / 2 };
   // Held steps, one every POWER_CUT.stepMs, then nothing.
   const flicker = (values) => values.map((opacity, i) => ({ opacity, offset: Math.min(1, (i * POWER_CUT.stepMs) / POWER_CUT.ms), easing: 'steps(1, end)' }))
@@ -1836,18 +1864,15 @@ function drawPowerCut(layers, objective, elapsed) {
 // --- motion (SPEC.md §11: stepped, never eased) --------------------------------
 
 /**
- * A man who has just moved travels his path to where he now stands: quickly,
- * at a steady pace, and stops dead — no easing (SPEC.md §11). The path is the
- * hexes he entered this turn after the one he was last drawn on. A redraw
- * part-way through carries the journey on from where it was. A man appearing
- * for the first time (the drop) simply appears.
+ * The journey `layers` remembers a piece to be on, begun when it was first
+ * drawn on a new hex: { path, duration, elapsed }, or null if it stands still.
  */
-function travel(layers, mover, unit, now, key, trailOf, msPerHex) {
+export function recallTravel(layers, unit, now, key, trailOf, msPerHex) {
   const where = hexKey(unit.q, unit.r);
   const last = layers.motion.get(key);
   if (!last) {
     layers.motion.set(key, { where, since: -Infinity, path: [], at: { q: unit.q, r: unit.r } });
-    return;
+    return null;
   }
   if (last.where !== where) {
     const trail = trailOf ?? [];
@@ -1861,7 +1886,21 @@ function travel(layers, mover, unit, now, key, trailOf, msPerHex) {
   const journey = layers.motion.get(key);
   const duration = (journey.path.length - 1) * (journey.msPerHex ?? msPerHex);
   const elapsed = now - journey.since;
-  if (!(duration > 0) || elapsed >= duration || typeof mover.animate !== 'function') return;
+  if (!(duration > 0) || elapsed >= duration) return null;
+  return { path: journey.path, duration, elapsed };
+}
+
+/**
+ * A man who has just moved travels his path to where he now stands: quickly,
+ * at a steady pace, and stops dead — no easing (SPEC.md §11). The path is the
+ * hexes he entered this turn after the one he was last drawn on. A redraw
+ * part-way through carries the journey on from where it was. A man appearing
+ * for the first time (the drop) simply appears.
+ */
+function travel(layers, mover, unit, now, key, trailOf, msPerHex) {
+  const journey = recallTravel(layers, unit, now, key, trailOf, msPerHex);
+  if (!journey || typeof mover.animate !== 'function') return;
+  const { duration, elapsed } = journey;
   const end = axialToPixel(unit.q, unit.r, layers.map.hexSize);
   const frames = journey.path.map((h) => {
     const p = axialToPixel(h.q, h.r, layers.map.hexSize);
@@ -1876,7 +1915,7 @@ function travel(layers, mover, unit, now, key, trailOf, msPerHex) {
  * about a hex and fades out over his body. Drawing memory like a move, so a
  * redraw part-way carries on; it is forgotten once done.
  */
-function drawDeath(layers, unit, number, now) {
+export function drawDeath(layers, unit, number, now) {
   const death = layers.deaths.get(unit.id);
   if (!death) return;
   const elapsed = now - death.since;
@@ -1884,7 +1923,7 @@ function drawDeath(layers, unit, number, now) {
     layers.deaths.delete(unit.id);
     return;
   }
-  const ghost = drawCounter({ ...unit, dead: false, hidden: false, q: death.q, r: death.r }, number, layers.map, false);
+  const ghost = drawCounter({ ...unit, dead: false, hidden: false, q: death.q, r: death.r }, number, layers.map, false, layers.standing?.(death));
   ghost.setAttribute('pointer-events', 'none');
   const holder = el('g', {});
   holder.appendChild(ghost);
@@ -2085,7 +2124,7 @@ function drawArt(layers, state, view) {
   for (const objective of state.objectives) {
     const art = objectiveArt(objective);
     if (!art) continue;
-    const at = labelPoint(map, objective.hexes);
+    const at = labelPoint(layers, objective.hexes);
     // Its lead to its charge point first, so it runs out from under the
     // picture (M33b, the operator's: the bowser's hose lay over the bowser).
     if (art.hose && !objective.destroyed) drawHose(layers, objective);
@@ -2185,19 +2224,8 @@ export function turnTo(lie, p) {
   return ((along - lie + 540) % 360) - 180;
 }
 
-/**
- * The goods train (M34, SPEC.md §7): a car on each hex it covers, turned
- * along the railway there. Scenery: it is in the art, under every counter.
- * `train` is train.js trainAt's, with the railway's `line`, its `speed` and
- * `length`, and whether each car lies over water (main.js).
- *
- * It runs to where the turn has put it (M35): drawing memory like a move, so
- * a redraw part-way carries the journey on. It comes on from off the board,
- * and its tail runs off the far edge after the engine; a wrecked car keeps
- * to the line until it gets there, then is thrown off it.
- */
-function drawTrain(layers, train, now) {
-  const { map } = layers;
+/** What `layers` remembers of the train: `layers.train` = what to show, from where, since when. */
+export function recallTrain(layers, train, now) {
   const memory = layers.train;
   if (train) {
     // Nothing drawn yet this game: it stands where it is. Else it has moved
@@ -2211,6 +2239,22 @@ function drawTrain(layers, train, now) {
   } else if (!memory?.shown || memory.last) {
     layers.train = { last: null, shown: null };
   }
+}
+
+/**
+ * The goods train (M34, SPEC.md §7): a car on each hex it covers, turned
+ * along the railway there. Scenery: it is in the art, under every counter.
+ * `train` is train.js trainAt's, with the railway's `line`, its `speed` and
+ * `length`, and whether each car lies over water (main.js).
+ *
+ * It runs to where the turn has put it (M35): drawing memory like a move, so
+ * a redraw part-way carries the journey on. It comes on from off the board,
+ * and its tail runs off the far edge after the engine; a wrecked car keeps
+ * to the line until it gets there, then is thrown off it.
+ */
+function drawTrain(layers, train, now) {
+  const { map } = layers;
+  recallTrain(layers, train, now);
   const { shown, since, from } = layers.train;
   if (!shown) return;
   const journey = trainJourney(map, shown, from);
@@ -2265,7 +2309,7 @@ function drawTrain(layers, train, now) {
   });
 }
 
-function drawSites(layers, state, view) {
+export function drawSites(layers, state, view) {
   const { map } = layers;
   const areaOf = (hexes) => new Map(hexes.map((h) => [hexKey(h.q, h.r), h]));
 
@@ -2278,9 +2322,9 @@ function drawSites(layers, state, view) {
   } else {
     drawAreaEdge(layers, layers.sites, areaOf(view.exfil), [[EXFIL.casing, EXFIL.casingWidth], [EXFIL.stroke, EXFIL.width]]);
   }
-  const exfilAt = labelPoint(map, view.exfil);
+  const exfilAt = labelPoint(layers, view.exfil);
   const exfilWords = view.exfilLabel ?? 'EXFIL';
-  const exfilLabelAt = labelInside(map, exfilAt, exfilWords);
+  const exfilLabelAt = labelInside(layers, exfilAt, exfilWords);
   // Moved by data/layout.json's `names.exfil`, in hex radii (art only; the map's `exfilLabelNudge` before M59d).
   const [lx, ly] = (view.labels?.names?.exfil ?? [0, 0]).map((v) => v * map.hexSize);
   const exfilLabel = casedText(exfilWords, exfilLabelAt.x + lx, exfilLabelAt.y + ly, view.exfilShut ? EXFIL.shutStroke : EXFIL.label);
@@ -2291,7 +2335,7 @@ function drawSites(layers, state, view) {
   if (view.goOut) {
     fillArea(layers, areaOf(view.exfil), CUE.goOpacity, CUE.go, pulsing(layers, 'nd-pulse-slow', 'go'));
     if (view.goOut.words) {
-      const edge = boardEdges(map);
+      const edge = edgesOf(layers);
       const size = CUE.goNoteSize;
       const half = view.goOut.words.length * size * CUE.noteAdvance / 2;
       const x = Math.min(Math.max(exfilAt.x, edge.left + half + CUE.noteEdgeGap), edge.right - half - CUE.noteEdgeGap);
@@ -2328,7 +2372,7 @@ function drawSites(layers, state, view) {
       [OBJECTIVE.casing, OBJECTIVE.casingWidth], [OBJECTIVE.stroke, OBJECTIVE.width],
     ]);
     layers.sites.appendChild(outline);
-    const at = labelPoint(map, objective.hexes);
+    const at = labelPoint(layers, objective.hexes);
     // The star marks what the win needs (M28: the win's targets, from main.js).
     const needed = view.winTargetIds.has(objective.id);
     const name = needed ? `${objective.label.toUpperCase()} ★` : objective.label.toUpperCase();
@@ -2362,7 +2406,7 @@ function drawSites(layers, state, view) {
     // points (M12), so "cut the line" has a line to cut; cut or blown, they hang snapped.
     if (objectiveArt(objective)?.wires) drawWires(layers, objective);
     if (objective.destroyed) {
-      const at = stampPoint(map, state, objective);
+      const at = stampPoint(layers, state, objective);
       layers.highlight.appendChild(el('use', {
         href: '#stamp-destroyed',
         x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
@@ -2377,8 +2421,8 @@ function drawSites(layers, state, view) {
       // A charge set here is drawn in the point's place, below (M26d); one
       // gone off is spent, its scorch left to say so (M49d).
       if (state.charges.some((c) => c.q === h.q && c.r === h.r) || (objective.spent ?? []).some((s) => s.q === h.q && s.r === h.r)) continue;
-      const p = axialToPixel(h.q, h.r, map.hexSize);
-      const inset = layers.corners.map((c) => `${p.x + c.x * OBJECTIVE.pointInset},${p.y + c.y * OBJECTIVE.pointInset}`).join(' ');
+      const p = spot(layers, h);
+      const inset = layers.corner ? layers.corners.map((_, i) => layers.corner(h.q, h.r, i, OBJECTIVE.pointInset)).map((c) => `${c.x},${c.y}`).join(' ') : layers.corners.map((c) => `${p.x + c.x * OBJECTIVE.pointInset},${p.y + c.y * OBJECTIVE.pointInset}`).join(' ');
       // A target with a lead to its point (the bowser, the bomb store) is
       // not stood on, and its point sits among its neighbours' (M33b, the
       // operator's: men were sent at the bomb store itself): that point is
@@ -2392,7 +2436,7 @@ function drawSites(layers, state, view) {
         'stroke-dasharray': lead ? OBJECTIVE.leadPointDash : OBJECTIVE.pointDash, 'stroke-linejoin': 'round',
       }));
       const size = OBJECTIVE.pointIconSize;
-      const { x, y } = pointIconAt(map, objective, h);
+      const { x, y } = pointIconAt(layers, objective, h);
       if (lead) {
         point.appendChild(el('circle', { cx: x, cy: y, r: OBJECTIVE.leadRingRadius, fill: 'none', stroke: OBJECTIVE.casing, 'stroke-width': OBJECTIVE.leadRingWidth + 3 }));
         point.appendChild(el('circle', { cx: x, cy: y, r: OBJECTIVE.leadRingRadius, fill: 'none', stroke, 'stroke-width': OBJECTIVE.leadRingWidth }));
@@ -2408,13 +2452,13 @@ function drawSites(layers, state, view) {
   // open, the set one read as unchanged), and a token with the turns left.
   for (const charge of state.charges) {
     const objective = state.objectives.find((o) => o.id === charge.objectiveId);
-    const at = objective ? pointIconAt(map, objective, charge) : axialToPixel(charge.q, charge.r, map.hexSize);
+    const at = objective ? pointIconAt(layers, objective, charge) : spot(layers, charge);
     const size = OBJECTIVE.pointIconSize;
     layers.tokens.appendChild(el('use', { href: '#marker-charge', x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }));
     const watch = MARKER.fuseSize;
     // Up beside the satchel, toward the middle of the hex, so it sits on the
     // man's counter and neither hides the satchel nor a target's name.
-    const side = at.x <= axialToPixel(charge.q, charge.r, map.hexSize).x ? 1 : -1;
+    const side = at.x <= spot(layers, charge).x ? 1 : -1;
     const wx = side > 0 ? at.x + size * 0.3 : at.x - size * 0.3 - watch;
     layers.tokens.appendChild(el('use', { href: `#${fuseMarkerId(charge.fuse, charge.length ?? charge.fuse)}`, x: wx, y: at.y - watch * 0.95, width: watch, height: watch }));
   }
@@ -2425,8 +2469,9 @@ function drawSites(layers, state, view) {
  * not dead centre (M12), nudged clear of the objective's own art where
  * map.json says (M14). A charge set on the point is drawn in the same place.
  */
-function pointIconAt(map, objective, h) {
-  const p = axialToPixel(h.q, h.r, map.hexSize);
+function pointIconAt(layers, objective, h) {
+  const { map } = layers;
+  const p = spot(layers, h);
   const v = towardObjective(map, h, objective);
   const shift = map.hexSize * OBJECTIVE.pointIconShift;
   const [nx, ny] = map.objectives.find((o) => o.id === objective.id)?.pointNudge?.[`${h.q},${h.r}`] ?? [0, 0];
@@ -2456,11 +2501,11 @@ function towardObjective(map, hex, objective) {
 function drawHose(layers, objective) {
   const { map } = layers;
   const art = objectiveArt(objective);
-  const centre = labelPoint(map, objective.hexes);
+  const centre = labelPoint(layers, objective.hexes);
   const from = { x: centre.x - art.width / 2 + art.hose.x, y: centre.y - art.height / 2 + art.hose.y };
   const g = el('g', {});
   for (const h of objective.chargeHexes) {
-    const to = pointIconAt(map, objective, h);
+    const to = pointIconAt(layers, objective, h);
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     // The bomb store's (M33): a trolley's rails and sleepers, dead straight.
     if (art.hose.style === 'rails') {
@@ -2502,11 +2547,11 @@ function drawHose(layers, objective) {
 function drawWires(layers, objective) {
   const { map } = layers;
   const art = objectiveArt(objective);
-  const centre = labelPoint(map, objective.hexes);
+  const centre = labelPoint(layers, objective.hexes);
   const standard = { x: centre.x - art.width / 2 + art.wires.x, y: centre.y - art.height / 2 + art.wires.y };
   const g = el('g', {});
   for (const h of objective.chargeHexes) {
-    const p = axialToPixel(h.q, h.r, map.hexSize);
+    const p = spot(layers, h);
     const v = towardObjective(map, h, objective);
     const pole = { x: p.x - v.x * map.hexSize * WIRES.poleAway, y: p.y - v.y * map.hexSize * WIRES.poleAway };
     const size = WIRES.poleSize;
@@ -2535,6 +2580,8 @@ function drawWires(layers, objective) {
 }
 
 function fillArea(layers, area, opacity, fill = BLAST.fill, into = layers.sites) {
+  // The iso board lays its colour on the ground itself.
+  if (layers.fill) return layers.fill(area, opacity, fill);
   const { corners, map } = layers;
   for (const { q, r } of area.values()) {
     into.appendChild(el('polygon', {
@@ -2554,8 +2601,8 @@ function pulsing(layers, className, key) {
 }
 
 /** The middle of a group of hexes, in pixels, and the top row's centre line. */
-function labelPoint(map, hexes) {
-  const points = hexes.map((h) => axialToPixel(h.q, h.r, map.hexSize));
+function labelPoint(layers, hexes) {
+  const points = hexes.map((h) => spot(layers, h));
   return {
     x: points.reduce((n, p) => n + p.x, 0) / points.length,
     y: points.reduce((n, p) => n + p.y, 0) / points.length,
@@ -2570,8 +2617,9 @@ function labelPoint(map, hexes) {
  * its sides. A way out at the board's edge lost its EXFIL off the top (the
  * operator's, M58), as the airfield's had needed a nudge at M29c.
  */
-function labelInside(map, at, content, lift = 0.6) {
-  const edge = boardEdges(map);
+function labelInside(layers, at, content, lift = 0.6) {
+  const { map } = layers;
+  const edge = edgesOf(layers);
   const above = at.top - map.hexSize * lift;
   const y = above - OBJECTIVE.labelSize < edge.top ? at.bottom + map.hexSize * (lift + 0.35) + OBJECTIVE.labelSize : above;
   const half = content.length * OBJECTIVE.labelSize * 0.36;
@@ -2619,8 +2667,8 @@ function hoverMarker(layers, id, x, y, unit, size = MARKER.size) {
 
 // Things left on the ground sit in a lower corner of their hex, a body to one
 // side and dropped charges to the other, so both show when they share it.
-function drawOnGround(layers, id, at, side, size = MARKER.groundSize, offset = MARKER.groundOffset, extra = {}) {
-  const p = axialToPixel(at.q, at.r, layers.map.hexSize);
+export function drawOnGround(layers, id, at, side, size = MARKER.groundSize, offset = MARKER.groundOffset, extra = {}) {
+  const p = spot(layers, at);
   const node = el('use', {
     ...extra,
     href: `#${id}`, x: p.x + side * offset.x - size / 2, y: p.y + offset.y - size / 2, width: size, height: size,
@@ -2645,8 +2693,8 @@ function drawCanisterDots(layers, canister, count) {
 // A parachute (SPEC.md §9) sits toward a corner of its hex, on the ground under
 // the counters and the targets' words (M49d); the corner keeps most of it clear
 // of a man standing on it.
-function drawParachute(layers, chute) {
-  const p = axialToPixel(chute.q, chute.r, layers.map.hexSize);
+export function drawParachute(layers, chute) {
+  const p = spot(layers, chute);
   const size = MARKER.size;
   // Inside its hex, toward one of its corners (M13: on the left edge it sat on
   // the hex lines). Which corner is fixed by the man's id, so it never moves
@@ -2728,7 +2776,7 @@ function drawHighlight(layers, hex) {
 // Hovering a run's name shows its description (SPEC.md §11), through the
 // handlers given to createBoard.
 
-function drawDrop(layers, drop) {
+export function drawDrop(layers, drop) {
   const { map } = layers;
   if (drop.area) {
     fillArea(layers, drop.area, DROP.areaOpacity, DROP.areaFill);
@@ -2737,8 +2785,8 @@ function drawDrop(layers, drop) {
   const tabs = [];
   for (const run of [...drop.runs].sort((a, b) => Number(a.selected) - Number(b.selected))) {
     const group = el('g', { opacity: run.selected ? 1 : DROP.idleOpacity });
-    const a = axialToPixel(run.from.q, run.from.r, map.hexSize);
-    const b = axialToPixel(run.to.q, run.to.r, map.hexSize);
+    const a = spot(layers, run.from);
+    const b = spot(layers, run.to);
     group.appendChild(polyline([a, b], { stroke: DROP.casing, 'stroke-width': DROP.casingWidth }));
     group.appendChild(polyline([a, b], { stroke: DROP.stroke, 'stroke-width': DROP.width, 'stroke-dasharray': DROP.dash }));
     group.appendChild(arrow(b, a, DROP.stroke, DROP.width, DROP.windHead));
@@ -2767,7 +2815,7 @@ function drawDrop(layers, drop) {
 
     if (run.selected) {
       run.jumps.forEach((j, i) => {
-        const p = axialToPixel(j.q, j.r, map.hexSize);
+        const p = spot(layers, j);
         group.appendChild(el('circle', { cx: p.x, cy: p.y, r: DROP.jumpRadius, fill: DROP.jumpFill, stroke: DROP.stroke, 'stroke-width': 2 }));
         group.appendChild(text(String(i + 1), { x: p.x, y: p.y + 1, 'font-size': 13, 'font-weight': 'bold', fill: DROP.jumpText }));
       });
@@ -2815,10 +2863,10 @@ function arrow(tip, from, stroke, width, size) {
 
 // SPEC.md §6: an enemy holding contact faces its man, and the board says who
 // has whom with a dashed line to the hex it saw him on.
-function drawWatch(layers, enemy) {
+export function drawWatch(layers, enemy) {
   const { map } = layers;
-  const a = axialToPixel(enemy.q, enemy.r, map.hexSize);
-  const b = axialToPixel(enemy.watching.q, enemy.watching.r, map.hexSize);
+  const a = spot(layers, enemy);
+  const b = spot(layers, enemy.watching);
   layers.routes.appendChild(polyline([a, b], { stroke: WATCH.casing, 'stroke-width': WATCH.casingWidth }));
   layers.routes.appendChild(polyline([a, b], {
     stroke: WATCH.stroke, 'stroke-width': WATCH.width, 'stroke-dasharray': WATCH.dash,
@@ -2856,7 +2904,7 @@ function drawThrow(layers, preview) {
 }
 
 // Where the action being aimed can go.
-function drawTargets(layers, targets) {
+export function drawTargets(layers, targets) {
   drawAreaEdge(layers, layers.reachable, targets, [
     [TARGET.casing, TARGET.casingWidth],
     [TARGET.stroke, TARGET.width],
@@ -2893,15 +2941,15 @@ function drawVision(layers, visionById, hoverEnemy) {
   ]);
 }
 
-function drawRoute(layers, route) {
+export function drawRoute(layers, route) {
   const { map } = layers;
-  const points = route.hexes.map((h) => axialToPixel(h.q, h.r, map.hexSize));
+  const points = route.hexes.map((h) => spot(layers, h));
   layers.routes.appendChild(polyline(points, { stroke: ROUTE.casing, 'stroke-width': ROUTE.casingWidth }));
   layers.routes.appendChild(polyline(points, {
     stroke: ROUTE.stroke, 'stroke-width': ROUTE.width, 'stroke-dasharray': ROUTE.dash,
   }));
   for (const w of route.waypoints) {
-    const p = axialToPixel(w.q, w.r, map.hexSize);
+    const p = spot(layers, w);
     const size = ROUTE.waypointSize;
     layers.routes.appendChild(el('rect', {
       x: p.x - size / 2, y: p.y - size / 2, width: size, height: size,
@@ -2928,13 +2976,13 @@ function drawContact(layers, contact) {
 // means that hex gets him spotted. A hex no enemy can see gets no pips. The
 // last hex with pips has a pen note saying what they are (M19).
 
-function drawRisk(layers, plan, risk, { enemies = [], cover = null, now = 0 } = {}) {
+export function drawRisk(layers, plan, risk, { enemies = [], cover = null, now = 0 } = {}) {
   const { map } = layers;
   const noted = risk.findLastIndex((r, i) => r && i < plan.path.length);
   // Who sees him on the noted hex (M45): a line from that enemy to it.
   const watcher = noted >= 0 ? enemies.find((e) => e.id === risk[noted].enemyId) : null;
   if (watcher) {
-    const a = axialToPixel(watcher.q, watcher.r, map.hexSize), b = axialToPixel(plan.path[noted].q, plan.path[noted].r, map.hexSize);
+    const a = spot(layers, watcher), b = spot(layers, plan.path[noted]);
     const spotted = risk[noted].spotted;
     layers.risk.appendChild(polyline([a, b], {
       stroke: spotted ? RISK.sightSpotted : RISK.sightSeen, 'stroke-width': RISK.sightWidth, opacity: RISK.sightOpacity,
@@ -2943,7 +2991,7 @@ function drawRisk(layers, plan, risk, { enemies = [], cover = null, now = 0 } = 
   }
   // The cover where the move ends, as a shield (M45).
   if (cover) {
-    const p = axialToPixel(cover.q, cover.r, map.hexSize);
+    const p = spot(layers, cover);
     layers.risk.appendChild(el('use', {
       href: `#marker-cover-${cover.cover}`, x: p.x + RISK.shieldAt.x, y: p.y + RISK.shieldAt.y, width: RISK.shieldSize, height: RISK.shieldSize, 'pointer-events': 'none',
     }));
@@ -2955,7 +3003,7 @@ function drawRisk(layers, plan, risk, { enemies = [], cover = null, now = 0 } = 
   plan.path.forEach((hex, i) => {
     const result = risk[i];
     if (!result) return;
-    const at = axialToPixel(hex.q, hex.r, map.hexSize);
+    const at = spot(layers, hex);
     // Spotted there: a marker-pen cross over the hex, under the step count.
     if (result.spotted) {
       const s = RISK.crossSize;
@@ -3008,7 +3056,7 @@ function drawRiskNote(layers, at, y, width, result) {
   const lines = result.spotted
     ? [`${result.threshold} of ${result.threshold} dots:`, "he's spotted"]
     : [`${Math.max(0, result.score)} of ${result.threshold} dots:`, `${result.threshold} and he's spotted`];
-  const right = at.x + width / 2 + RISK.noteGap + RISK.noteRoom <= boardEdges(layers.map).right;
+  const right = at.x + width / 2 + RISK.noteGap + RISK.noteRoom <= edgesOf(layers).right;
   const lead = RISK.noteSize * RISK.noteLeading;
   const note = text('', {
     'text-anchor': right ? 'start' : 'end', 'dominant-baseline': 'middle',
@@ -3094,14 +3142,21 @@ function drawReachable(layers, reachable, wash = null) {
  * left open: the border closes the area, and stroking them drew a sawtooth
  * past it.
  */
-function drawAreaEdge(layers, layer, area, strokes, extra = {}) {
+export function drawAreaEdge(layers, layer, area, strokes, extra = {}) {
   const { corners, map } = layers;
   const edges = edgeCorners(corners, map.hexSize);
   let outline = '';
   for (const { q, r } of area.values()) {
     const center = axialToPixel(q, r, map.hexSize);
     NEIGHBOR_DIRS.forEach((d, dir) => {
-      if (area.has(hexKey(q + d.q, r + d.r)) || !isInPlay(map, q + d.q, r + d.r)) return;
+      if (area.has(hexKey(q + d.q, r + d.r))) return;
+      // On paper the board's own edge closes it; the iso board's land runs on past that.
+      if (!layers.corner && !isInPlay(map, q + d.q, r + d.r)) return;
+      if (layers.corner) {
+        const [a, b] = edges[dir].map((i) => layers.corner(q, r, i));
+        outline += `M${a.x},${a.y} L${b.x},${b.y} `;
+        return;
+      }
       const [a, b] = edges[dir].map((i) => corners[i]);
       outline += `M${center.x + a.x},${center.y + a.y} L${center.x + b.x},${center.y + b.y} `;
     });
@@ -3118,9 +3173,9 @@ function drawAreaEdge(layers, layer, area, strokes, extra = {}) {
 // SPEC.md §4: hovering a hex with a trooper selected draws the path and shows
 // the total AP cost. The risk pips for the same path are drawRisk, above.
 
-function drawPlan(layers, plan, risk) {
+export function drawPlan(layers, plan, risk) {
   const { map } = layers;
-  const points = plan.path.map((hex) => axialToPixel(hex.q, hex.r, map.hexSize));
+  const points = plan.path.map((hex) => spot(layers, hex));
   const split = plan.affordableUpTo;
   // The first step on which he would be spotted: the line is red into it and
   // on from it, blue before it.
@@ -3442,8 +3497,8 @@ export function drawHelpScene(svg, map, frame, cast) {
   // The way out, and the target with its charge points, as drawSites prints them.
   if (frame.exfil.length) {
     drawAreaEdge(layers, layers.sites, areaOf(frame.exfil), [[EXFIL.casing, EXFIL.casingWidth], [EXFIL.stroke, EXFIL.width]]);
-    const at = labelPoint(map, frame.exfil);
-    const exfilLabelAt = labelInside(map, at, 'EXFIL');
+    const at = labelPoint(layers, frame.exfil);
+    const exfilLabelAt = labelInside(layers, at, 'EXFIL');
     layers.sites.appendChild(casedText('EXFIL', exfilLabelAt.x, exfilLabelAt.y, EXFIL.label));
   }
   if (frame.blast) {
@@ -3453,7 +3508,7 @@ export function drawHelpScene(svg, map, frame, cast) {
   const objective = frame.objective;
   if (objective) {
     drawAreaEdge(layers, layers.sites, areaOf(objective.hexes), [[OBJECTIVE.casing, OBJECTIVE.casingWidth], [OBJECTIVE.stroke, OBJECTIVE.width]]);
-    const at = labelPoint(map, objective.hexes);
+    const at = labelPoint(layers, objective.hexes);
     // Over the move range's outline, which would otherwise cross it in so small a board.
     layers.effects.appendChild(casedText(objective.label, at.x, at.top - map.hexSize * OBJECTIVE.labelLift, OBJECTIVE.primaryLabel));
     if (objective.destroyed) {

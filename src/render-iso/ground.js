@@ -63,7 +63,7 @@ export function groundHeight(map) {
 
 /**
  * The land, its cover and its buildings, and one group for each objective, so
- * a target can change on its own: { land, targets: Map(id -> Group) }.
+ * a target can change on its own: { land, targets: Map(id -> { whole, wreck }) }.
  */
 export function buildGround(map, view) {
   const look = mapLook(map);
@@ -199,7 +199,11 @@ export function buildGround(map, view) {
   }
 
   const targets = new Map();
-  for (const o of map.objectives) targets.set(o.id, buildTarget(map, view, o));
+  for (const o of map.objectives) {
+    const whole = buildTarget(map, view, o), wreck = buildWreck(view, o, some);
+    wreck.visible = false;
+    targets.set(o.id, { whole, wreck });
+  }
   return { land: baker.mesh(), targets };
 }
 
@@ -213,6 +217,38 @@ function buildTarget(map, view, o) {
   else if (hasModel(o.art ?? o.kind)) baker.model(o.art ?? o.kind, mid);
   // What has no iso art yet is a plain block on each of its hexes.
   else for (const p of at) baker.part('box', 'concrete', [[0, 0, 0], [3, 3, 1.4]], p);
+  return baker.mesh();
+}
+
+/** What is left of it: a bridge with its middle in the water, anything else a burnt heap on each of its hexes. */
+function buildWreck(view, o, some) {
+  const baker = new Baker();
+  const at = o.hexes.map(([q, r]) => view.ground(q, r));
+  if (o.kind === 'bridge') {
+    const [a, b] = [at[0], at.at(-1)];
+    const mid = { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 };
+    const half = (Math.hypot(b.x - a.x, b.z - a.z) + 2 * APOTHEM + 0.7) / 2;
+    const turn = -Math.atan2(b.z - a.z, b.x - a.x);
+    for (const e of [-1, 1]) {
+      const parts = [
+        ['box', 'stone', [e * (half - 0.7), 0, -2.8], [1.15, 3.8, 2.5]], ['box', 'stone', [(e * half) / 3, 0, -2.8], [1.15, 3.6, 2.0]],
+        ['box', 'gunmetal', [e * (half - 1.4), 0, -0.12], [2.6, 3.1, 0.24]],
+        ['box', 'gunmetal', [e * (half - 4.9), 0, -1.1], [5.2, 3.1, 0.24], { tilt: -e * 22 }],
+        ['limb', 'steel', [e * (half - 2.4), 1.6, 0], [e * (half - 5.6), 1.9, 0.5], 0.09, 0.09],
+        ['limb', 'steel', [e * (half - 2.2), -1.6, 0], [e * (half - 4.2), -1.4, 1.1], 0.09, 0.09],
+        ['limb', 'steel', [e * (half - 5.2), -1.5, -0.9], [e * (half - 6.8), -1.7, 0.4], 0.08, 0.08],
+      ];
+      for (const [shape, material, ...rest] of parts) baker.part(shape, material, rest, mid, turn);
+    }
+    return baker.mesh();
+  }
+  for (const p of at) {
+    baker.add(POST, lift(p.x, p.y + 0.03, p.z, 2.2, 0.05, 2.2), '#2A2622');
+    for (let i = 0; i < 9; i++) {
+      const [w, h] = [some(0.4, 1.3), some(0.2, 0.7)];
+      baker.add(BOX, lift(p.x + some(-1.6, 1.6), p.y + h / 2, p.z + some(-1.4, 1.2), w, h, some(0.3, 0.9), some(0, 3)), i % 3 ? '#3A342E' : '#5E554A');
+    }
+  }
   return baker.mesh();
 }
 

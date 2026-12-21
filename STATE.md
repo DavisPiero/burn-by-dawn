@@ -4,32 +4,32 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I2, the grey-box, begun on `i2-grey-box`; stopped for the operator to pick the camera's angle.
+Last updated: 22 Dec 2026: I2, the grey-box, built on `i2-grey-box` and waiting for the operator's sign-off.
 
 ## Where we are
 
 - **`main` is M62 plus I0, I0b, I3b and I1.** The game looks and plays as M62; the iso look so far is stills
   (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
-- **I1** (merged): the game asks the board for everything through one list of
-  calls (ART-ISO.md, The board contract), the ten seams closed, `?skin=iso` / `?skin=paper`, and a test
-  that both boards keep the contract. The iso board is a stand-in that draws paper until I2. Nothing looks
-  different: the page matched `main` exactly and the bot's output is byte-identical to M62's.
+- **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
+- **I2** (on `i2-grey-box`, not merged): France plays from the drop to the back page on a 3D board of plain
+  blocks, at 50 degrees (the operator's pick). BOARD in the gear menu switches ISOMETRIC / PAPER at any time; the
+  other missions stay on paper. Paper and the bot's numbers are unchanged from `main`.
 
 ## Next
 
-1. **The camera's angle** (the operator's to pick, stills in `Claude outputs/i2_camera/`; 55 degrees recommended),
-   then the rest of I2 in this order: ground markings, the sheet's markers and lettering, the ISOMETRIC / PAPER
-   switch (France only, WebGL missing means paper), the goods train as boxes, a full France game. Done on the
-   branch: Three.js 0.170.0, the camera, ground, targets, counters and mouse. I2 is the grey-box playable iso board (Three.js vendored).
+1. **I2's sign-off**, then **I3** (ROADMAP.md): the drop and flyover, the blast, shots, stones, swims, orders'
+   reach, where the garrison will search, the pen's tips, zoom. Until then a tip can name a ring that is not there.
+   The parity table in ART-ISO.md says what is done.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
-0. **Guesses in I1**, kept unless changed: no ISOMETRIC in the menu until I2; a switch mid-game drops a
-   hover's ring until the mouse moves.
+0. **Guesses in I2**, kept unless changed: the button is called BOARD; ground colours about twice as strong as
+   paper's; the picked man drawn over the others; counters 86% size on the back row; land past the edge darker; a
+   switch mid-game drops a hover's ring until the mouse moves; the build number still M62.
 1. **Guesses in the maps pass, kept unless changed:** the cutaway height (1.5-1.75 m); "the airfield's
    roads and wire" read as too white and too springy; tree lowering on every map; the aqueduct's sizes
    and mountains behind only.
@@ -57,5 +57,5 @@ Last updated: 22 Dec 2026: I2, the grey-box, begun on `i2-grey-box`; stopped for
 
 - **From the operator:** Gunnerside's five moment panels (33); its echo and wind (32,
   music optional); optional art 21 (winter kit).
-- **Parked in ROADMAP.md:** tips as in-world briefings, an Advice button, hiding a body,
+- **Parked in ROADMAP.md:** the grey-box as its own "Euro game" view, tips as in-world briefings, an Advice button, hiding a body,
   more panel moments for the other missions.

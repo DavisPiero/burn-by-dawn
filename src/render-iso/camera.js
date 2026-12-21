@@ -98,9 +98,14 @@ export function createView(map, setting, sheet, heightAt) {
     /** Hex (q, r)'s centre on the ground, in metres, for any hex, on the board or past it. */
     ground(q, r) {
       const p = flat(q, r);
-      return { x: p.x - centre.x, y: byKey.get(`${q},${r}`)?.y ?? heightAt(q, r), z: p.z - centre.z };
+      return { x: p.x - centre.x, y: byKey.get(`${q},${r}`)?.y ?? heightAt(Math.round(q), Math.round(r)), z: p.z - centre.z };
     },
     toSheet,
+    /** A point of the ground in hex (q, r), (dx, dz) metres from its middle, on the sheet. */
+    onSheet(q, r, dx = 0, dz = 0) {
+      const g = this.ground(q, r);
+      return toSheet(g.x + dx, g.y, g.z + dz);
+    },
     /** Hex (q, r)'s centre on the sheet, with how wide a hex is drawn there. */
     hexOnSheet(q, r) {
       const g = this.ground(q, r);

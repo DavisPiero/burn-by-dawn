@@ -20,6 +20,9 @@ export const NIGHT = {
   skyLight: '#B9CBE4', groundLight: '#6B6250', fill: 2.1,
 };
 
+/** What the garrison sees (ART-ISO.md, Mood and palette: the one new colour that carries meaning). */
+export const TORCH = { colour: '#FFD98A', opacity: 0.28, edgeWidth: 2, edgeOpacity: 0.7, hoverOpacity: 0.34, hoverEdgeWidth: 4 };
+
 /** What a map changes of the look, by the map's own name. An unlisted map changes nothing. */
 export function mapLook(map) {
   return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};

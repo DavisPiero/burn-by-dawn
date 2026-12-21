@@ -185,3 +185,10 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i2 | An enemy's facing stays the paper counter's red wedge outside his counter: drawn on the ground it was hidden behind an upright counter when he looked north
 2026-12-22 | i2 | Every tree, house and hex is baked into one mesh with its colours on it, and the picture is drawn only when something changes, so a still board costs nothing
 2026-12-22 | i2 | `terrain-art.json`'s map entries carry the map's own name, which is how the game finds its look (a loaded map does not know its file)
+2026-12-22 | i2 | The camera is at 50 degrees, the operator's pick from stills at 38, 45, 50 and 55: the higher angles use the space better, and 50 keeps more form than 55
+2026-12-22 | i2 | Both boards' outlines, routes, pips, names and markers are drawn by the paper board's own functions, which ask `layers` where a hex is, so the two views cannot drift apart. Paper's markup is identical to main's at eleven moments of a France game (seed 7), and the bot's output byte-identical (four missions, careful and naive, 100 seeds)
+2026-12-22 | i2 | Colour on the ground is stronger than paper's (about double), because the night ground is darker than the page
+2026-12-22 | i2 | The man picked is drawn over the other counters, and the one under the mouse over him: at 50 degrees bunched men still cover each other's names
+2026-12-22 | i2 | The view asked for is kept from mission to mission; one not drawn in 3D yet (`iso` in missions.json) is played on paper and its BOARD button greyed with the reason
+2026-12-22 | i2 | Brought forward from I3 because they came free with the shared drawing, or the readout names them: the "!" and cries, the crosshair on a man under fire, and the dashed outline of what an enemy sees next turn
+2026-12-22 | i2 | The operator likes the grey-box as a possible view of its own, the "Euro game" version: parked in ROADMAP.md, and I4 and I5 must add their light and kit beside the plain ones

@@ -74,6 +74,7 @@
     {
       "id": "france",
       "status": "playable",
+      "iso": true,
       "ground": "meadow",
       "title": "The Rail Bridge",
       "place": "Canal St-Rémy, France",
