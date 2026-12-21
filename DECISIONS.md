@@ -192,3 +192,5 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i2 | The view asked for is kept from mission to mission; one not drawn in 3D yet (`iso` in missions.json) is played on paper and its BOARD button greyed with the reason
 2026-12-22 | i2 | Brought forward from I3 because they came free with the shared drawing, or the readout names them: the "!" and cries, the crosshair on a man under fire, and the dashed outline of what an enemy sees next turn
 2026-12-22 | i2 | The operator likes the grey-box as a possible view of its own, the "Euro game" version: parked in ROADMAP.md, and I4 and I5 must add their light and kit beside the plain ones
+2026-12-22 | i2 | `run.sh`'s server now queues 128 waiting connections, not Python's 5: the game asks for dozens of files at once and any dropped showed "A script failed to load" (the operator hit it; a burst test lost 469 of 840 requests before, none after)
+2026-12-22 | i2 | I2 signed off by the operator and merged; next I3, planned first

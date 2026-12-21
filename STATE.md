@@ -4,21 +4,21 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I2, the grey-box, built on `i2-grey-box` and waiting for the operator's sign-off.
+Last updated: 22 Dec 2026: I2, the grey-box playable board, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b, I3b and I1.** The game looks and plays as M62; the iso look so far is stills
-  (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
+- **`main` is M62 plus I0, I0b, I3b, I1 and I2.** On paper the game looks and plays as M62; the finished iso look
+  is still only stills (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
 - **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
-- **I2** (on `i2-grey-box`, not merged): France plays from the drop to the back page on a 3D board of plain
+- **I2** (merged): France plays from the drop to the back page on a 3D board of plain
   blocks, at 50 degrees (the operator's pick). BOARD in the gear menu switches ISOMETRIC / PAPER at any time; the
-  other missions stay on paper. Paper and the bot's numbers are unchanged from `main`.
+  other missions stay on paper. Paper and the bot's numbers are unchanged from M62's.
 
 ## Next
 
-1. **I2's sign-off**, then **I3** (ROADMAP.md): the drop and flyover, the blast, shots, stones, swims, orders'
+1. **Plan I3** (ROADMAP.md), then wait for the go-ahead: the drop and flyover, the blast, shots, stones, swims, orders'
    reach, where the garrison will search, the pen's tips, zoom. Until then a tip can name a ring that is not there.
    The parity table in ART-ISO.md says what is done.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.

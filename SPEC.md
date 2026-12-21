@@ -391,7 +391,7 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I2, the grey-box playable board**, built on `i2-grey-box`, waiting for sign-off (I1, close the seams, signed off 22 Dec 2026):
+**I3, the iso board's shows and remaining markings**, not started, to be planned first (I2, the grey-box playable board, signed off 22 Dec 2026):
 the isometric view's next phase (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done
