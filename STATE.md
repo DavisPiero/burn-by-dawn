@@ -4,34 +4,36 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the stills' checks built, the counters given paper faces on branch `i3b-france-pass`, not merged.
+Last updated: 21 Dec 2026 (late): France's quality pass (I3b) sessions one and two done in stills, on branch
+`i3b-france-pass`, not merged.
 
 ## Where we are
 
 - **`main` is M62 plus I0 and I0b.** The game is unchanged since M62.
-- **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`): the operator's notes on I0b sorted and
-  answered (DECISIONS.md, 21 Dec). Done so far: moon raised to the spec's 43° (it was 34°), shadows lighter
-  and cooler, focus eased (f/0.1 to f/0.35) and glow tightened, objectives get the pieces' own light,
-  water glassier with a softer shore line. Then the night moon dimmed and cooled (step 2, half size),
-  the torch pools fixed at the cause (step 3), then the moon 20% dimmer and bluer again (kept, the
-  operator's, airfield included), the board evenly lit and the land past it falling softly into the dark (step 6, accepted):
-  `Claude outputs/france_i3b_step6.jpg`, `gunnerside_i3b_step6.jpg`, `airfield_i3b_step6.jpg`.
+- **Branch `i3b-france-pass`** (stills only, `tools/lookdev/`). Session one: moon at 43°, dimmer and bluer
+  (kept), torch pools fixed, the board evenly lit with the land past it falling into the dark, the stills'
+  three checks (`--checks`), paper-faced counters. Session two, the maps pass, each map signed off as seen:
+  Gunnerside's plant walls cut low as a cutaway and trees lowered before open ground (its hidden hexes 22 to
+  5); the airfield's triple concertina wire, darker roads, softer strip; scrub and orchards off the board in
+  natural clumps (every map); the aqueduct in two tiers with rising ground at its ends, mountains behind,
+  olives in rows and tall stepped terraces; the exchange's windows throwing warm light on the ground.
+  Stills: `Claude outputs/i3b_maps/` (before and after of each).
 
 ## Next
 
-1. **Next in session one:** with the counters settled (paper face, ink ring, wide side-coloured rim,
-   stills in `Claude outputs/i3b_paper/`), France and Gunnerside at full size are done; the figures
-   against the ground stay low in France (1.4 to 2.0), which only the counters now carry. Then session two.
-   Gunnerside: 22 hexes behind the plant's bottom rows more than half hidden (the maps pass).
-2. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
-   the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
-   past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
+1. **The exchange's glow is waiting for the operator's look** (`exchange_after_crop.jpg`). Then I3b is done:
+   the operator picks the frame I4 is judged against, and signs off to merge.
+2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters now carry.
 3. Then I1, close the seams: plan it first.
 
 ## Open with the operator
 
-1. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
-2. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
+1. **Guesses in the maps pass:** the cutaway height (1.5-1.75 m); "the airfield's roads and wire" read as
+   too white and too springy; tree lowering on every map; the aqueduct's sizes and mountains behind only.
+   The diagonal terrace walls' ends look like stairs; the west end's rising ground is hard to see.
+2. **Guess:** dropping I0's ink line and dots is what "realistic and cinematic" asked for.
+3. **Asked again:** the blue moon against ART-ISO's "tinted, never coloured" (the line was reworded).
+4. **Accepted with I0b's go-ahead**, seen as built or later: torch yellow; one key (`Q`) to turn the
    board; pieces larger than life; a plate under each man; PAPER the default.
 
 **From before:**
