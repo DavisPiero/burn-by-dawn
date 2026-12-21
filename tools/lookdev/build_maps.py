@@ -11,6 +11,7 @@ Headless, from the repo folder, never touching an open scene:
         --night 0.93             how far through the night, 0 to 1 (default: each still's own)
         --scale 50               a smaller picture
         --vision                 no picture: print what each enemy sees, for tools/lookdev/check-vision.mjs
+        --checks                 also the squint copy, the contrast per piece and the hidden hexes (checks.py)
 
 land.py is the ground, models.py the objects and leaves, look.py the light and the film. The
 hex maths is build_board.py's (phase I0's builder, which also keeps the blast).
@@ -166,6 +167,7 @@ class Board:
         old.clear()
         look.reset()
         self.dress, self.people, self.lights, ground, waters = (old.collection(n) for n in ("Dressing", "Pieces", "Light", "Ground", "Water"))
+        self.pieces = []      # (what it is, its objects), for checks.py's contrast number
         land = self.land
         look.EDGE.update(centre=tuple(land.centre), half=tuple(land.half))
         rail = self.rail_line()
@@ -191,9 +193,15 @@ class Board:
         self.models.coll = self.people
         self.men()
         for e, here, facing, seen in watch:
-            self.enemy(e, here, facing, seen)
+            self.tag(f"{e['type']} {e['id']}", lambda a=(e, here, facing, seen): self.enemy(*a))
         self.models.coll = self.dress
         self.build_way_out()
+        for i, (what, obs) in enumerate(self.pieces):      # a bridge or a dump is built with the dressing: find it by its hexes
+            o = self.objectives.get(what.removeprefix("objective "))
+            if o and not obs:
+                spots = [at(*h) for h in o["hexes"]]
+                near = [ob for ob in self.dress.objects if ob.location.length > 0.1 and min((Vector(ob.location[:2]) - p.to_2d()).length for p in spots) < HEX]
+                self.pieces[i] = (what, near)
         wet = [at(*h) for h, t in self.cells.items() if land.kinds[t].get("water") in ("water", "stream") or t == "ice"]
         shine = (sum((p.x for p in wet)) / len(wet) - land.centre[0] if wet else 0, land.half[0] * 2 * 2.2)
         look.light_rig(self.lights, self.people, shine, waters)
@@ -435,38 +443,47 @@ class Board:
         goals = bpy.data.collections.new("BBD_Objectives")
         self.people.children.link(goals)
         self.models.coll = goals
-        put = self.models.put
         for o in self.m["objectives"]:
-            hexes = [tuple(h) for h in o["hexes"]]
-            mid = sum((at(*h) for h in hexes), Vector()) / len(hexes)
-            here = Vector((mid.x, mid.y, float(self.land.z(mid.x, mid.y))))
-            if o["kind"] == "aircraft":
-                north = self.cells.get((hexes[0][0], hexes[0][1] + 1)) == "strip"
-                put(o["art"], here, math.radians((-90 if north else 90) + (12 if hexes[0][0] % 2 else -10)))
-            elif o["kind"] == "bombStore":
-                put("bombstore", here)
-            elif o["kind"] == "signals":
-                put("signals", here, 0.06)
-                lamp(self.lights, "window_signals", "POINT", here + Vector(self.art["models"]["signals"]["lamp"]), (1.0, 0.64, 0.3), 26, 0.4, reach=6)
-            elif o["kind"] == "telephone":
-                put("junction", here, 0.1)
-            elif o["kind"] == "exchange":
-                put("exchange", here + Vector((0.2, 0, 0)))
-                for spot, watts in (((2.2, -2.6, 1.4), 55), ((-2.9, -2.4, 1.2), 26)):
-                    lamp(self.lights, "window_exchange", "POINT", here + Vector(spot), (1.0, 0.62, 0.28), watts, 0.7, reach=9)
-            elif o["kind"] == "cellHall":
-                for h in hexes:
-                    put("cell", self.on(h))
-                for x in (-0.28, 0.28):
-                    lamp(self.lights, "window_hall", "POINT", here + Vector((x * 18, -0.2, 3.6)), (1.0, 0.78, 0.48), 95, 0.8, reach=12)
-            elif o["kind"] == "aqueduct":
-                w = len(hexes) * 2 * APOTHEM
-                top = 4.5
-                parts = [["arches", "stone", w, len(hexes), 1.75, top, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
-                         ["box", "stone", [0, 0.72, top + 0.2], [w + 1.2, 0.28, 0.55]], ["box", "stone", [0, -0.72, top + 0.2], [w + 1.2, 0.28, 0.55]]]
-                for s in (-1, 1):      # it runs into the hill at each end
-                    parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, 5.6]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, 3.9]]]
-                put("aqueduct", Vector((here.x, here.y, 0)), mesh=self.models.join("aqueduct", parts))
+            self.tag("objective " + o["id"], lambda o=o: self.objective(o))
+
+    def tag(self, what, make):
+        """Make a piece and remember which objects it is made of."""
+        before = set(self.people.all_objects)
+        make()
+        self.pieces.append((what, [ob for ob in self.people.all_objects if ob not in before]))
+
+    def objective(self, o):
+        put = self.models.put
+        hexes = [tuple(h) for h in o["hexes"]]
+        mid = sum((at(*h) for h in hexes), Vector()) / len(hexes)
+        here = Vector((mid.x, mid.y, float(self.land.z(mid.x, mid.y))))
+        if o["kind"] == "aircraft":
+            north = self.cells.get((hexes[0][0], hexes[0][1] + 1)) == "strip"
+            put(o["art"], here, math.radians((-90 if north else 90) + (12 if hexes[0][0] % 2 else -10)))
+        elif o["kind"] == "bombStore":
+            put("bombstore", here)
+        elif o["kind"] == "signals":
+            put("signals", here, 0.06)
+            lamp(self.lights, "window_signals", "POINT", here + Vector(self.art["models"]["signals"]["lamp"]), (1.0, 0.64, 0.3), 26, 0.4, reach=6)
+        elif o["kind"] == "telephone":
+            put("junction", here, 0.1)
+        elif o["kind"] == "exchange":
+            put("exchange", here + Vector((0.2, 0, 0)))
+            for spot, watts in (((2.2, -2.6, 1.4), 55), ((-2.9, -2.4, 1.2), 26)):
+                lamp(self.lights, "window_exchange", "POINT", here + Vector(spot), (1.0, 0.62, 0.28), watts, 0.7, reach=9)
+        elif o["kind"] == "cellHall":
+            for h in hexes:
+                put("cell", self.on(h))
+            for x in (-0.28, 0.28):
+                lamp(self.lights, "window_hall", "POINT", here + Vector((x * 18, -0.2, 3.6)), (1.0, 0.78, 0.48), 95, 0.8, reach=12)
+        elif o["kind"] == "aqueduct":
+            w = len(hexes) * 2 * APOTHEM
+            top = 4.5
+            parts = [["arches", "stone", w, len(hexes), 1.75, top, 1.5, 1.05, -2.6], ["box", "stone", [0, 0, top], [w + 1.3, 1.95, 0.22]],
+                     ["box", "stone", [0, 0.72, top + 0.2], [w + 1.2, 0.28, 0.55]], ["box", "stone", [0, -0.72, top + 0.2], [w + 1.2, 0.28, 0.55]]]
+            for s in (-1, 1):      # it runs into the hill at each end
+                parts += [["box", "stone", [s * (w / 2 + 1.9), 0, -1.0], [3.0, 1.75, 5.6]], ["box", "stone", [s * (w / 2 + 4.6), 0, -1.0], [2.6, 1.6, 3.9]]]
+            put("aqueduct", Vector((here.x, here.y, 0)), mesh=self.models.join("aqueduct", parts))
 
     def build_way_out(self):
         out = [tuple(h) for h in self.m["exfil"]]
@@ -515,8 +532,10 @@ class Board:
                 if all(distance(h, s) > 1 for s in spots) and len(spots) < 6:
                     spots.append(h)
         for i, h in enumerate(spots):
-            p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimpaper", "chit")
-            self.models.put("paratrooper", p, (-0.25, 0.1, -0.5, 0.3, -0.1, -0.7)[i])
+            def make(i=i, h=h):
+                p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimpaper", "chit")
+                self.models.put("paratrooper", p, (-0.25, 0.1, -0.5, 0.3, -0.1, -0.7)[i])
+            self.tag(f"man {h[0]},{h[1]}", make)
         # One of his chutes still lies where it fell, and a canister by it.
         p = self.on(spots[-1], 0.3, 4.2)
         self.models.put("parachute", p, 0.6, 0.85)
@@ -635,14 +654,19 @@ def main(argv):
             continue
         night = float(option("--night", night))
         if board:
-            Board(board).build(night, option("--scene", ""))
+            current = Board(board)
+            current.build(night, option("--scene", ""))
         else:
             build_sheet()
         sc = bpy.context.scene
         sc.render.resolution_percentage = int(option("--scale", 100))
         sc.render.filepath = os.path.join(folder, name + ".png")
         bpy.ops.render.render(write_still=True)
-        print("STILL", look.grade(sc.render.filepath, night))
+        still = look.grade(sc.render.filepath, night)
+        print("STILL", still)
+        if "--checks" in argv and board:
+            import checks
+            print("CHECKS", checks.run(current, still))
         os.remove(sc.render.filepath)
 
 

@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on branch `i3b-france-pass`, not merged.
+Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the stills' checks built on branch `i3b-france-pass`, not merged.
 
 ## Where we are
 
@@ -19,8 +19,12 @@ Last updated: 21 Dec 2026 (later): France's quality pass (I3b) under way on bran
 
 ## Next
 
-1. Rest of session one: the squint copy, the contrast number per piece and the hidden-hex check
-   (fixes to the cause of three repeated notes); then France and Gunnerside at full size.
+1. **Decide with the operator** what the checks' first readings ask for (below), then France and
+   Gunnerside at full size again with the fix. The checks: `--checks` on `tools/lookdev/build_maps.py`
+   writes a squint copy, a contrast table and a hidden-hex picture beside each still
+   (`Claude outputs/i3b_checks/`). France: 16 of 17 pieces under 3:1 against their ground, the men
+   1.5 to 2.2 and their counters 1.0 to 1.7; in the squint the men by the wood vanish. Gunnerside: 3 of 15
+   under, and 22 hexes behind the plant's bottom rows more than half hidden.
 2. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
    the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
    past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
