@@ -119,12 +119,10 @@
     "charge":   { "c": "#C98249", "d": "#A9683A", "rough": 0.8 },
     "blood":    { "c": "#4A1512", "d": "#3A0F0D", "rough": 0.5 },
     "lampglow": { "c": "#FFE0A0", "d": "#FFD98A", "glow": 22.0 },
-    "chit":     { "c": "#4C5B3A", "d": "#435134", "rough": 0.5 },
-    "chitdark": { "c": "#24262A", "d": "#1D1F22", "rough": 0.45 },
     "rimpaper": { "c": "#D9CDB4", "d": "#CFC2A8", "rough": 0.5, "glow": 0.10 },
     "rimred":   { "c": "#B3131B", "d": "#A81118", "rough": 0.5, "glow": 0.30 },
     "rimblue":  { "c": "#1668B8", "d": "#145FA8", "rough": 0.5, "glow": 0.40 },
-    "rimgreen": { "c": "#55683A", "d": "#4A5B33", "rough": 0.5, "glow": 0.10 },
+    "rimgreen": { "c": "#86A452", "d": "#7A964A", "rough": 0.5, "glow": 0.30 },
     "chitpaper":{ "c": "#E3D8BF", "d": "#D6CAB0", "rough": 0.55, "glow": 0.10 },
     "chitink":  { "c": "#17181B", "d": "#121315", "rough": 0.4 }
   },

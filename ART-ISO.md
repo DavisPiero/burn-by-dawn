@@ -113,8 +113,10 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
 - **The picture is finished like film**: a soft glow round lamps and fire, cool shadows and warm
   lights, a gentle contrast curve, a slight darkening at the corners, a little grain. All of it on
   the world only, never on the overlays or lettering.
-- **Men stand on their counters**: a chit in army green with a paper rim (leader blue for
-  Holloway), or in ink with a red rim for the garrison.
+- **Men stand on their counters**: a paper face, a thin ink ring, and a wide rim in the side's
+  colour: a light army green for ours (leader blue for Holloway), red for the garrison. The face
+  gives every dark figure a pale disc of its own whatever the ground, and the rim says the side
+  (the operator's, I3b; an olive face was the grass's own colour).
 - **The language is still the print's.** The overlays, markers and pen keep the paper
   palette and its meanings: cold blue is where he can go, danger red is spotted or a blast,
   army green is ours and getting clear, leader blue is Holloway's alone, fire orange is

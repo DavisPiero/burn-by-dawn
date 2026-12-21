@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the stills' checks built on branch `i3b-france-pass`, not merged.
+Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the stills' checks built, the counters given paper faces on branch `i3b-france-pass`, not merged.
 
 ## Where we are
 
@@ -19,12 +19,10 @@ Last updated: 21 Dec 2026 (evening): France's quality pass (I3b) under way, the 
 
 ## Next
 
-1. **The operator to look at the paper counters** (`Claude outputs/i3b_paper/`, before in
-   `i3b_checks/`): paper face, wide side-coloured rim, ink ring between. Every figure 3.3 to 4.8:1 against
-   his own face; red rims read strongly everywhere; **on France's grass the army-green rim melts away**
-   (fine on snow). Their call: keep, and whether ours need a lighter rim on grass. If kept, ART-ISO's
-   counter line is rewritten and `chit`/`rimpaper` dropped from terrain-art.json. Gunnerside: 22 hexes
-   behind the plant's bottom rows more than half hidden (the maps pass).
+1. **Next in session one:** with the counters settled (paper face, ink ring, wide side-coloured rim,
+   stills in `Claude outputs/i3b_paper/`), France and Gunnerside at full size are done; the figures
+   against the ground stay low in France (1.4 to 2.0), which only the counters now carry. Then session two.
+   Gunnerside: 22 hexes behind the plant's bottom rows more than half hidden (the maps pass).
 2. Session two, the maps: Gunnerside's trees, and its bottom two rows of buildings lowered or cut low;
    the airfield's roads and wire; the aqueduct (fewer olives in rows, tall walled terraces, mountains
    past the edge, two tiers of arches, ground rising to the span's ends); the exchange's warm glow.
