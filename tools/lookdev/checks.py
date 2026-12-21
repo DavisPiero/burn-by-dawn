@@ -88,17 +88,23 @@ class Eye:
         seen = {"BBD_Water", "BBD_Light"}
         self.skip = {ob for c in bpy.data.collections if c.name in seen for ob in c.all_objects}
 
-    def cast(self, origin, d, far, skip=(), where=False):
-        """The first object hit along a ray, past water, lamps and what skip names (and where it was hit)."""
+    def cast(self, origin, d, far, skip=(), where=False, face=False):
+        """The first object hit along a ray, past water, lamps and what skip names (and where it was hit,
+        or the name of the material it was hit on)."""
         while far > 0:
-            hit, at_, _, _, ob, _ = self.sc.ray_cast(self.dg, origin, d, distance=far)
+            hit, at_, _, i, ob, _ = self.sc.ray_cast(self.dg, origin, d, distance=far)
             if not hit:
                 break
             if ob.original not in self.skip and ob.original not in skip:
+                if face:
+                    me = ob.data
+                    polys = getattr(me, "polygons", ())
+                    m = me.materials[polys[i].material_index] if i < len(polys) and me.materials else None
+                    return ob.original, (m.name if m else "")
                 return (ob.original, at_) if where else ob.original
             step = (at_ - origin).length + 0.01
             origin, far = at_ + d * 0.01, far - step
-        return (None, None) if where else None
+        return (None, None) if where or face else None
 
     def through(self, x, y):
         p = self.cam.matrix_world @ (self.tl + self.across * ((x + 0.5) / self.w) + self.down * ((y + 0.5) / self.h))
@@ -159,22 +165,24 @@ def contrast(board, eye, lum):
         if x1 <= x0 or y1 <= y0:
             continue
         step = 1 if (x1 - x0) * (y1 - y0) < 20000 else 2
-        kind = np.zeros((y1 - y0, x1 - x0), np.int8)      # 0 ground, 1 the figure, 3 its counter, 2 another piece or a lamp
+        kind = np.zeros((y1 - y0, x1 - x0), np.int8)      # 0 ground, 1 the figure, 3 its counter's rim, 4 its face, 2 another piece or a lamp
         for y in range(y0, y1, step):
             for x in range(x0, x1, step):
-                ob = eye.cast(eye.origin, eye.through(x, y), 2000)
-                k = 1 if ob in figure else 3 if ob in body else 2 if ob in mine or (ob and ob.name.startswith("BBD_bulb")) else 0
+                ob, mat = eye.cast(eye.origin, eye.through(x, y), 2000, face=True)
+                k = 1 if ob in figure else (4 if "chitpaper" in mat else 3) if ob in body else 2 if ob in mine or (ob and ob.name.startswith("BBD_bulb")) else 0
                 kind[y - y0:y - y0 + step, x - x0:x - x0 + step] = k
         here = lum[y0:y1, x0:x1]
-        seen = (kind == 1) | (kind == 3)
+        seen = (kind == 1) | (kind >= 3)
         if not (kind == 1).any():
-            rows.append((what, None, None, 0, 0, 0))
+            rows.append((what, None, None, None, 0, 0, 0))
             continue
         round_ = (blur(seen.astype(np.float32), 2 * ring + 1) > 0) & (kind == 0)
         a = float(here[kind == 1].mean())
         g = float(here[round_].mean()) if round_.any() else a
-        rim = ratio(float(here[kind == 3].mean()), g) if (kind == 3).any() else None
-        rows.append((what, ratio(a, g), rim, a, g, int((kind == 1).sum())))
+        counter = kind >= 3
+        rim = ratio(float(here[counter].mean()), g) if counter.any() else None
+        within = ratio(a, float(here[kind == 4].mean())) if (kind == 4).any() else None
+        rows.append((what, ratio(a, g), rim, within, a, g, int((kind == 1).sum())))
     return rows
 
 
@@ -226,13 +234,16 @@ def run(board, still):
     save(marked, base + "_checks.jpg")
 
     lines = [f"{os.path.basename(still)}  {w}x{h}", "", f"CONTRAST  against the ground round it (bar {BAR:.0f}:1; brightness 0 to 1, linear)",
-             f"  {'':6}  {'figure':>8}  {'counter':>8}  {'':28} {'figure':>6}  {'ground':>6}"]
-    for what, fig, rim, a, b, n in sorted(rows, key=lambda r: (r[1] is not None, r[1] or 0)):
+             "  figure: the man (car, building) against the ground; counter: his counter against the ground;",
+             "  within: the man against his counter's face",
+             f"  {'':6}  {'figure':>8}  {'counter':>8}  {'within':>8}  {'':28} {'figure':>6}  {'ground':>6}"]
+    for what, fig, rim, within, a, b, n in sorted(rows, key=lambda r: (r[1] is not None, r[1] or 0)):
         if fig is None:
             lines.append(f"  {'HIDDEN':6}  {what}: not seen at all")
         else:
             counter = f"{rim:6.2f}:1" if rim else f"{'':8}"
-            lines.append(f"  {'LOW' if fig < BAR else 'ok':6}  {fig:6.2f}:1  {counter}  {what:28} {a:6.3f}  {b:6.3f}  {n} px")
+            inner = f"{within:6.2f}:1" if within else f"{'':8}"
+            lines.append(f"  {'LOW' if fig < BAR else 'ok':6}  {fig:6.2f}:1  {counter}  {inner}  {what:28} {a:6.3f}  {b:6.3f}  {n} px")
     flagged = sorted(((s, hx, by) for hx, (s, by, _) in hid.items() if s > HIDDEN), reverse=True)
     some = sum(1 for s, _, _ in hid.values() if 0 < s <= HIDDEN)
     own = sum(1 for _, _, o in hid.values() if o > HIDDEN)

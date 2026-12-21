@@ -512,9 +512,11 @@ class Board:
 
     # ---- people
 
-    def stand(self, p, rim, chit, r=1.28):
-        """The counter he stands on: what side he is, at a glance."""
-        me = self.models.made.get(rim) or self.models.join(rim, [["drum", rim, [0, 0, 0], r, 0.15], ["drum", chit, [0, 0, 0.10], r - 0.15, 0.09]], bevel=0.03)
+    def stand(self, p, rim, chit="chitpaper", r=1.28):
+        """The counter he stands on: what side he is, at a glance. A wide rim in his side's colour, an ink
+        ring, and a paper face, so a dark man stands on a pale disc of his own whatever the ground."""
+        me = self.models.made.get(rim) or self.models.join(rim, [["drum", rim, [0, 0, 0], r, 0.15], ["drum", "chitink", [0, 0, 0.10], r - 0.30, 0.08],
+                                                                 ["drum", chit, [0, 0, 0.10], r - 0.38, 0.09]], bevel=0.03)
         self.models.made[rim] = me
         self.models.put(rim, p, mesh=me)
         return p + Vector((0, 0, 0.19))
@@ -533,7 +535,7 @@ class Board:
                     spots.append(h)
         for i, h in enumerate(spots):
             def make(i=i, h=h):
-                p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimpaper", "chit")
+                p = self.stand(self.on(h, lift=0.03), "rimblue" if i == 0 else "rimgreen")
                 self.models.put("paratrooper", p, (-0.25, 0.1, -0.5, 0.3, -0.1, -0.7)[i])
             self.tag(f"man {h[0]},{h[1]}", make)
         # One of his chutes still lies where it fell, and a canister by it.
@@ -550,11 +552,11 @@ class Board:
         if self.file == "map.json" and self.land.sample(self.land.rail_d, p.x, p.y) < 1.2:
             p.z = 0.40
         if e["type"] == "vehicle":
-            top = self.stand(p, "rimred", "chitdark")
+            top = self.stand(p, "rimred")
             self.models.put("car", top, turn, 1.0)
             hand = top + facing * 1.9 + Vector((0, 0, 0.9))
         else:
-            top = self.stand(p, "rimred", "chitdark")
+            top = self.stand(p, "rimred")
             if e["type"] == "sentry":
                 self.models.put("soldier", top, turn)
             else:
