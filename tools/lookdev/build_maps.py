@@ -284,16 +284,21 @@ class Board:
                 pts = along(run, 0.035)
                 if len(pts) < 4:
                     continue
-                for k, high in ((0, 0.42), (1, 1.08)):
+                # A triple concertina, as an airfield was fenced: two coils side by side on the sand and one on them,
+                # each loop a little out of true, so it reads as wire and not as a spring
+                for k, side, high, r in ((0, -0.5, 0.42, 0.44), (2, 0.5, 0.42, 0.44), (1, 0.0, 1.12, 0.40)):
                     coil = []
                     for i, (p, d) in enumerate(pts):
-                        a = i * 0.36 + k
-                        c = p + Vector((-d.y, d.x, 0)) * 0.42 * math.cos(a)
-                        coil.append(Vector((c.x, c.y, float(land.z(p.x, p.y)) + high + 0.36 * math.sin(a))))
+                        a = i * 0.33 + k
+                        wob = 1 + 0.10 * math.sin(i * 0.071 + k * 2.3) + 0.06 * math.sin(i * 0.23 + k)
+                        c = p + Vector((-d.y, d.x, 0)) * (side + r * wob * math.cos(a))
+                        coil.append(Vector((c.x, c.y, float(land.z(p.x, p.y)) + high * wob + r * wob * math.sin(a))))
                     coils.append(coil)
-                for p, _ in along(run, 1.5):
-                    z = float(land.z(p.x, p.y))
-                    posts.append(["limb", "wood", [p.x, p.y, z - 0.2], [p.x + 0.05, p.y, z + 1.55], 0.055, 0.045])
+                for p, d in along(run, 2.4):      # iron pickets, a pair across the wire
+                    for side in (-0.75, 0.75):
+                        q = p + Vector((-d.y, d.x, 0)) * side
+                        z = float(land.z(q.x, q.y))
+                        posts.append(["limb", "gunmetal", [q.x, q.y, z - 0.2], [q.x + 0.04, q.y, z + 1.45], 0.04, 0.035])
             wire(self.dress, "barbed", coils, 0.026, look.surface(self.art, "rail"))
             self.models.put("posts", (0, 0, 0), mesh=self.models.join("posts", posts, bevel=0))
         walls = []

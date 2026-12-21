@@ -24,7 +24,7 @@
     "dunes":       { "h": 0.65,  "roll": 0.8, "dunes": 1.0, "a": "#B48C58", "b": "#C29C69", "sand": 1.0 },
     "wadi":        { "h": -1.25, "roll": 0.8, "crags": 0.16, "a": "#9A7349", "b": "#AE8757", "sand": 0.4, "rock": 0.5, "flow": "gully", "grow": [["boulder", 5, 2.0, 0.25, 0.7]] },
     "wire":        { "h": 0.0,   "roll": 0.8, "a": "#A78352", "b": "#B69261", "sand": 0.9, "flow": "wire", "beyond": "sand" },
-    "strip":       { "h": -0.02, "roll": 0.1, "a": "#D3BE98", "b": "#DCCAA8", "sand": 0.2, "made": true, "beyond": "sand" },
+    "strip":       { "h": -0.02, "roll": 0.1, "a": "#C2AA80", "b": "#CDB68E", "sand": 0.45, "made": true, "beyond": "sand" },
     "pen":         { "h": 0.0,   "roll": 0.2, "a": "#B8935E", "b": "#C5A26D", "sand": 0.5, "made": true, "beyond": "sand" },
     "aircraft":    { "h": 0.0,   "roll": 0.1, "a": "#BD9A66", "b": "#CAA974", "sand": 0.4, "made": true, "beyond": "sand" },
     "camp":        { "h": 0.0,   "roll": 0.3, "a": "#A58459", "b": "#B39367", "sand": 0.5, "made": true, "beyond": "sand" },
@@ -59,7 +59,7 @@
   "maps": {
     "map.json":            { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2, "poles": [[12, 1], [13, 1], [15, 2], [14, 4]] },
     "map-training.json":   { "open": "field", "cliff": "#6E5A40", "road": "#83705A", "farmland": true, "farmhouse": ["farmhouse", "barn", "cottage"], "tufts": 3.2 },
-    "map-airfield.json":   { "open": "sand", "cliff": "#8A6743", "road": "#C9AE82", "tufts": 0, "exposure": -0.45, "torch": 0.75, "terrain": { "track": { "as": "sand" }, "depot": { "as": "aircraft" }, "ridge": { "a": "#8C6C48", "b": "#A07D54", "grass": 0, "rock": 0.8, "crags": 0.7 } } },
+    "map-airfield.json":   { "open": "sand", "cliff": "#8A6743", "road": "#8F7756", "tufts": 0, "exposure": -0.45, "torch": 0.75, "terrain": { "track": { "as": "sand" }, "depot": { "as": "aircraft" }, "ridge": { "a": "#8C6C48", "b": "#A07D54", "grass": 0, "rock": 0.8, "crags": 0.7 } } },
     "map-aqueduct.json":   { "open": "hillside", "cliff": "#7A7264", "road": "#9A815B", "terrain": { "track": { "as": "hillside" }, "farmhouse": { "a": "#8C8260", "b": "#7F7B52" }, "bridge": { "as": "ravine" } }, "farmhouse": ["cottage", "farmhouse", "barn"], "tufts": 1.6 },
     "map-gunnerside.json": { "open": "snowfield", "cliff": "#555B62", "road": "#87857F", "tufts": 0, "exposure": -0.40, "torch": 0.42, "terrain": { "track": { "as": "snowfield" }, "farmhouse": { "as": "barracks" }, "bridge": { "as": "gorgeSide", "grow": [] }, "crag": { "a": "#5D636B", "b": "#8F98A2", "snow": 0.45, "grow": [["snowrock", 4, 1.8, 0.7, 1.5]] } }, "farmhouse": ["cabin"], "poles": [[11, 8], [11, 9], [11, 10], [11, 11], [11, 12]] }
   },
