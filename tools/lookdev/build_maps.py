@@ -184,6 +184,7 @@ class Board:
         self.build_places()
         self.build_bridges()
         self.build_objectives()
+        self.models.coll = self.dress
         self.growth.build(self.dress)
         if scene == "train" and rail:
             self.build_train(rail)
@@ -430,6 +431,10 @@ class Board:
         self.models.put("bridge", c, turn, mesh=self.models.join("bridge", parts))
 
     def build_objectives(self):
+        # The objectives sit inside the pieces' collection, so the pieces' own light finds them too.
+        goals = bpy.data.collections.new("BBD_Objectives")
+        self.people.children.link(goals)
+        self.models.coll = goals
         put = self.models.put
         for o in self.m["objectives"]:
             hexes = [tuple(h) for h in o["hexes"]]

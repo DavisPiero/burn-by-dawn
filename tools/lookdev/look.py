@@ -336,7 +336,7 @@ def set_night(t, exposure=0.0, torch=1.0):
             if n.name.startswith("haze"):
                 n.inputs["Color"].default_value = (*haze, 1)
             elif n.name.startswith("torchpower"):
-                n.outputs[0].default_value = (1.3 + 2.4 * lamps) * torch
+                n.outputs[0].default_value = (2.6 + 4.2 * lamps) * torch  # the pools must read at a glance
             elif n.name.startswith(("lamplight", "bulb")) and "full" in n:
                 n.inputs["Strength"].default_value = n["full"] * (0.35 + 0.65 * lamps)
     for ob in bpy.data.objects:
