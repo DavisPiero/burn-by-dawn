@@ -17,7 +17,8 @@ from land import linear
 _mats = {}
 EDGE = {"centre": (0, 0), "half": (45, 28)}      # the board's own box, set for each map
 MOON_FAR = 600.0                                  # metres to the moon's spot: far enough that its shadows fall parallel
-MOON_POOL = (1.25, 2.1)                           # the moon's pool, in board ellipses (1 meets each edge's middle): full light to here, dark here
+MOON_POOL = (1.45, 2.3)                           # the moon's pool, in board ellipses (1 meets each edge's middle): full light to here, dark here
+DUSK = (0.45, 14.0)                               # past the board's edge the night takes this much of the light, over these metres
 MOON_WATTS = 4 * math.pi                          # a spot's watts per (W/m^2 at the centre) per metre squared
 MIST = 38.0                                       # metres from the board's edge to nothing but night
 
@@ -78,8 +79,8 @@ def ramp(t, a, b, x):
     return math_node(t, "DIVIDE", math_node(t, "SUBTRACT", x, a), b - a, clamp=True)
 
 
-def beyond(t):
-    """0 on the board, rising to 1 where the land past it is lost in the night. Broken, so it drifts like mist."""
+def past_edge(t):
+    """Metres past the board's edge: 0 on the board."""
     geo = t.nodes.new("ShaderNodeNewGeometry")
     sep = t.nodes.new("ShaderNodeSeparateXYZ")
     t.links.new(geo.outputs["Position"], sep.inputs[0])
@@ -87,7 +88,16 @@ def beyond(t):
     for i in (0, 1):
         d = math_node(t, "SUBTRACT", math_node(t, "ABSOLUTE", math_node(t, "SUBTRACT", sep.outputs[i], EDGE["centre"][i])), EDGE["half"][i])
         out.append(math_node(t, "MAXIMUM", d, 0.0))
-    d = math_node(t, "SQRT", math_node(t, "ADD", math_node(t, "MULTIPLY", out[0], out[0]), math_node(t, "MULTIPLY", out[1], out[1])))
+    return math_node(t, "SQRT", math_node(t, "ADD", math_node(t, "MULTIPLY", out[0], out[0]), math_node(t, "MULTIPLY", out[1], out[1])))
+
+
+def smooth(t, x):
+    return math_node(t, "MULTIPLY", math_node(t, "MULTIPLY", x, x), math_node(t, "SUBTRACT", 3.0, math_node(t, "MULTIPLY", x, 2.0)))
+
+
+def beyond(t):
+    """0 on the board, rising to 1 where the land past it is lost in the night. Broken, so it drifts like mist."""
+    d = past_edge(t)
     wisp = math_node(t, "MULTIPLY", math_node(t, "SUBTRACT", noise(t, 0.07, 4), 0.5), 15.0)
     d = math_node(t, "DIVIDE", math_node(t, "SUBTRACT", math_node(t, "ADD", d, math_node(t, "MULTIPLY", wisp, ramp(t, 1.0, 9.0, d))), 1.0), MIST, clamp=True)
     return math_node(t, "MULTIPLY", math_node(t, "MULTIPLY", d, d), math_node(t, "SUBTRACT", 3.0, math_node(t, "MULTIPLY", d, 2.0)))
@@ -95,11 +105,21 @@ def beyond(t):
 
 def finish(t, shader, out):
     """Every material ends here: past the board's edge it gives way to the night."""
+    # The penumbra: the board lit evenly, the land past its edge falling softly into the dark (the operator's).
+    dark = t.nodes.new("ShaderNodeEmission")
+    dark.inputs["Strength"].default_value = 0.0
+    dusk = t.nodes.new("ShaderNodeMixShader")
+    dusk.name = "dusk"
+    depth = math_node(t, "MULTIPLY", smooth(t, math_node(t, "DIVIDE", past_edge(t), DUSK[1], clamp=True)), DUSK[0])
+    depth.node.name = "duskdepth"  # set_night eases it off by first light
+    t.links.new(depth, dusk.inputs[0])
+    t.links.new(shader, dusk.inputs[1])
+    t.links.new(dark.outputs[0], dusk.inputs[2])
     haze = t.nodes.new("ShaderNodeEmission")
     haze.name = "haze"
     mix = t.nodes.new("ShaderNodeMixShader")
     t.links.new(beyond(t), mix.inputs[0])
-    t.links.new(shader, mix.inputs[1])
+    t.links.new(dusk.outputs[0], mix.inputs[1])
     t.links.new(haze.outputs[0], mix.inputs[2])
     t.links.new(mix.outputs[0], out.inputs["Surface"])
 
@@ -360,6 +380,8 @@ def set_night(t, exposure=0.0, torch=1.0):
         for n in m.node_tree.nodes:
             if n.name.startswith("haze"):
                 n.inputs["Color"].default_value = (*haze, 1)
+            elif n.name.startswith("duskdepth"):
+                n.inputs[1].default_value = DUSK[0] * (1.0 if night_side else 0.25)
             elif n.name.startswith("torchpower"):
                 n.outputs[0].default_value = (1.1 + 1.7 * lamps) * torch  # kept low: brighter, the film curve bleaches them to sand
             elif n.name.startswith(("lamplight", "bulb")) and "full" in n:

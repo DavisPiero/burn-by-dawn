@@ -103,8 +103,9 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
   and slate roofs. Each ground has two close tones worn into each other, and farmland lies in
   faint patches of different fields. Torches, reds, blues and fire are the only strong colours, so
   they carry.
-- **Light is tinted, never coloured**: the moon is cool white, the sun warm white. A strongly blue
-  or orange key is what turned the greens garish.
+- **Light is tinted, never coloured**: the sun is warm white. The moon is a clear cool blue (the
+  operator's, 21 Dec 2026, seen on France, Gunnerside and the airfield); keep the greens and sand
+  muted under it, since a strong key on saturated ground is what turned the greens garish.
 - **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
   low in contrast. The shapes stay big and plain, and read at a glance.
 - **Leaves are leaves**: trees, hedges and reeds are clouds of small leaves with light caught on
@@ -146,8 +147,8 @@ it as a **new view field** (`night`, below).
 - **The moon stands in the north-west**, behind the board and to the left, so shadows fall down and
   to the right, as the paper board prints them, and the water lies between it and the player.
 - **The moon falls in a pool the shape of the board** (the operator's, 21 Dec 2026): every hex evenly
-  lit (rule 3), the land past the edge fading softly to dark, like a spotlight's penumbra. By first
-  light the pool has opened so wide the sun lights the land evenly.
+  lit (rule 3), the land past the edge falling quickly but softly into the dark, a strong vignette
+  like a spotlight's penumbra. By first light it has mostly lifted.
 - **One light casts shadows over the whole board**, the key. A soft bounce from the player's side,
   casting none, keeps faces from going black. Lamps and flashes are capped in number; which of them
   may cast shadows is settled by speed, in I4.
