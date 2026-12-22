@@ -8,6 +8,7 @@ Each is recorded in full in DECISIONS.md and the git history.
 
 | # | What it did |
 |---|---|
+| I5, part 1 | France's land on the isometric board: rolling ground, banks, worn roads, field patches, leafy trees, flowing hedges, grass and reeds, grown from the map; the turn heading no longer cuts off the ? at dawn |
 | M0–M6 | The engine: hex grid, terrain, units, traits, enemies and alert, combat, sabotage, the drop |
 | M7–M8e | The art pass, killing, the first balance pass, supplied art, undo |
 | M9–M10 | Difficulty levels, the drop runs tagged, sound |

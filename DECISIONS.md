@@ -177,3 +177,9 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i4 | Torches keep most of their strength at dawn, though lamps fade: they are the garrison's sight, and it must read on the last turn
 2026-12-22 | i4 | On the lit board the canal's name has the desert stones' ink halo and a dropped charge a paper edge: both were lost, one on glinting water, one on dark ground
 2026-12-22 | i4 | Signed off by the operator from the report, without time to play it, so that work can go on: notes on the light may still come
+2026-12-22 | i5 | France's land is grown in the game from the map, not exported from Blender: hedges, banks and roads flow across hexes and tiles would show seams
+2026-12-22 | i5 | The ground's grain is one small repeated picture, not worked out at each point: cheaper to draw, and it looks the same
+2026-12-22 | i5 | Dirt and stones are warmed in `light.json`: true to their colour, moonlight turned the roads mauve
+2026-12-22 | i5 | A low lip of ground stands where open water begins: the marsh lies lower than the canal, whose water ended in the air
+2026-12-22 | i5 | The turn heading is smaller on the last turn, on paper too: with DAWN added it pushed the ? off the page at 1280 wide
+2026-12-22 | i5 | Part 1, the land, signed off by the operator; each part of I5 merges on its own, so main always has the latest agreed look

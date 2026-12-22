@@ -52,41 +52,23 @@ const SHADER = {
       vec3 mirrored = texture2D(tDiffuse, vMirror.xy / vMirror.w + slope * 0.06).rgb;
       colour += min(mirrored, vec3(3.0)) * uMirror;
       colour += uGlint * glint;
-      float lap = smoothstep(0.90, 0.97, vShore + 0.05 * sin(uTime * 0.7 + p.x * 0.8) + 0.10 * (n1.x - 0.5));
-      colour = mix(colour, vec3(0.40, 0.47, 0.48) * (0.25 + 0.4 * uGlintPower), lap * 0.4);
+      float lap = smoothstep(0.93, 0.98, vShore + 0.05 * sin(uTime * 0.7 + p.x * 0.8) + 0.10 * (n1.x - 0.5));
+      colour = mix(colour, vec3(0.40, 0.47, 0.48) * (0.25 + 0.4 * uGlintPower), lap * 0.3);
       gl_FragColor = vec4(inNight(colour, vWorld), 1.0);
     }`,
 };
 
-/** A flat sheet over these hexes, in the plane's own x and y; `shore` runs to 1 at a side that is land. */
-function sheet(tiles) {
-  const at = [], shore = [];
-  const R = 3.01;
-  for (const { x, z, dry } of tiles) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + Math.PI / 6, b = a + Math.PI / 3;
-      at.push(x, -z, 0, x + R * Math.cos(b), -(z + R * Math.sin(b)), 0, x + R * Math.cos(a), -(z + R * Math.sin(a)), 0);
-      shore.push(0, dry[i] ? 1 : 0, dry[i] ? 1 : 0);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
-  return g;
-}
-
 /**
- * The water's surfaces. `levels` is Map(height -> [{ x, z, dry }]), `dry` its six
- * sides that meet land. Returns { group, hour(h), mirror(on), discard() }.
+ * The water's surfaces. `levels` is Map(height -> the sheet that lies there, as
+ * land.js makes it in the plane's own x and y). Returns { group, hour(h), mirror(on), discard() }.
  */
 export function buildWater(levels) {
   const group = new THREE.Group();
-  const most = [...levels].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  const most = [...levels].sort((a, b) => b[1].index.count - a[1].index.count)[0]?.[0];
   let mirror = null;
   const ups = (W.glintFrom.up * Math.PI) / 180, from = (W.glintFrom.from * Math.PI) / 180;
   own.uGlintAt.value.set(Math.sin(from) * Math.cos(ups), Math.sin(ups), -Math.cos(from) * Math.cos(ups));
-  for (const [level, tiles] of levels) {
-    const geometry = sheet(tiles);
+  for (const [level, geometry] of levels) {
     let mesh;
     if (level === most) {
       mesh = mirror = new Reflector(geometry, { textureWidth: W.size, textureHeight: Math.round(W.size * 0.63), multisample: 0, shader: SHADER });

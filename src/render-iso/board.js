@@ -3,7 +3,7 @@
 // transparent SVG sheet over it for everything lettered or worn as a marker.
 // Reads (state, view) and decides nothing (CLAUDE.md rule 7).
 //
-// Until I5 its models are plain blocks. They stand in the night's light (light.js, water.js, finish.js), or, with
+// Its land is grown from the map (land.js, leaves.js) since I5; what stands on it is still plain blocks. It stands in the night's light (light.js, water.js, finish.js), or, with
 // `?light=plain`, in I2's still, even one: kept, the operator's. What each field of the view becomes, and in which
 // phase, is ART-ISO.md's parity table.
 //
@@ -27,7 +27,8 @@ import { drawCounter, drawEnemy, el } from '../render/counters.js';
 import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, PLACE, SELECTION, SHOT, TRAIN, VISION } from '../render/theme.js';
 import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
-import { buildGround, groundHeight } from './ground.js';
+import { buildGround, groundHeight, landOf } from './ground.js';
+import { GRASS_LAYER, thinLeaves } from './leaves.js';
 import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, materialColour, noteAt, stampAt } from './kit.js';
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
@@ -51,7 +52,9 @@ const SHEET = ['places', 'scorch', 'sites', 'reachable', 'routes', 'path', 'chut
 export function createBoard(container, map, handlers) {
   const bounds = boardPixelBounds(map); // the paper board's box, in its own units (ART-ISO.md, The camera)
   const sheet = { width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY };
-  const view = createView(map, cameraSetting, sheet, groundHeight(map));
+  const shape = landOf(map);
+  const view = createView(map, cameraSetting, sheet, groundHeight(map), shape && ((x, z) => shape.surface(x, z)));
+  view.shown.layers.enable(GRASS_LAYER);
 
   renderer ??= new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
@@ -60,7 +63,7 @@ export function createBoard(container, map, handlers) {
   if (!PLAIN) finish ??= createFinish(renderer);
   if (last) discard(last);
   const scene = new THREE.Scene();
-  const { land, targets, tall, water: wet, spills } = buildGround(map, view);
+  const { land, targets, tall, water: wet, spills, discard: clearLand } = buildGround(map, view, shape);
   const water = PLAIN ? null : buildWater(wet);
   const night = PLAIN ? null : createLight(view, scene, { water, spills });
   if (PLAIN) {
@@ -90,7 +93,7 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, scene, overlay, night, water, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
+    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
@@ -251,13 +254,14 @@ function discard(layers) {
   cancelAnimationFrame(layers.frame);
   layers.night?.discard();
   layers.water?.discard();
+  layers.clearLand();
   for (const scene of new Set([layers.scene, layers.overlay])) scene.traverse((node) => {
     node.geometry?.dispose();
     if (node.isDirectionalLight) node.dispose();
   });
 }
 
-/** On a machine that cannot keep up the water's mirror goes, then the finest detail. Never brought back: it would only stutter again. */
+/** On a machine that cannot keep up the water's mirror goes, then the finest detail and half the leaves. Never brought back: it would only stutter again. */
 function keepUp(layers, now) {
   const { gapMs, frames } = LIGHT.slow;
   const gap = now - (layers.ticked ?? now);
@@ -268,6 +272,7 @@ function keepUp(layers, now) {
   layers.slow = (layers.slow ?? 0) + 1;
   layers.gaps = [];
   layers.water.mirror(false);
+  if (layers.slow > 1) thinLeaves(true);
   fit(layers);
 }
 

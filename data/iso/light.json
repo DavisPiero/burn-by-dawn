@@ -1,5 +1,5 @@
 {
-  "_comment": "The isometric board's light through the night (ART-ISO.md, The light). Art only: no rule may read it. Colours here are linear, 0 to 1, as the look-dev scripts have them; those written #RRGGBB are as seen. hours: by the share of the night gone, 0 to 1. from: where the key light stands, degrees round from north; up: degrees above the ground. sky, bounce: the soft light from all over, and from the player's side. lamps: how bright torches, windows and headlamps are. glint: the moon on the water. exposure: in stops. pool: how much of the light keeps to the board, 1 by moonlight.",
+  "_comment": "The isometric board's light through the night (ART-ISO.md, The light). Art only: no rule may read it. Colours here are linear, 0 to 1, as the look-dev scripts have them; those written #RRGGBB are as seen. hours: by the share of the night gone, 0 to 1. from: where the key light stands, degrees round from north; up: degrees above the ground. sky, bounce: the soft light from all over, and from the player's side. lamps: how bright torches, windows and headlamps are. glint: the moon on the water. exposure: in stops. pool: how much of the light keeps to the board, 1 by moonlight. land: how bright the painted land is past the edge, and how dirt and stones are warmed so the moon does not turn them mauve.",
   "hours": [
     { "at": 0,    "key": [0.60, 0.77, 1.0], "strength": 3.85, "from": 318, "up": 43, "fill": [0.30, 0.42, 0.66], "sky": 0.36, "bounce": 1.05, "haze": [0.020, 0.032, 0.055], "lamps": 1.0,  "glint": 1.0,  "exposure": 0.66, "pool": 1 },
     { "at": 0.6,  "key": [0.66, 0.80, 1.0], "strength": 2.8,  "from": 304, "up": 35, "fill": [0.33, 0.42, 0.62], "sky": 0.42, "bounce": 1.2, "haze": [0.029, 0.037, 0.056], "lamps": 0.95, "glint": 0.85, "exposure": 0.66, "pool": 1 },
@@ -10,6 +10,7 @@
   "turnMs": 1600,
   "bounceFrom": { "from": 164, "up": 41 },
   "past": { "dim": 0.34, "haze": 28, "dusk": 0.55, "duskOver": 12, "poolFull": 1.45, "poolDark": 2.3, "wetTo": -0.5, "wet": 0.55 },
+  "land": { "past": 0.56, "warm": [0.98, 1.03, 0.76] },
   "torch": { "colour": [1.0, 0.36, 0.03], "edge": "#FFBE5C", "strength": 2.6, "hover": 1.7, "reach": 16.8, "falloff": 1.8, "least": 0.42 },
   "lamps": { "window": 3.6, "spill": [1.0, 0.50, 0.16], "spillStrength": 9, "spillReach": 7 },
   "headlamp": { "colour": [0.92, 0.95, 1.0], "strength": 900, "reach": 44, "angle": 22, "soft": 0.8 },

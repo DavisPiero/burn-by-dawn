@@ -1,7 +1,10 @@
-// The isometric board's ground (ART-ISO.md, The ground), as I2's grey-box has
-// it: a prism to a hex at its art height, plain blocks for what grows and
-// stands on it, and the land running on past the edge into the dark. Drawn
-// once, when the board is made. Art only: no rule reads a height.
+// What the isometric board stands on, drawn once when the board is made
+// (ART-ISO.md, The ground). The land is one of two: painted, grown from the map
+// (land.js, leaves.js, phase I5), or the plain look's, kept here as I2's
+// grey-box had it: a prism to a hex at its art height, plain blocks for what
+// grows, running on past the edge into the dark. What stands on it, the
+// railway, buildings and targets, is made here for both. Art only: no rule
+// reads a height.
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { NEIGHBOR_DIRS, hexLine, rowQStart } from '../hex.js';
@@ -9,6 +12,8 @@ import { hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js';
 import { createRng } from '../rng.js';
 import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
+import { buildLand, shapeLand } from './land.js';
+import { growLand } from './leaves.js';
 import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
 
 const APOTHEM = (HEX * Math.sqrt(3)) / 2;
@@ -51,6 +56,9 @@ const lift = (x, y, z, sx = 1, sy = 1, sz = 1, turn = 0) => new THREE.Matrix4().
   new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(sx, sy, sz),
 );
 
+/** The painted land's shape, or null for the plain look, whose hexes are level. */
+export const landOf = (map) => (PLAIN ? null : shapeLand(map));
+
 /** How high a hex's ground is: its terrain's art height, or the water's if that lies over it. */
 export function groundHeight(map) {
   const look = mapLook(map);
@@ -65,10 +73,10 @@ export function groundHeight(map) {
 /**
  * The land, its cover and its buildings, and one group for each objective, so
  * a target can change on its own: { land, targets: Map(id -> { whole, wreck }),
- * tall, water, spills }. `tall` is each hex's trees or house, apart, so they can fade when
+ * tall, water, spills, discard }. `shape` is the painted land's (landOf). `tall` is each hex's trees or house, apart, so they can fade when
  * they stand before something: [{ q, r, high, mesh }].
  */
-export function buildGround(map, view) {
+export function buildGround(map, view, shape) {
   const look = mapLook(map);
   const baker = new Baker();
   const talls = new Map();
@@ -80,8 +88,7 @@ export function buildGround(map, view) {
     tall.high = Math.max(tall.high, high);
     return tall.baker;
   };
-  // The lit look's water is a surface of its own (water.js): its tiles by their height, and where lit windows throw light.
-  const water = new Map(), spills = [];
+  const spills = []; // where lit windows throw light
   const rng = createRng(1941); // the scatter of trees is the map's, never the game's seed
   const some = (lo, hi) => lo + (hi - lo) * rng.next();
   const idAt = (q, r) => (inBounds(map, q, r) ? terrainIdAt(map, q, r) : null);
@@ -121,8 +128,7 @@ export function buildGround(map, view) {
       }
     }
   };
-  const waterAt = new Map();
-  for (let r = -PAST.rows; r < map.height + PAST.foot; r++) {
+  if (!shape) for (let r = -PAST.rows; r < map.height + PAST.foot; r++) {
     for (let i = -PAST.columns; i < map.width + PAST.columns; i++) {
       const q = rowQStart(r) + i;
       const onBoard = isInPlay(map, q, r);
@@ -143,20 +149,11 @@ export function buildGround(map, view) {
       const top = wet ? level : terrain.h;
       const colour = wet ? new THREE.Color(WATER) : new THREE.Color(terrain.a).lerp(new THREE.Color(terrain.b), some(0, 1));
       if (!onBoard) p.y = top;
-      if (wet) {
-        waterAt.set(hexKey(q, r), level);
-        if (!water.has(level)) water.set(level, []);
-        water.get(level).push({ q, r, x: p.x, z: p.z });
-      }
       if (wet) baker.add(FLAT, lift(p.x, top - 0.5, p.z), colour, { shade });
       else baker.add(TILE, lift(p.x, top, p.z), colour, { shade });
       if (out <= 3) grown(q, r, id, terrain, shade);
     }
   }
-
-  // Which of a water tile's sides meet land. TILE's side i runs from corner i to i + 1, and its corner 0 is at the south-east.
-  const SIDES = [[0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1], [1, 0]];
-  for (const tiles of water.values()) for (const t of tiles) t.dry = SIDES.map(([dq, dr]) => !waterAt.has(hexKey(t.q + dq, t.r + dr)));
 
   // --- lines: hedges, roads, the railway
   /** A strip from (x0, z0) to (x1, z1), `wide` across and `high` deep, standing on `y`. */
@@ -165,7 +162,7 @@ export function buildGround(map, view) {
     into.add(BOX, lift((x0 + x1) / 2, y + high / 2, (z0 + z1) / 2, long, high, wide, -Math.atan2(z1 - z0, x1 - x0)), colour, { shade });
   };
   const hedge = growth('hedge');
-  for (const [key, dirs] of hedgeTree(map)) {
+  if (!shape) for (const [key, dirs] of hedgeTree(map)) {
     const [q, r] = key.split(',').map(Number);
     if (!isInPlay(map, q, r)) continue;
     const g = view.ground(q, r);
@@ -176,7 +173,7 @@ export function buildGround(map, view) {
     }
     baker.add(FLAT, lift(g.x, g.y + hedge.height / 2 - 0.1, g.z, 0.2, hedge.height, 0.2), hedge.b);
   }
-  for (const cell of view.cells) {
+  if (!shape) for (const cell of view.cells) {
     if (idAt(cell.q, cell.r) !== 'track') continue;
     let ways = 0;
     NEIGHBOR_DIRS.forEach((d) => {
@@ -200,11 +197,13 @@ export function buildGround(map, view) {
       const next = track[i + 1];
       return next && deckOf(rail[i + 1]) !== own.into ? [own, { x: (p.x + next.x) / 2, z: (p.z + next.z) / 2, into: deckOf(rail[i + 1]) }] : [own];
     });
-    const line = [{ ...on(track[0], track[1], 5), into: laid[0].into }, ...laid, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), 5)])];
+    const far = shape ? 13 : 5; // how many hexes it runs on: the painted land goes farther
+    const line = [{ ...on(track[0], track[1], far), into: laid[0].into }, ...laid, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), far)])];
     line.slice(1).forEach((b, i) => {
       const a = line[i];
       const shade = i === 0 || i === line.length - 2 ? 0.55 : 0;
-      strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade, a.into);
+      // The painted land has its own stones under the line, a bridge does not.
+      if (!shape || a.into !== baker) strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade, a.into);
       const long = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / long, uz = (b.z - a.z) / long;
       for (let s = 0.4; s < long; s += 0.85) strip(a.x + ux * s - uz * 0.9, a.z + uz * s + ux * 0.9, a.x + ux * s + uz * 0.9, a.z + uz * s - ux * 0.9, 0.12, 0.28, 0.1, materialColour('wood'), shade, a.into);
       for (const side of [-0.52, 0.52]) strip(a.x - uz * side, a.z + ux * side, b.x - uz * side, b.z + ux * side, 0.2, 0.1, 0.12, materialColour('rail'), shade, a.into);
@@ -246,7 +245,11 @@ export function buildGround(map, view) {
     targets.set(o.id, { whole, wreck });
   }
   const tall = [...talls.values()].map(({ baker: own, ...at }) => ({ ...at, mesh: fades(own.mesh()) }));
-  return { land: baker.mesh(), targets, tall, water: PLAIN ? null : water, spills };
+  const land = new THREE.Group();
+  if (!shape) return { land: land.add(baker.mesh()), targets, tall, water: null, spills, discard() {} };
+  const painted = buildLand(shape), grown_ = growLand(map, shape, look, baker);
+  land.add(painted.group, grown_.group, baker.mesh());
+  return { land, targets, tall: [...tall, ...grown_.talls], water: painted.water, spills, discard: painted.discard };
 }
 
 /** A target, whole, as its own group. */

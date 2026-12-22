@@ -9,6 +9,7 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { HEX } from './camera.js';
+import { drape } from './decals.js';
 import { blastAt, fireAt, flashAt } from './blaze.js';
 import { LIGHT, lampStrength } from './kit.js';
 import { world } from './shade.js';
@@ -54,7 +55,7 @@ const TORCH_MATERIAL = new THREE.ShaderMaterial({
     }`,
   // Light, not paint: what is there already, made brighter and warmer by this much.
   transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
-  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
 });
 
 /** The whole rig for a board: { group, show(...), frame(now), discard() }. `spills` are where lit windows throw light: [{ x, y, z, id }]. */
@@ -137,11 +138,10 @@ export function createLight(view, scene, { water, spills }) {
       });
       const at = [], seen = [];
       for (const hex of by.values()) {
-        const g = view.ground(hex.q, hex.r), y = g.y + 0.03;
-        for (let i = 0; i < 6; i++) {
-          const a = (i * Math.PI) / 3 + Math.PI / 6, b = a + Math.PI / 3;
-          at.push(g.x, y, g.z, g.x + HEX * Math.cos(b), y, g.z + HEX * Math.sin(b), g.x + HEX * Math.cos(a), y, g.z + HEX * Math.sin(a));
-          seen.push(hex.seen, hex.seen, hex.seen);
+        const patch = drape(view, hex.q, hex.r, 0.03);
+        for (let i = 0; i < patch.length; i += 3) {
+          at.push(patch[i], patch[i + 1], patch[i + 2]);
+          seen.push(hex.seen);
         }
       }
       const geometry = new THREE.BufferGeometry();
