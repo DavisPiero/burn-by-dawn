@@ -3679,7 +3679,8 @@ function skinToggle() {
   const some = briefing.kind === 'contents' && missions.missions.some((m) => m.map && !m.iso);
   return {
     on: iso,
-    label: ` Isometric board${isoFailed ? ' (not in this browser)' : some ? ' (France only)' : ''}`,
+    // The orders' foot has the room for one word.
+    label: briefing.kind !== 'contents' ? ' Isometric' : ` Isometric board${isoFailed ? ' (not in this browser)' : some ? ' (France only)' : ''}`,
     help: titled('ISOMETRIC BOARD', why ? `${why}.` : `The board as a model on a table, in place of the printed map.${some ? ' France has it so far; the other missions are on paper.' : ''}`),
     disabled: Boolean(why),
     onChange: (on) => switchSkin(on ? 'iso' : 'paper'),
