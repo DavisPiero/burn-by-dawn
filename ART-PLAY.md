@@ -169,7 +169,7 @@ authoritative as SPEC.md; it says how things are **now** and keeps no history
   payoff of the plan.
 - **The line cut**: the exchange and the ground round it flash white in quick stutters as
   the wires short, a spark with every flash, all over in about a second; it then stands
-  with its windows dark, not burning as a blown one.
+  with its windows dark, not burning as a blown one, and is stamped LINE CUT, not DESTROYED.
 - **Speech bubbles** on the board, tail pointing at the man's counter, shown for the man
   selected or under the mouse (on the board or the roster), set smaller than the board's
   labels. A line is heard once: it goes when the selection moves off that man (hovering

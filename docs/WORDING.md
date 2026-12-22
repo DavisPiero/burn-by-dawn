@@ -449,6 +449,7 @@ The card you see before each mission. ‹Words in angle brackets› are filled i
 - E89 | BOAT · TURN ‹15›
 - E90 | ‹RAIL BRIDGE› ★
 - E91 | DESTROYED
+- E91b a target whose line was only cut | LINE CUT
 - E92 | BOOM!
 - E93 | PTT
 - E94 | CHARGE CANISTER

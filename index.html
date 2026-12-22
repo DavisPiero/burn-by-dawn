@@ -356,6 +356,8 @@
       background-size: var(--paper-fibre-size);
       opacity: 0.4;
     }
+    /* The isometric board is a model, not a print: the fibre over it only made it soft. */
+    #board-frame:has(#iso-sheet) + #board-paper { display: none; }
 
     /* Comic caption boxes: paper, an ink rule and a hard offset shadow. */
     .caption {

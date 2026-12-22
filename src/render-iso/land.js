@@ -523,13 +523,15 @@ function groundMaterial(shape, s) {
     uOff: { value: new THREE.Vector2(shape.off.x, shape.off.y) },
     uBox: { value: new THREE.Vector4(s.x0 - s.step / 2, s.y0 - s.step / 2, s.nx * s.step, s.ny * s.step) },
     uPastDim: { value: LIGHT.land.past },
+    uCrisp: { value: new THREE.Vector4(...LIGHT.land.crisp) },
   };
   const material = nightly(new THREE.MeshLambertMaterial(), {
     key: 'ground',
     uniforms: own,
     head: /* glsl */`
-      uniform sampler2D uColour, uLie, uGrain; uniform vec2 uOff; uniform vec4 uBox; uniform float uPastDim;
-      vec4 grain(vec2 p) { return texture2D(uGrain, p / 128.0); }
+      uniform sampler2D uColour, uLie, uGrain; uniform vec2 uOff; uniform vec4 uBox, uCrisp; uniform float uPastDim;
+      // Read a shade sharper than its size on the screen asks, or it blurs into felt.
+      vec4 grain(vec2 p) { return texture2D(uGrain, p / 128.0, -0.5); }
       // How far inside its hex a point is, and the way to the nearest side.
       vec3 hexSide(vec2 p) {
         float fr = p.y / ${(HEX * 1.5).toFixed(4)}, fq = p.x / ${(HEX * R3).toFixed(6)} - fr * 0.5;
@@ -544,16 +546,19 @@ function groundMaterial(shape, s) {
       }`,
     colour: /* glsl */`
       vec2 place = vec2(vWorld.x + uOff.x, uOff.y - vWorld.z), uv_ = (place - uBox.xy) / uBox.zw;
-      vec4 painted = texture2D(uColour, uv_), lie = texture2D(uLie, uv_);
+      vec4 grit = grain(place * 23.0 + 17.0), painted = texture2D(uColour, uv_ + (grit.rg - 0.5) * uCrisp.y / uBox.zw), lie = texture2D(uLie, uv_);
+      // What was worked out every so many centimetres is brought back to an edge: the more it differs from the land round it.
+      painted.rgb = max(painted.rgb + (painted.rgb - texture2D(uColour, uv_, 2.5).rgb) * uCrisp.x, painted.rgb * 0.5);
       vec3 side = hexSide(vec2(place.x, -place.y));
-      float groove = clamp(painted.a * 2.0 - 1.0, 0.0, 1.0) * (1.0 - smoothstep(0.02, 0.19, side.x));
+      float cut = clamp(painted.a * 2.0 - 1.0, 0.0, 1.0), groove = cut * (1.0 - smoothstep(0.02, 0.16, side.x));
+      float line = cut * (1.0 - smoothstep(0.03, 0.03 + max(0.025, fwidth(side.x)), side.x));
       vec4 coarse = grain(place * 2.1), mid = grain(place * 5.3 + 40.0), fine = grain(place * vec2(7.5, 3.4) + 80.0), dust = grain(place * 11.0);
-      float clods = 0.6 * coarse.r + 0.4 * mid.r, tone = 0.36 + 0.55 * clods + 0.75 * mix(dust.r, 0.6 * fine.r + 0.4 * dust.g, lie.b);
-      diffuseColor.rgb = painted.rgb * tone * (1.0 - 0.42 * groove) * mix(uPastDim, 1.0, smoothstep(0.1, 0.4, painted.a));`,
+      float clods = 0.6 * coarse.r + 0.4 * mid.r, tone = 0.36 + uCrisp.z * 0.55 * (clods - 0.5) + 0.275 + 0.75 * mix(dust.r, 0.6 * fine.r + 0.4 * dust.g, lie.b) + uCrisp.w * (grit.b - 0.5);
+      diffuseColor.rgb = painted.rgb * tone * (1.0 - 0.34 * groove) * (1.0 - 0.38 * line) * mix(uPastDim, 1.0, smoothstep(0.1, 0.4, painted.a));`,
     normal: /* glsl */`
       vec2 lean = lie.rg * 2.0 - 1.0;
       float rough = 0.16 + 0.34 * lie.a;
-      lean += rough * (coarse.gb - 0.5) + 0.22 * (dust.ba - 0.5);
+      lean += rough * (coarse.gb - 0.5) * uCrisp.z + 0.22 * (dust.ba - 0.5) + 0.22 * uCrisp.w * (grit.gr - 0.5);
       lean += side.yz * groove * 0.55;
       normal = normalize((viewMatrix * vec4(normalize(vec3(lean.x, sqrt(max(0.05, 1.0 - dot(lean, lean))), lean.y)), 0.0)).xyz);`,
   });

@@ -24,7 +24,7 @@ import { pixelsToAxial } from '../layout.js';
 import {
   BLAST, BOAT, CANISTER, HELP, CRY, COMMAND, CONTACT, COUNTER, CUE, DEATH, DROP, DROP_GHOST, DROP_SHOW, ENEMY, KNIFE_SPLAT, POWER_CUT, GARRISON_SHOW, HEDGE, HEDGE_CLUMP, RINGS, EXFIL, GRID, HIGHLIGHT, MARKER, MOTION, NOISE, OBJECTIVE, PATH, PRINTS, RAIL, RISK, ROAD, ROUTE,
   DRIVE_BY, DRIVE_BY_ART, HOSE, TRAIN, SELECTION, SHOT, SPEECH, SUPPRESSED, TARGET, THROW, TYPE, VISION, WATCH, WIRE, WIRES, exfilArtId, ordersMarkerId, fuseMarkerId,
-  AREA, PALETTE, PLACE, PRINT_WATCH, WALL, baseFill, dropCueColour, objectiveArt, speechBubble, terrainArt, terrainMotifId, toneClass, wobbleAt,
+  AREA, PALETTE, PLACE, PRINT_WATCH, WALL, baseFill, dropCueColour, objectiveArt, speechBubble, stampId, terrainArt, terrainMotifId, toneClass, wobbleAt,
 } from './theme.js';
 import { counterPlace, drawCounter, drawEnemy, el, hoverRing, marker, targetRing, text } from './counters.js';
 
@@ -622,7 +622,7 @@ export function hedgeTree(map, flag = 'hedge') {
 }
 
 /**
- * Where an objective's DESTROYED stamp goes: its middle, moved by its
+ * Where an objective's stamp, DESTROYED or LINE CUT, goes: its middle, moved by its
  * `stampShift` in map.json (M35, art only), and by its
  * `stampNudge` in map.json (M31d, art only) while an objective beside it is
  * destroyed too, so two stamps side by side do not print over each other.
@@ -2052,10 +2052,10 @@ export function drawBlasts(layers, state, now) {
       layers.effects.appendChild(puff);
     }
 
-    if (elapsed >= MOTION.blastMs) return;
-    // Over a lit board's own fire it stands smaller and higher, so the fire is seen under it.
-    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1) * (layers.lit ? BLAST.litScale : 1);
-    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size * (layers.lit ? 1.05 : 0.5)})` });
+    // A lit board's own fire says it, and has no need of the starburst.
+    if (layers.lit || elapsed >= MOTION.blastMs) return;
+    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1);
+    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size / 2})` });
     const inner = el('g', { class: 'nd-blast' });
     inner.style.animationDelay = `${-Math.round(elapsed)}ms`;
     inner.appendChild(el('use', { href: '#marker-blast', width: size, height: size }));
@@ -2450,7 +2450,7 @@ export function drawSites(layers, state, view) {
     if (objective.destroyed) {
       const at = stampPoint(layers, state, objective);
       layers.highlight.appendChild(el('use', {
-        href: '#stamp-destroyed',
+        href: `#${stampId(objective)}`,
         x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
         width: OBJECTIVE.stampWidth, height: OBJECTIVE.stampHeight,
         transform: `rotate(${OBJECTIVE.stampRotate} ${at.x} ${at.y})`,
@@ -3560,7 +3560,7 @@ export function drawHelpScene(svg, map, frame, cast) {
     layers.effects.appendChild(casedText(objective.label, at.x, at.top - map.hexSize * OBJECTIVE.labelLift, OBJECTIVE.primaryLabel));
     if (objective.destroyed) {
       layers.highlight.appendChild(el('use', {
-        href: '#stamp-destroyed', x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
+        href: `#${stampId(objective)}`, x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
         width: OBJECTIVE.stampWidth, height: OBJECTIVE.stampHeight, transform: `rotate(${OBJECTIVE.stampRotate} ${at.x} ${at.y})`,
       }));
     }

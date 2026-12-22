@@ -442,6 +442,7 @@ fixed words. The operator does not need this file.
 - E89 | src/main.js, the exfil’s label where it is a boat
 - E90 | src/render/board.js, the primary target’s name
 - E91 | src/render/theme.js
+- E91b | src/render/theme.js
 - E92 | src/render/theme.js
 - E93 | src/render/theme.js, the silenced shot
 - E94 | src/render/theme.js

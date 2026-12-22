@@ -10,13 +10,13 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { HEX } from './camera.js';
 import { drape } from './decals.js';
-import { blastAt, fireAt, flashAt } from './blaze.js';
+import { arcAt, blastAt, fireAt, flashAt } from './blaze.js';
 import { LIGHT, lampStrength } from './kit.js';
 import { world } from './shade.js';
 
 const rad = (d) => (d * Math.PI) / 180;
 const colour = (rgb) => new THREE.Color(rgb[0], rgb[1], rgb[2]);
-const FIRES = 4, WINDOWS = 3;
+const FIRES = 4, WINDOWS = 3, A = LIGHT.arc;
 
 /** The light at a share of the night, 0 to 1: between the two hours either side of it. */
 export function hourAt(night) {
@@ -39,17 +39,30 @@ function aim(light, from, up) {
 }
 
 const MEN = 24; // as many as one number can say who of them sees a hex
+const T = LIGHT.torch, APOTHEM = (HEX * Math.sqrt(3)) / 2;
+// The six beside a hex by the way they lie, as the torches' shader takes them: east, south-east, south-west; then the three across from those.
+const WAYS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
 const TORCH_MATERIAL = new THREE.ShaderMaterial({
-  uniforms: { uColour: { value: colour(LIGHT.torch.colour) }, uPower: { value: 1 }, uMen: { value: Array.from({ length: MEN }, () => new THREE.Vector3()) } },
-  vertexShader: 'attribute float seen; varying vec3 vWorld; flat varying float vSeen; void main() { vWorld = position; vSeen = seen; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+  uniforms: { uColour: { value: colour(LIGHT.torch.colour) }, uPower: { value: 1 }, uMen: { value: Array.from({ length: MEN }, () => new THREE.Vector4()) } }, // where he stands, how strong, how far he sees
+  // `seen` is who sees the hex, `round` and `about` who sees each of the six beside it, east first and on round to the south; `middle` its centre.
+  vertexShader: /* glsl */`
+    attribute float seen; attribute vec3 round, about; attribute vec2 middle;
+    varying vec3 vWorld; flat varying float vSeen; flat varying vec3 vRound, vAbout; flat varying vec2 vMiddle;
+    void main() { vWorld = position; vSeen = seen; vRound = round; vAbout = about; vMiddle = middle; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
-    uniform vec3 uColour, uMen[${MEN}]; uniform float uPower; varying vec3 vWorld; flat varying float vSeen;
+    uniform vec3 uColour; uniform vec4 uMen[${MEN}]; uniform float uPower; varying vec3 vWorld; flat varying float vSeen; flat varying vec3 vRound, vAbout; flat varying vec2 vMiddle;
     void main() {
       // Where several see the ground it is lit by the brightest, not by all: added up they burnt it white.
       uint men = uint(vSeen + 0.5); float best = 0.0;
+      // How far inside each of the hex's six sides this is: where he does not see past one, his light eases off as it nears it.
+      vec2 o = vWorld.xz - vMiddle; vec3 across = vec3(o.x, 0.5 * o.x + 0.8660254 * o.y, -0.5 * o.x + 0.8660254 * o.y);
+      vec3 inA = smoothstep(0.0, ${T.ease.toFixed(2)}, ${APOTHEM.toFixed(4)} - across), inB = smoothstep(0.0, ${T.ease.toFixed(2)}, ${APOTHEM.toFixed(4)} + across);
+      uvec3 round = uvec3(vRound + 0.5), about = uvec3(vAbout + 0.5);
       for (int i = 0; i < ${MEN}; i++) if ((men >> uint(i) & 1u) == 1u) {
-        float near = pow(clamp(1.0 - distance(vWorld.xz, uMen[i].xy) / ${LIGHT.torch.reach.toFixed(2)}, 0.0, 1.0), ${LIGHT.torch.falloff.toFixed(2)});
-        best = max(best, uMen[i].z * mix(${LIGHT.torch.least.toFixed(2)}, 1.0, near));
+        float near = pow(clamp(1.0 - distance(vWorld.xz, uMen[i].xy) / uMen[i].w, 0.0, 1.0), ${T.falloff.toFixed(2)});
+        vec3 a = max(inA, vec3((round >> uint(i)) & 1u)), b = max(inB, vec3((about >> uint(i)) & 1u));
+        float inside = a.x * a.y * a.z * b.x * b.y * b.z;
+        best = max(best, uMen[i].z * mix(${T.least.toFixed(2)}, ${T.most.toFixed(2)}, near) * mix(${T.rim.toFixed(2)}, 1.0, inside));
       }
       gl_FragColor = vec4(uColour * uPower * best, 1.0);
     }`,
@@ -96,7 +109,7 @@ export function createLight(view, scene, { water, spills }) {
   scene.background = new THREE.Color();
 
   let hour = null, night = null, wanted = null, turning = null;
-  let torches = null, burning = '', fire = null, places = [], going = [], flashed = null, banged = null, dark = new Set(), train = null;
+  let torches = null, burning = '', fire = null, places = [], going = [], flashed = null, banged = null, arc = null, arced = null, dark = new Set(), train = null;
 
   const setHour = (t) => {
     night = t;
@@ -133,20 +146,29 @@ export function createLight(view, scene, { water, spills }) {
       if (torches) { group.remove(torches); torches.geometry.dispose(); }
       const by = new Map(); // hex -> which of the men see it, a bit to a man
       men.slice(0, MEN).forEach(([lamp, hexes, strong], i) => {
-        TORCH_MATERIAL.uniforms.uMen.value[i].set(lamp.x, lamp.z, strong ? LIGHT.torch.hover : 1);
-        for (const { q, r } of hexes) by.set(`${q},${r}`, { q, r, seen: (by.get(`${q},${r}`)?.seen ?? 0) + 2 ** i });
+        let far = HEX; // to the far side of the farthest hex he sees
+        for (const { q, r } of hexes) {
+          const g = view.ground(q, r);
+          far = Math.max(far, Math.hypot(g.x - lamp.x, g.z - lamp.z) + HEX);
+          by.set(`${q},${r}`, { q, r, seen: (by.get(`${q},${r}`)?.seen ?? 0) + 2 ** i });
+        }
+        TORCH_MATERIAL.uniforms.uMen.value[i].set(lamp.x, lamp.z, strong ? T.hover : 1, far);
       });
-      const at = [], seen = [];
+      const at = [], seen = [], round = [], about = [], middle = [];
       for (const hex of by.values()) {
-        const patch = drape(view, hex.q, hex.r, 0.03);
+        const patch = drape(view, hex.q, hex.r, 0.03), g = view.ground(hex.q, hex.r);
+        const beside = WAYS.map(([q, r]) => by.get(`${hex.q + q},${hex.r + r}`)?.seen ?? 0);
         for (let i = 0; i < patch.length; i += 3) {
           at.push(patch[i], patch[i + 1], patch[i + 2]);
           seen.push(hex.seen);
+          round.push(beside[0], beside[1], beside[2]);
+          about.push(beside[3], beside[4], beside[5]);
+          middle.push(g.x, g.z);
         }
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-      geometry.setAttribute('seen', new THREE.Float32BufferAttribute(seen, 1));
+      for (const [name, list, size] of [['seen', seen, 1], ['round', round, 3], ['about', about, 3], ['middle', middle, 2]]) geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
       torches = new THREE.Mesh(geometry, TORCH_MATERIAL);
       torches.frustumCulled = false;
       group.add(torches);
@@ -169,12 +191,34 @@ export function createLight(view, scene, { water, spills }) {
     blast(list, since) {
       if (!list.length || banged === since) return;
       banged = since;
+      this.cut(null);
+      blast.color.copy(colour(LIGHT.blast.colour));
+      blast.distance = LIGHT.blast.reach;
       const mid = list.reduce((s, p) => ({ x: s.x + p.x / list.length, z: s.z + p.z / list.length }), { x: 0, z: 0 });
       blast.position.set(mid.x, LIGHT.blast.high, mid.z);
       blast.target.position.set(mid.x, 0, mid.z);
       blast.power_ = LIGHT.blast.strength * (list.some((p) => p.big) ? 1.4 : 1);
       list.forEach((p, n) => { const mesh = blastAt(p, n, p.big); group.add(mesh); going.push({ mesh, since }); });
     },
+
+    /**
+     * A line cut, or null: { since, at, wires: [{ x, y, z }], id, lamps(on) }. The blast's own lamp, blue-white and low, so no
+     * other throws shadows; a blast on the heels of it has the lamp instead. Asked for on every redraw, started once.
+     */
+    cut(show) {
+      if (!show) { if (arc) { group.remove(arc.mesh); arc.mesh.discard(); arc = null; } return; }
+      if (arced === show.since) return;
+      this.cut(null);
+      arced = show.since;
+      arc = { ...show, mesh: arcAt(show.wires, A.flashes.flatMap((k, i) => (k > 0.5 ? [(i * A.stepMs) / 1000] : []))) };
+      group.add(arc.mesh);
+      blast.color.copy(colour(A.colour));
+      blast.position.set(arc.at.x + A.stand[0], arc.at.y + A.stand[1], arc.at.z + A.stand[2]);
+      blast.target.position.set(arc.at.x, arc.at.y, arc.at.z);
+      blast.distance = A.reach;
+    },
+    /** Whether something is flickering too fast for the board's usual pace. */
+    get quick() { return arc !== null; },
 
     /** A burst or a single shot from one place at another. */
     shot(a, b, rounds, gapMs, since) {
@@ -211,13 +255,22 @@ export function createLight(view, scene, { water, spills }) {
       const gone = banged === null ? 1 : (now - banged) / LIGHT.blast.ms;
       const was = blast.intensity;
       blast.intensity = gone < 1 ? blast.power_ * (1 - gone) ** 2 * (0.85 + 0.15 * Math.sin(now * 0.09)) : 0;
+      const spark = arc ? Math.floor((now - arc.since) / A.stepMs) : 0, sparking = arc && spark < A.flashes.length;
+      if (sparking) {
+        blast.intensity = A.strength * A.flashes[Math.max(0, spark)];
+        arc.mesh.age(Math.max(0, now - arc.since) / 1000);
+        arc.lamps(A.windows[Math.max(0, spark)] > 0.5);
+      } else if (arc) {
+        arc.lamps(false);
+        this.cut(null);
+      }
       if (blast.intensity && !was) shadows = true;
       const at = flashed ? now - flashed.since : Infinity;
       shot.intensity = flashed && at >= 0 && at < flashed.rounds * flashed.gapMs && at % flashed.gapMs < 75 ? LIGHT.shot.strength : 0;
       const flicker = (n) => 0.75 + 0.16 * Math.sin(now * 0.011 + n * 2) + 0.09 * Math.sin(now * 0.027 + n * 5);
       if (fire) fire.age(world.uTime.value + 10);
       fires.forEach((lamp, i) => { lamp.intensity = places[i] ? LIGHT.fire.strength * flicker(i) : 0; });
-      windows.forEach((lamp, i) => { lamp.intensity = spills[i] && !dark.has(spills[i].id) ? LIGHT.lamps.spillStrength * hour.lamps : 0; });
+      windows.forEach((lamp, i) => { const own = spills[i] && arc?.id === spills[i].id ? A.windows[Math.max(0, spark)] : Number(Boolean(spills[i]) && !dark.has(spills[i].id)); lamp.intensity = own * LIGHT.lamps.spillStrength * hour.lamps; });
       head.intensity = 0;
       if (train?.visible) {
         const way = new THREE.Vector3(1, 0, 0).applyQuaternion(train.quaternion);
@@ -230,6 +283,7 @@ export function createLight(view, scene, { water, spills }) {
 
     discard() {
       for (const { mesh } of going) mesh.discard();
+      arc?.mesh.discard();
       fire?.discard();
       torches?.geometry.dispose();
       for (const lamp of [key, blast]) lamp.dispose();
