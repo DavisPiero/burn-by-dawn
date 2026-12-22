@@ -232,7 +232,7 @@ function fit(layers) {
   const sharp = Math.min(layers.slow > 1 ? 1 : 2, window.devicePixelRatio || 1);
   renderer.setPixelRatio(sharp);
   renderer.setSize(box.clientWidth, box.clientHeight, false);
-  finish?.size(box.clientWidth * sharp, box.clientHeight * sharp);
+  finish?.size(box.clientWidth * sharp, box.clientHeight * sharp, sharp);
 }
 
 /** Drawn only when something has changed. In the lit look the water, fires and lamps always are. */
@@ -306,7 +306,9 @@ export function renderPieces(layers, state, view) {
   drawSites(layers, state, { ...view, labels: null });
   const runNames = view.drop ? drawDrop(layers, view.drop) : [];
   if (view.drop && !view.drop.runs.some((r) => r.selected)) flyGhosts(layers, view.drop.runs);
-  drawScorches(layers, state, layers.scorch);
+  // Where a wreck burns the fire says it, and the printed soot would lie over the flames.
+  const alight = new Set(layers.night ? burning(state).map((h) => `${h.q},${h.r}`) : []);
+  drawScorches(layers, { ...state, scorched: (state.scorched ?? []).filter((h) => !alight.has(`${h.q},${h.r}`)) }, layers.scorch);
   if (view.reachable) drawRange(layers, view.reachable, view.dangerWash);
   drawReachEdges(layers, view);
   for (const route of view.routes) drawRoute(layers, route);
@@ -387,15 +389,18 @@ function fadeTall(layers, state, view) {
   for (const tall of layers.tall) tall.mesh.fade(tall.before.some((key) => wanted.has(key)));
 }
 
+/** The hexes where wrecks burn: a bridge at both its ends, on the bank, as its middle is in the water; anything else at its heart. */
+function burning(state) {
+  return state.objectives.filter((o) => o.destroyed && !o.cut)
+    .flatMap((o) => (o.kind === 'bridge' ? [o.hexes[0], o.hexes.at(-1)] : [o.hexes[Math.floor(o.hexes.length / 2)]]));
+}
+
 /** The hour, the torches, and what glows or burns (light.js). */
 function lightNight(layers, state, view, now) {
   const { night, board } = layers;
   night.night(view.night ?? 0, now);
   night.torches(state.enemies.filter((e) => view.visionById.has(e.id)).map((e) => [board.ground(e.q, e.r), view.visionById.get(e.id).values(), e.id === view.hoverEnemy?.id]));
-  const cut = state.objectives.filter((o) => o.cut || o.destroyed), wrecks = state.objectives.filter((o) => o.destroyed && !o.cut);
-  // A bridge burns at both its ends, on the bank: its middle is in the water. Anything else at its heart.
-  const heart = (o) => (o.kind === 'bridge' ? [o.hexes[0], o.hexes.at(-1)] : [o.hexes[Math.floor(o.hexes.length / 2)]]);
-  night.targets(new Set(cut.map((o) => o.id)), wrecks.flatMap(heart).map((h) => board.ground(h.q, h.r)));
+  night.targets(new Set(state.objectives.filter((o) => o.cut || o.destroyed).map((o) => o.id)), burning(state).map((h) => board.ground(h.q, h.r)));
   if (view.shotShow) {
     const { from, to, kind, since } = view.shotShow;
     night.shot(board.ground(from.q, from.r), board.ground(to.q, to.r), kind === 'suppress' ? SHOT.burstRounds : 1, SHOT.roundMs, since);

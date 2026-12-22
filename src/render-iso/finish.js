@@ -64,11 +64,13 @@ export function createFinish(renderer) {
       print.uniforms.toneMappingExposure.value = 2 ** h.exposure;
       print.uniforms.dark.value = h.pool;
     },
-    size(width, height) {
+    /** `sharp` is how many of the screen's own dots to a pixel: on a fine screen edges need less smoothing. */
+    size(width, height, sharp) {
+      taken.samples = sharp > 1.5 ? 2 : 4;
       const w = Math.max(4, Math.round(width)), h = Math.max(4, Math.round(height));
       taken.setSize(w, h);
       glowing.setSize(w, h);
-      bloom.setSize(w, h);
+      bloom.setSize(w / 2, h / 2); // a blur: half the detail looks the same and costs a quarter
       lens.uniforms.texel.value.set(1 / w, 1 / h);
     },
     draw(scene, overlay, camera) {

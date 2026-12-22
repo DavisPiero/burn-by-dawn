@@ -17,6 +17,6 @@
   "blast": { "colour": [1.0, 0.30, 0.055], "strength": 5200, "reach": 75, "high": 9, "ms": 1500, "angle": 78 },
   "fire": { "colour": [1.0, 0.36, 0.09], "strength": 110, "reach": 17, "high": 2.2 },
   "water": { "deep": [0.010, 0.021, 0.026], "shallow": [0.050, 0.064, 0.056], "glint": [0.80, 0.90, 1.0], "glintFrom": { "from": 356, "up": 45 }, "glintStrength": 1.45, "mirror": 0.22, "drift": 0.35, "size": 640 },
-  "finish": { "glowFrom": 1.5, "glow": 0.34, "glowSize": 0.45, "saturation": 1.22, "curve": 0.45, "corners": 0.26, "grain": 0.0055, "soft": 2.4 },
+  "finish": { "glowFrom": 1.5, "glow": 0.34, "glowSize": 0.25, "saturation": 1.22, "curve": 0.45, "corners": 0.26, "grain": 0.0055, "soft": 2.4 },
   "slow": { "gapMs": 48, "frames": 45 }
 }
