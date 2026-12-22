@@ -16,9 +16,10 @@ writing code.
     to play, lessons, turn cards, the back page) and `ART-PLAY.md` (before the drop, the
     hover readout and the turn log, motion and feedback, sound).
   - `ART-ISO.md` — SPEC §11 for the isometric view: its camera, light, how each overlay
-    reads on 3D ground, what stays paper, and the parity table. **Read it before touching
-    `src/render-iso/`, `data/iso/`, `assets/iso/` or `tools/lookdev/`, and before adding a
-    field to the `view` object in `main.js`**: every field has a row there.
+    reads on 3D ground, and what stays paper. **Read it before touching
+    `src/render-iso/`, `data/iso/`, `assets/iso/` or `tools/lookdev/`.** Its parity table is
+    `ART-ISO-PARITY.md`: **read that before adding a field to the `view` object in `main.js`**,
+    as every field has a row there.
   - `MISSION-AIRFIELD.md` — SPEC §13: mission 2. **Read it before working on the
     airfield**, and as the pattern when specifying a new mission. Each later mission gets
     a `MISSION-<NAME>.md` like it, written before the mission is built.
@@ -70,11 +71,12 @@ writing code.
    The one exception is **Three.js**, for the isometric view only: a single ES module file
    under `/vendor`, at a pinned version, committed to the repo, never fetched from a CDN or
    npm, and imported only by `src/render-iso/`. The paper view must run without loading it.
-   Its **post-processing add-ons** are allowed too, from phase I4, for the glow, grade and grain
+   Its **model loader** (`GLTFLoader.js`, with the `BufferGeometryUtils.js` it needs) is allowed from
+   phase I5, on the same terms (the operator's, 22 Dec 2026). Its **post-processing add-ons** are allowed too, from phase I4, for the glow, grade and grain
    (the operator's, 21 Dec 2026): the same pinned version, committed under `/vendor`, imported
    only by `src/render-iso/`. So is its **water reflector** (`Reflector.js`), at low resolution, on the
-   same terms (the operator's, 21 Dec 2026). Anything more, its other add-ons included (loaders, Draco or meshopt
-   decoders, physics), is another library: stop and ask first.
+   same terms (the operator's, 21 Dec 2026). Anything more, its other add-ons included (Draco or meshopt decoders,
+   physics), is another library: stop and ask first.
 2. **`./run.sh` then `localhost:8000` must run the game, with nothing else installed.**
    ES modules are blocked over `file://`, so a static file server is required and that is
    the only acceptable dependency. Nothing may require a bundler, a package manager, npm,
