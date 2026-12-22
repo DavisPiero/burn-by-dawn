@@ -404,7 +404,7 @@ export function renderPieces(layers, state, view) {
   step(layers);
 }
 
-const SILK = { out: 1.25, size: 0.95 }; // metres toward its corner of the hex, clear of most of a man's base
+const SILK = { out: 2.05, size: 0.9 }; // metres toward its corner of the hex, clear of most of a man's base
 const SATCHEL = { x: 1.6, z: 1.55, set: 1.5, size: 1.35, lift: 17 }; // where one lies from its hex's middle; how far its marker is raised, on the sheet
 
 /** Something lying in a hex, (x, z) metres from its middle, on the ground there; null where it has no model. */
