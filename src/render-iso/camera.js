@@ -92,9 +92,46 @@ export function createView(map, setting, sheet, heightAt) {
   const byKey = new Map(cells.map((c) => [`${c.q},${c.r}`, c]));
   const ray = new THREE.Raycaster();
 
+  // What is shown of the sheet: all of it, or a window on it when zoomed in
+  // (ART-ISO.md, The camera). Only the picture taken changes: `camera`, and all
+  // that is placed or read back by it, stays the whole board's.
+  const shown = camera.clone();
+  let window = { x: 0, y: 0, width: sheet.width, height: sheet.height };
+
   return {
     camera,
+    shown,
     cells,
+    get window() { return window; },
+    get zoom() { return sheet.width / window.width; },
+    /** Show the sheet `zoom` times as big, with its point (x, y) at the share (ax, ay) of the frame; never past the sheet's edges. */
+    look(zoom, x, y, ax = 0.5, ay = 0.5) {
+      const z = Math.min(setting.zoom, Math.max(1, zoom));
+      const width = sheet.width / z, height = sheet.height / z;
+      window = {
+        x: Math.min(sheet.width - width, Math.max(0, x - ax * width)),
+        y: Math.min(sheet.height - height, Math.max(0, y - ay * height)),
+        width, height,
+      };
+      if (z === 1) shown.clearViewOffset();
+      else shown.setViewOffset(sheet.width, sheet.height, window.x, window.y, width, height);
+      shown.updateProjectionMatrix();
+    },
+    /** Which hexes something `high` metres tall in hex (q, r) stands before, itself among them: what is seen past it, from the camera. */
+    hiddenBy(q, r, high) {
+      const own = this.ground(q, r);
+      return cells.filter((c) => {
+        if (Math.abs(c.x - own.x) > 2 * HEX) return false;
+        for (const [dx, dz] of [[0, 0], [0, -HEX / 2], [0, HEX / 2], [-HEX / 2, 0], [HEX / 2, 0]]) {
+          for (let up = 0; up < high; up += 0.5) {
+            // From the ground there toward the eye, `up` metres higher.
+            const away = up / Math.tan(tilt);
+            if (insideHex(c.x + dx - own.x, c.z + dz + away - own.z, HEX * 0.9)) return true;
+          }
+        }
+        return false;
+      }).map((c) => `${c.q},${c.r}`);
+    },
     /** Hex (q, r)'s centre on the ground, in metres, for any hex, on the board or past it. */
     ground(q, r) {
       const p = flat(q, r);

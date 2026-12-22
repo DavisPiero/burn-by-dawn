@@ -40,6 +40,16 @@ function spot(layers, { q, r }) {
   return layers.at ? layers.at(q, r) : axialToPixel(q, r, layers.map.hexSize);
 }
 
+/** Where the middle of the counter standing in a hex is: the hex's own middle on paper, above its ground on the iso board. */
+function standingAt(layers, h) {
+  return layers.standing ? layers.standing(h) : spot(layers, h);
+}
+
+/** A ring on the ground grown to `size` of itself: a circle on paper, lying down on the iso board (`flat`, its height over its width). */
+function grown(layers, size) {
+  return layers.flat ? `scale(${size}, ${size * layers.flat})` : `scale(${size})`;
+}
+
 /** The straight edges lettering is kept inside. */
 function edgesOf(layers) {
   return layers.edges ?? boardEdges(layers.map);
@@ -858,16 +868,7 @@ export function renderPieces(layers, state, view) {
   // casing blanks out the other's line (M13: Dutch's two rings).
   if (view.reachable) drawReachable(layers, view.reachable, view.dangerWash);
   if (view.printWatch?.size) drawPrintWatch(layers, view.printWatch);
-  const outlines = [
-    view.reachable && { area: view.reachable, casing: [PATH.reachableEdgeCasing, PATH.reachableEdgeCasingWidth], line: [PATH.reachableEdge, PATH.reachableEdgeWidth], extra: {} },
-    // The far bank he could swim to this turn (M49d), in the range's blue, dotted.
-    view.swimArea?.size && { area: view.swimArea, casing: [PATH.reachableEdgeCasing, PATH.swimEdgeCasingWidth], line: [PATH.reachableEdge, PATH.swimEdgeWidth], extra: { 'stroke-dasharray': PATH.swimDash, 'stroke-linecap': 'round' } },
-    view.commandArea && { area: view.commandArea, casing: [COMMAND.casing, COMMAND.casingWidth], line: [COMMAND.stroke, COMMAND.width], extra: { 'stroke-dasharray': COMMAND.dash } },
-    // The inner band, where his orders are strongest (M12), in a finer dash.
-    view.commandCloseArea && { area: view.commandCloseArea, casing: [COMMAND.casing, COMMAND.casingWidth], line: [COMMAND.stroke, COMMAND.width], extra: { 'stroke-dasharray': COMMAND.closeDash } },
-  ].filter(Boolean);
-  for (const o of outlines) drawAreaEdge(layers, layers.reachable, o.area, [o.casing]);
-  for (const o of outlines) drawAreaEdge(layers, layers.reachable, o.area, [o.line], o.extra);
+  drawReachEdges(layers, view);
 
   for (const route of view.routes) drawRoute(layers, route);
 
@@ -970,7 +971,7 @@ export function renderPieces(layers, state, view) {
   else layers.runRingsSince = null;
   if (view.chargeCue) drawChargeCue(layers, view.chargeCue, now);
   // What the turn card's hint is about, ringed while the card is up (M46).
-  for (const hex of view.hintRings ?? []) penRing(layers, axialToPixel(hex.q, hex.r, map.hexSize), now, hex.wide ? CUE.manRingRadius : CUE.pointRingRadius);
+  drawHintRings(layers, view.hintRings ?? [], now);
   if (view.ghost) drawGhost(layers, view.ghost, now);
   else if (layers.cueSince) layers.cueSince.ghostFor = null;
   if (view.getClear) drawGetClear(layers, view.getClear);
@@ -988,6 +989,20 @@ export function renderPieces(layers, state, view) {
   // Over the speech, so a man's line never hides what to press (M31b).
   // The charge note last of all (M37): the setter's own line would cover it.
   if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
+}
+
+/** The outlines round where he can go, the far bank he could swim to, and how far the leader's orders carry. */
+export function drawReachEdges(layers, view) {
+  const outlines = [
+    view.reachable && { area: view.reachable, casing: [PATH.reachableEdgeCasing, PATH.reachableEdgeCasingWidth], line: [PATH.reachableEdge, PATH.reachableEdgeWidth], extra: {} },
+    // The far bank he could swim to this turn (M49d), in the range's blue, dotted.
+    view.swimArea?.size && { area: view.swimArea, casing: [PATH.reachableEdgeCasing, PATH.swimEdgeCasingWidth], line: [PATH.reachableEdge, PATH.swimEdgeWidth], extra: { 'stroke-dasharray': PATH.swimDash, 'stroke-linecap': 'round' } },
+    view.commandArea && { area: view.commandArea, casing: [COMMAND.casing, COMMAND.casingWidth], line: [COMMAND.stroke, COMMAND.width], extra: { 'stroke-dasharray': COMMAND.dash } },
+    // The inner band, where his orders are strongest (M12), in a finer dash.
+    view.commandCloseArea && { area: view.commandCloseArea, casing: [COMMAND.casing, COMMAND.casingWidth], line: [COMMAND.stroke, COMMAND.width], extra: { 'stroke-dasharray': COMMAND.closeDash } },
+  ].filter(Boolean);
+  for (const o of outlines) drawAreaEdge(layers, layers.reachable, o.area, [o.casing]);
+  for (const o of outlines) drawAreaEdge(layers, layers.reachable, o.area, [o.line], o.extra);
 }
 
 // --- the marks a counter wears --------------------------------------------------
@@ -1087,7 +1102,7 @@ export function markMan(layers, counter, unit, state, view) {
  * they go, the drawing memory goes with them, so they draw on again if the
  * player goes back to no run.
  */
-function drawTargetRings(layers, rings, now, waitMs = 0) {
+export function drawTargetRings(layers, rings, now, waitMs = 0) {
   if (!rings) {
     layers.ringsSince = null;
     return;
@@ -1095,15 +1110,15 @@ function drawTargetRings(layers, rings, now, waitMs = 0) {
   layers.ringsSince ??= now;
   const elapsed = now - layers.ringsSince;
   const { map } = layers;
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   const midX = (edge.left + edge.right) / 2;
   // Over the garrison's chips (M42b, the operator's: a chip on a ringed
   // target cut the pen mark in two), kept to the board; the notes stay on top.
-  const pen = el('g', { 'clip-path': 'url(#board-edge)' });
+  const pen = el('g', layers.at ? {} : { 'clip-path': 'url(#board-edge)' });
   layers.tokens.appendChild(pen);
   rings.forEach((ring, i) => {
-    const points = ring.hexes.map((h) => axialToPixel(h.q, h.r, map.hexSize));
-    const half = { x: map.hexSize * Math.sqrt(3) / 2, y: map.hexSize };
+    const points = ring.hexes.map((h) => spot(layers, h));
+    const half = { x: map.hexSize * Math.sqrt(3) / 2, y: map.hexSize * (layers.flat ?? 1) };
     const left = Math.min(...points.map((p) => p.x)) - half.x, right = Math.max(...points.map((p) => p.x)) + half.x;
     // The ring takes in the name printed over the hexes, so the pen never
     // runs through the words (M12: it crossed RAIL BRIDGE).
@@ -1116,11 +1131,15 @@ function drawTargetRings(layers, rings, now, waitMs = 0) {
     const loops = ring.primary ? 2 : 1;
     for (let loop = 0; loop < loops; loop++) {
       const d = penLoop(c, rx, ry, loop);
-      const path = el('path', { d, fill: 'none', stroke: colour, 'stroke-width': RINGS.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': 1, opacity: RINGS.opacity });
-      pen.appendChild(path);
-      playFrom(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        delay: waitMs + (i + loop * 0.5) * RINGS.staggerMs, duration: RINGS.drawMs,
-      }, elapsed);
+      // On the iso board's dark ground the pen has paper round it, as its lettering has.
+      const strokes = [...(layers.at ? [[RINGS.halo, RINGS.width + 4, 0.6]] : []), [colour, RINGS.width, RINGS.opacity]];
+      for (const [stroke, width, opacity] of strokes) {
+        const path = el('path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': 1, opacity });
+        pen.appendChild(path);
+        playFrom(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+          delay: waitMs + (i + loop * 0.5) * RINGS.staggerMs, duration: RINGS.drawMs,
+        }, elapsed);
+      }
     }
     // The note, on the side of the ring toward the middle of the board. It may
     // be several lines; the last sits just above the ring.
@@ -1294,10 +1313,10 @@ export function drawSelectCue(layers, state, now, { men: forMen = true, canister
  * until the first move of the game, and BREAK CONTACT! under a man who will
  * be fired on. `note` is { q, r, words }. Kept whole on the board.
  */
-function drawManNote(layers, note) {
+export function drawManNote(layers, note) {
   const { map } = layers;
-  const p = axialToPixel(note.q, note.r, map.hexSize);
-  const edge = boardEdges(map);
+  const p = standingAt(layers, note);
+  const edge = edgesOf(layers);
   const size = CUE.manNoteSize;
   // A second, smaller line under the first where a note has one (M57: TRACKS!).
   const lines = note.under ? [note.words, note.under] : [note.words];
@@ -1324,6 +1343,11 @@ function penRing(layers, p, now, radius = CUE.pointRingRadius) {
   layers.effects.appendChild(g);
 }
 
+/** What the turn card's hint, or a lesson, is about: a wide ring is round a man, not his ground. */
+export function drawHintRings(layers, rings, now) {
+  for (const hex of rings) penRing(layers, hex.wide ? standingAt(layers, hex) : spot(layers, hex), now, hex.wide ? CUE.manRingRadius : CUE.pointRingRadius);
+}
+
 /**
  * The first move shown (M46): a faint copy of the selected man's counter
  * steps along a short path he could take, its AP dots emptying as it goes,
@@ -1331,7 +1355,7 @@ function penRing(layers, p, now, radius = CUE.pointRingRadius) {
  * the hexes after his own, and the AP he would have left on each. Drawing
  * memory, like the throb: a redraw carries on from where it was.
  */
-function drawGhost(layers, ghost, now) {
+export function drawGhost(layers, ghost, now) {
   const { stepMs, restMs, opacity } = CUE.ghost;
   layers.cueSince ??= {};
   if (layers.cueSince.ghostFor !== ghost.unit.id) layers.cueSince = { ...layers.cueSince, ghostFor: ghost.unit.id, ghost: now };
@@ -1339,7 +1363,7 @@ function drawGhost(layers, ghost, now) {
   const total = steps * stepMs + restMs;
   const g = el('g', { 'pointer-events': 'none', opacity });
   ghost.path.forEach((hex, i) => {
-    const counter = drawCounter({ ...ghost.unit, q: hex.q, r: hex.r, ap: ghost.aps[i], hidden: false, trail: null }, ghost.number, layers.map, false);
+    const counter = drawCounter({ ...ghost.unit, q: hex.q, r: hex.r, ap: ghost.aps[i], hidden: false, trail: null }, ghost.number, layers.map, false, layers.standing?.(hex));
     // On show for its own step, the last through the rest; never eased.
     const from = (i * stepMs + stepMs * 0.5) / total, to = i === steps - 1 ? 1 : ((i + 1) * stepMs + stepMs * 0.5) / total;
     playFrom(counter, [
@@ -1356,12 +1380,12 @@ function drawGhost(layers, ghost, now) {
  * a pen arrow toward the nearest clear hex he can still reach. `caught` is
  * cues.js getClear's list; the words are a man's note, lettered by main.js.
  */
-function drawGetClear(layers, caught) {
+export function drawGetClear(layers, caught) {
   const { map } = layers;
   const { width, head, start, end } = CUE.clearArrow;
   for (const man of caught) {
     if (!man.to) continue;
-    const a = axialToPixel(man.q, man.r, map.hexSize), b = axialToPixel(man.to.q, man.to.r, map.hexSize);
+    const a = spot(layers, man), b = spot(layers, man.to);
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     // Never longer than a hex and a bit: it says which way, the path says how.
     const reach = Math.min(len * end, map.hexSize * 2.1);
@@ -1383,11 +1407,11 @@ function drawGetClear(layers, caught) {
  * ring, and the first of each target's is lettered. `cue` is main.js's list
  * of { hexes, words }.
  */
-function drawChargeCue(layers, cue, now) {
+export function drawChargeCue(layers, cue, now) {
   const { map } = layers;
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   for (const target of cue) {
-    const points = target.hexes.map((h) => axialToPixel(h.q, h.r, map.hexSize));
+    const points = target.hexes.map((h) => spot(layers, h));
     for (const p of points) penRing(layers, p, now);
     if (!target.words || !points.length) continue;
     // Under the lowest point, or over the highest if that would leave the board.
@@ -1467,10 +1491,10 @@ function drawCanisterCue(layers, state, startNote, landing = null, now = 0) {
  * target a charge has just been set on, a little askew, kept whole on the
  * board. It takes no clicks: the next one, anywhere, puts it away (main.js).
  */
-function drawChargeNote(layers, note) {
+export function drawChargeNote(layers, note) {
   const { map } = layers;
   const at = labelPoint(layers, note.hexes);
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   const size = CUE.chargeNoteSize;
   const width = Math.max(...note.lines.map((l) => l.length)) * size * CUE.noteAdvance;
   const x = Math.min(Math.max(at.x, edge.left + width / 2 + CUE.noteEdgeGap), edge.right - width / 2 - CUE.noteEdgeGap);
@@ -1541,7 +1565,7 @@ export function canisterPopAt(index) {
 }
 
 /** Hide something until its man is down, then show it at once. */
-function appear(node, timing, elapsed) {
+export function appear(node, timing, elapsed) {
   if (!timing || elapsed >= timing.landAt || typeof node.animate !== 'function') return;
   const animation = node.animate([{ opacity: 0 }, { opacity: 1 }], {
     delay: timing.landAt, duration: DROP_SHOW.appearMs, fill: 'both', easing: 'linear',
@@ -1550,7 +1574,7 @@ function appear(node, timing, elapsed) {
 }
 
 /** Run `frames` on `node` as if it had started `elapsed` ago. */
-function playFrom(node, frames, options, elapsed) {
+export function playFrom(node, frames, options, elapsed) {
   if (typeof node.animate !== 'function') return;
   const animation = node.animate(frames, { fill: 'both', easing: 'linear', ...options });
   animation.currentTime = elapsed;
@@ -1760,12 +1784,12 @@ export function flyoverTimeline(map, points, heading = null) {
  * counter flashing as it is hit — and a kill is one short, dim shot. Display
  * only, played once from `since`.
  */
-function drawShot(layers, shot, now) {
+export function drawShot(layers, shot, now) {
   const elapsed = now - shot.since;
   if (elapsed > SHOT.ms) return;
   const { map } = layers;
-  const a = axialToPixel(shot.from.q, shot.from.r, map.hexSize);
-  const b = axialToPixel(shot.to.q, shot.to.r, map.hexSize);
+  const a = standingAt(layers, shot.from);
+  const b = standingAt(layers, shot.to);
   const burst = shot.kind === 'suppress';
   const rounds = burst ? SHOT.burstRounds : 1;
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -1802,9 +1826,9 @@ function drawShot(layers, shot, now) {
 // stain's faint print. It is the stain itself, grown, so it hands over to the
 // still one without a jump. Eased, unlike the board's other motion: blood
 // spreads, it does not step.
-function drawBloodSpreading(layers, body, elapsed) {
+export function drawBloodSpreading(layers, body, elapsed) {
   if (elapsed > KNIFE_SPLAT.ms) return;
-  const p = axialToPixel(body.q, body.r, layers.map.hexSize);
+  const p = spot(layers, body);
   const size = KNIFE_SPLAT.stainSize;
   const at = { x: p.x - KNIFE_SPLAT.stainOffset.x, y: p.y + KNIFE_SPLAT.stainOffset.y };
   const pool = el('g', {});
@@ -1823,12 +1847,14 @@ function drawBloodSpreading(layers, body, elapsed) {
 // it flash white in quick stutters, a spark bursts at each wire with every
 // flash, the lit windows flicker with them, and then they are out for good.
 // Every step is held, not eased, like the rest of the board's motion.
-function drawPowerCut(layers, objective, elapsed) {
+export function drawPowerCut(layers, objective, elapsed) {
   if (elapsed > POWER_CUT.ms) return;
   const { map } = layers;
   const art = objectiveArt(objective);
   const centre = labelPoint(layers, objective.hexes);
   const origin = { x: centre.x - art.width / 2, y: centre.y - art.height / 2 };
+  // The iso board has a building there, not the picture: the flash is on it, and its own windows are left alone.
+  const built = Boolean(layers.at);
   // Held steps, one every POWER_CUT.stepMs, then nothing.
   const flicker = (values) => values.map((opacity, i) => ({ opacity, offset: Math.min(1, (i * POWER_CUT.stepMs) / POWER_CUT.ms), easing: 'steps(1, end)' }))
     .concat([{ opacity: 0, offset: 1 }]);
@@ -1836,7 +1862,7 @@ function drawPowerCut(layers, objective, elapsed) {
   const glow = el('radialGradient', { id: 'power-cut-flash' });
   glow.append(el('stop', { offset: '0', 'stop-color': PALETTE.paper, 'stop-opacity': 1 }), el('stop', { offset: '0.5', 'stop-color': PALETTE.paper, 'stop-opacity': 0.75 }), el('stop', { offset: '1', 'stop-color': PALETTE.paper, 'stop-opacity': 0 }));
   const flash = el('circle', {
-    cx: origin.x + 95, cy: origin.y + 105, r: map.hexSize * Math.sqrt(3) * POWER_CUT.flashHexes, fill: 'url(#power-cut-flash)', opacity: 0,
+    cx: built ? centre.x : origin.x + 95, cy: built ? centre.y : origin.y + 105, r: map.hexSize * Math.sqrt(3) * POWER_CUT.flashHexes, fill: 'url(#power-cut-flash)', opacity: 0,
   });
   layers.effects.append(glow, flash);
   playFrom(flash, flicker(POWER_CUT.flashes), { duration: POWER_CUT.ms }, elapsed);
@@ -1845,13 +1871,13 @@ function drawPowerCut(layers, objective, elapsed) {
   for (const [x, y] of [[62, 103], [85, 103], [108, 103], [62, 118], [108, 118]]) {
     lights.appendChild(el('rect', { x: origin.x + x, y: origin.y + y, width: 10, height: 10, fill: PALETTE.paper }));
   }
-  layers.effects.appendChild(lights);
+  if (!built) layers.effects.appendChild(lights);
   playFrom(lights, flicker(POWER_CUT.windows), { duration: POWER_CUT.ms }, elapsed);
   // A spark where each wire parted, with every flash.
   const standard = { x: origin.x + art.wires.x, y: origin.y + art.wires.y };
   const size = POWER_CUT.sparkSize;
   objective.chargeHexes.forEach((h, i) => {
-    const p = axialToPixel(h.q, h.r, map.hexSize);
+    const p = spot(layers, h);
     const v = towardObjective(map, h, objective);
     const pole = { x: p.x - v.x * map.hexSize * WIRES.poleAway, y: p.y - v.y * map.hexSize * WIRES.poleAway - WIRES.poleSize * 0.3 };
     const at = { x: (pole.x + standard.x) / 2, y: (pole.y + standard.y) / 2 };
@@ -1938,17 +1964,17 @@ export function drawDeath(layers, unit, number, now) {
 
 // The garrison's turn (M15): a ripple out from each noise it heard, twice,
 // as the enemies set off toward it.
-function drawHeard(layers, show, now) {
+export function drawHeard(layers, show, now) {
   const elapsed = now - show.since;
   if (elapsed >= GARRISON_SHOW.rippleMs * 2) return;
   const reach = layers.map.hexSize * GARRISON_SHOW.rippleHexes * Math.sqrt(3);
   for (const hex of show.heard) {
-    const p = axialToPixel(hex.q, hex.r, layers.map.hexSize);
+    const p = spot(layers, hex);
     for (const delay of [0, GARRISON_SHOW.rippleMs * 0.6]) {
       const ring = el('circle', { cx: p.x, cy: p.y, r: reach, fill: 'none', stroke: GARRISON_SHOW.rippleStroke, 'stroke-width': 3, opacity: 0 });
       ring.style.transformOrigin = `${p.x}px ${p.y}px`;
       playFrom(ring, [
-        { transform: 'scale(0.15)', opacity: 0.8 }, { transform: 'scale(1)', opacity: 0 },
+        { transform: grown(layers, 0.15), opacity: 0.8 }, { transform: grown(layers, 1), opacity: 0 },
       ], { delay, duration: GARRISON_SHOW.rippleMs, easing: 'steps(6, end)' }, elapsed);
       layers.effects.appendChild(ring);
     }
@@ -1959,20 +1985,25 @@ function drawHeard(layers, show, now) {
 // at each charge a shock ring runs out to the edge of its blast, the
 // starburst is revealed in steps, and smoke rolls up and thins (M11). Drawing
 // memory like a move: redrawn part-way, it carries on from where it was.
-function drawBlasts(layers, state, now) {
+export function drawBlasts(layers, state, now) {
   // Keyed on the explosion events themselves, not the report: cutting the line
   // or calling the RAF adds to the turn's report mid-turn, and that must not
   // set off last turn's bang again (M14 bug).
   const bangs = state.report.filter((e) => e.kind === 'explosion');
   const known = layers.blasts.bangs;
-  if (!known || bangs.length !== known.length || bangs.some((e, i) => e !== known[i])) {
+  if (!known) {
+    // A board just made or swapped in: last turn's bang is over, not shown again.
+    layers.blasts = { bangs, since: now, list: [] };
+    return;
+  }
+  if ( bangs.length !== known.length || bangs.some((e, i) => e !== known[i])) {
     const list = bangs.flatMap((e) => (
       (e.at ?? [{ q: e.q, r: e.r }]).map((h) => ({ q: h.q, r: h.r, destroyed: e.destroyed, radius: e.blastRadius ?? 1 }))
     ));
     layers.blasts = { bangs, since: now, list };
-    if (list.length && typeof layers.svg.animate === 'function') {
+    if (list.length && typeof (layers.stage ?? layers.svg).animate === 'function') {
       const d = BLAST.shakePx;
-      layers.svg.animate([
+      (layers.stage ?? layers.svg).animate([
         { transform: 'translate(0, 0)' }, { transform: `translate(${-d}px, ${d * 0.6}px)` }, { transform: `translate(${d * 0.8}px, ${-d * 0.5}px)` },
         { transform: `translate(${-d * 0.5}px, ${-d * 0.4}px)` }, { transform: `translate(${d * 0.3}px, ${d * 0.3}px)` }, { transform: 'translate(0, 0)' },
       ], { duration: BLAST.shakeMs, easing: 'linear' });
@@ -1983,7 +2014,7 @@ function drawBlasts(layers, state, now) {
   if (list.length === 0 || elapsed >= Math.max(BLAST.smokeMs + 600, MOTION.blastMs)) return;
   const { map } = layers;
 
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   const flash = el('rect', {
     x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
   });
@@ -1991,13 +2022,13 @@ function drawBlasts(layers, state, now) {
   layers.effects.appendChild(flash);
 
   list.forEach((blast, n) => {
-    const p = axialToPixel(blast.q, blast.r, map.hexSize);
+    const p = spot(layers, blast);
     const reach = (blast.radius + 0.5) * map.hexSize * Math.sqrt(3);
     const ring = el('circle', { cx: p.x, cy: p.y, r: reach, fill: 'none', stroke: BLAST.ringStroke, 'stroke-width': BLAST.ringWidth });
     ring.style.transformOrigin = `${p.x}px ${p.y}px`;
     playFrom(ring, [
-      { transform: 'scale(0.1)', opacity: 0.9, strokeWidth: BLAST.ringWidth * 2 },
-      { transform: 'scale(1)', opacity: 0, strokeWidth: 1 },
+      { transform: grown(layers, 0.1), opacity: 0.9, strokeWidth: BLAST.ringWidth * 2 },
+      { transform: grown(layers, 1), opacity: 0, strokeWidth: 1 },
     ], { duration: BLAST.ringMs, easing: 'ease-out' }, elapsed);
     layers.effects.appendChild(ring);
 
@@ -2042,12 +2073,12 @@ const SPEECH_WIDTHS = new Map();
  * stretches to reach him. If nowhere is clear, the nearest spot on the board
  * is used anyway.
  */
-function drawSpeech(layers, state, speakers) {
+export function drawSpeech(layers, state, speakers) {
   const { map } = layers;
-  const edge = boardEdges(map);
+  const edge = edgesOf(layers);
   const half = COUNTER.drawn / 2;
   const counterBox = (at) => {
-    const c = axialToPixel(at.q, at.r, map.hexSize);
+    const c = standingAt(layers, at);
     return { x: c.x - half - 4, y: c.y - half - 4, width: COUNTER.drawn + 8, height: COUNTER.drawn + 8 };
   };
   const taken = [
@@ -2075,7 +2106,7 @@ function drawSpeech(layers, state, speakers) {
     if (!speakers.has(unitId)) continue;
     const unit = state.units.find((u) => u.id === unitId);
     if (!unit || !unit.landed || unit.dead || unit.out) continue;
-    const c = axialToPixel(unit.q, unit.r, map.hexSize);
+    const c = standingAt(layers, unit);
     const lines = [];
     for (const word of (SPEECH.capitals ? line.toUpperCase() : line).split(/\s+/)) {
       const joined = lines.length ? `${lines.at(-1)} ${word}` : word;
@@ -2103,7 +2134,7 @@ function drawSpeech(layers, state, speakers) {
 
     // A bubble over the hex being hovered is printed faint, so it never hides
     // the path, the pips or the ground the player is looking at.
-    const hover = state.hoverHex ? axialToPixel(state.hoverHex.q, state.hoverHex.r, map.hexSize) : null;
+    const hover = state.hoverHex ? standingAt(layers, state.hoverHex) : null;
     const underMouse = hover && hover.x >= at.x - half && hover.x <= at.x + width + half
       && hover.y >= at.y - half && hover.y <= at.y + height + half;
     const g = el('g', { transform: `translate(${at.x} ${at.y})`, opacity: underMouse ? SPEECH.fadedOpacity : 1 });
@@ -2116,6 +2147,15 @@ function drawSpeech(layers, state, speakers) {
 }
 
 // --- objectives, charges, blasts, exfil (SPEC.md §7, §10) --------------------
+
+/** The black mark on the ground of each charge that has gone off, into `into`. */
+export function drawScorches(layers, state, into) {
+  for (const at of state.scorched ?? []) {
+    const p = spot(layers, at);
+    const lying = layers.flat ? { transform: `translate(0 ${p.y * (1 - layers.flat)}) scale(1 ${layers.flat})` } : {};
+    into.appendChild(el('use', { href: '#effect-soot', x: p.x - 40, y: p.y - 46, width: 80, height: 92, 'pointer-events': 'none', ...lying }));
+  }
+}
 
 // The printed objective pieces and the exfil barn, over the terrain and under
 // every tint, centred on their footprints.
@@ -2133,10 +2173,7 @@ function drawArt(layers, state, view) {
     }));
   }
   // Where charges have gone off (M41b): a scorch on the ground, under the wreck.
-  for (const at of state.scorched ?? []) {
-    const p = axialToPixel(at.q, at.r, map.hexSize);
-    layers.art.appendChild(el('use', { href: '#effect-soot', x: p.x - 40, y: p.y - 46, width: 80, height: 92, 'pointer-events': 'none' }));
-  }
+  drawScorches(layers, state, layers.art);
   drawTrain(layers, view.train, performance.now());
   if (view.exfil.length > 0) {
     const middle = view.exfil[Math.floor(view.exfil.length / 2)];
@@ -2580,12 +2617,13 @@ function drawWires(layers, objective) {
 }
 
 function fillArea(layers, area, opacity, fill = BLAST.fill, into = layers.sites) {
-  // The iso board lays its colour on the ground itself.
-  if (layers.fill) return layers.fill(area, opacity, fill);
+  // The iso board lays its colour on the ground itself; what throbs is a sheet group's, there as here.
+  if (layers.fill && into === layers.sites) return layers.fill(area, opacity, fill);
   const { corners, map } = layers;
   for (const { q, r } of area.values()) {
     into.appendChild(el('polygon', {
-      points: cornersToPoints(axialToPixel(q, r, map.hexSize), corners), fill, 'fill-opacity': opacity, 'pointer-events': 'none',
+      points: layers.corner ? corners.map((_, i) => layers.corner(q, r, i)).map((c) => `${c.x},${c.y}`).join(' ') : cornersToPoints(axialToPixel(q, r, map.hexSize), corners),
+      fill, 'fill-opacity': opacity, 'pointer-events': 'none',
     }));
   }
 }
@@ -2762,8 +2800,8 @@ function drawBootMark(layers, hex) {
 }
 
 // The hex a hovered line of the turn report is about.
-function drawHighlight(layers, hex) {
-  const p = axialToPixel(hex.q, hex.r, layers.map.hexSize);
+export function drawHighlight(layers, hex) {
+  const p = spot(layers, hex);
   for (const [stroke, width] of [[HIGHLIGHT.casing, HIGHLIGHT.casingWidth], [HIGHLIGHT.stroke, HIGHLIGHT.width]]) {
     layers.effects.appendChild(el('circle', { cx: p.x, cy: p.y, r: HIGHLIGHT.radius, fill: 'none', stroke, 'stroke-width': width }));
   }
@@ -2874,9 +2912,9 @@ export function drawWatch(layers, enemy) {
 }
 
 // A noise made this turn, heard in the enemy phase.
-function drawNoise(layers, noise) {
+export function drawNoise(layers, noise) {
   if (NOISE.unringed.includes(noise.kind)) return;
-  const p = axialToPixel(noise.q, noise.r, layers.map.hexSize);
+  const p = spot(layers, noise);
   for (const [stroke, width] of [[NOISE.casing, NOISE.casingWidth], [NOISE.stroke, NOISE.width]]) {
     layers.highlight.appendChild(el('circle', { cx: p.x, cy: p.y, r: NOISE.radius, fill: 'none', stroke, 'stroke-width': width }));
   }
@@ -2893,12 +2931,12 @@ function drawNoise(layers, noise) {
 }
 
 // A stone being aimed: earshot tinted and edged, and where it lands.
-function drawThrow(layers, preview) {
+export function drawThrow(layers, preview) {
   const { map } = layers;
   fillArea(layers, preview.earshot, THROW.earshotOpacity, THROW.earshot);
   drawAreaEdge(layers, layers.path, preview.earshot, [[THROW.earshot, THROW.earshotEdge]]);
   // Where it lands, and nothing from the man to it (M17): a line read as a walk.
-  const b = axialToPixel(preview.to.q, preview.to.r, map.hexSize);
+  const b = spot(layers, preview.to);
   const size = map.hexSize * THROW.targetScale;
   layers.path.appendChild(el('use', { href: '#marker-stone-target', x: b.x - size / 2, y: b.y - size / 2, width: size, height: size, 'pointer-events': 'none' }));
 }
@@ -2958,8 +2996,8 @@ export function drawRoute(layers, route) {
   }
 }
 
-function drawContact(layers, contact) {
-  const p = axialToPixel(contact.q, contact.r, layers.map.hexSize);
+export function drawContact(layers, contact) {
+  const p = spot(layers, contact);
   layers.highlight.appendChild(el('circle', {
     cx: p.x, cy: p.y, r: CONTACT.radius,
     fill: 'none', stroke: CONTACT.stroke, 'stroke-width': CONTACT.width, 'stroke-dasharray': CONTACT.dash,
@@ -3317,6 +3355,9 @@ export function hexToScreen(layers, q, r) {
   const p = axialToPixel(q, r, layers.map.hexSize);
   return { x: ctm.a * p.x + ctm.c * p.y + ctm.e, y: ctm.b * p.x + ctm.d * p.y + ctm.f };
 }
+
+/** Back to the whole board, for one that can be zoomed. The paper board never is. */
+export function showWholeBoard() {}
 
 /** The hex a mouse event is over, as { q, r }, or null if it is over none of this board's hexes. */
 export function hexAtEvent(layers, event) {

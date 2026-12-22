@@ -51,6 +51,38 @@ export default [
     for (const { id, sheet, view } of await views()) must(view.hexAt(sheet.width / 2, 1) === null, `${id}: the sky is a hex`);
   }],
 
+  // What is drawn zoomed in must be the part of the sheet the mouse is read against.
+  ['zoomed in, the picture and the clicks agree, and it stops at the sheet\'s edges', async () => {
+    const { zoom: most } = await loadJson('data/iso/camera.json');
+    for (const { id, sheet, view } of await views()) {
+      const inside = (w) => w.x >= -0.001 && w.y >= -0.001 && w.x + w.width <= sheet.width + 0.001 && w.y + w.height <= sheet.height + 0.001;
+      view.look(99, 0, 0);
+      must(Math.abs(view.zoom - most) < 0.001 && inside(view.window), `${id}: zoomed past its limit or off a corner`);
+      view.look(99, sheet.width, sheet.height);
+      must(inside(view.window), `${id}: zoomed off the far corner`);
+      const c = view.cells[Math.floor(view.cells.length / 2)];
+      const p = view.hexOnSheet(c.q, c.r);
+      view.look(2, p.x, p.y);
+      const w = view.window;
+      view.shown.updateMatrixWorld(true);
+      const seen = view.shown.position.clone().set(c.x, c.y, c.z).project(view.shown);
+      const at = { x: w.x + ((seen.x + 1) / 2) * w.width, y: w.y + ((1 - seen.y) / 2) * w.height };
+      must(Math.hypot(at.x - p.x, at.y - p.y) < 0.5, `${id}: a hex is drawn away from where it is clicked`);
+      view.look(1, 0, 0);
+      must(view.window.width === sheet.width && view.window.x === 0 && view.window.y === 0, `${id}: the whole board is not whole`);
+    }
+  }],
+
+  ['what stands tall hides its own hex and those behind it, never one in front', async () => {
+    for (const { id, view } of await views()) {
+      for (const c of view.cells) {
+        const low = view.hiddenBy(c.q, c.r, 1.5), high = view.hiddenBy(c.q, c.r, 5.5);
+        must(low.includes(`${c.q},${c.r}`), `${id}: ${c.q},${c.r} does not clear for a man in it`);
+        must(high.length >= low.length && high.every((k) => Number(k.split(',')[1]) <= c.r), `${id}: ${c.q},${c.r} fades for a hex in front of it`);
+      }
+    }
+  }],
+
   ['only the iso board imports Three.js', async () => {
     for (const path of ['src/main.js', 'src/render/board.js', 'src/render/counters.js', 'src/render/theme.js', 'src/render/ui.js', 'index.html']) {
       must(!/three\.module|vendor\//.test(await (await fetch(path)).text()), `${path} reaches for vendor/`);

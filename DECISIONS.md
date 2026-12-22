@@ -3,57 +3,14 @@
 Append-only. One line per non-obvious choice, newest at the bottom. Never rewrite or
 reorder existing entries.
 
-Entries before M59 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
-M40 to M43 at M48l, M44 to M48l at M49b's sign-off, M49 to M49e at M58e's sign-off, M50 to M55c at M60, M56 and M57 at I0b, M58 to M58e at I3b's sign-off). When this file passes about 200 lines again, the oldest phase goes the
+Entries before M60 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
+M40 to M43 at M48l, M44 to M48l at M49b's sign-off, M49 to M49e at M58e's sign-off, M50 to M55c at M60, M56 and M57 at I0b, M58 to M58e at I3b's sign-off, M59 to M59d at I3). When this file passes about 200 lines again, the oldest phase goes the
 same way.
 
 Format: `YYYY-MM-DD | M<n> | decision — reason`
 
 ---
 
-2026-10-18 | m59 | The gorge had two holes: its west end's floor was snowfield opening straight onto the shelf, and the gorge side beside the bridge's west foot came down onto open ground, so both were one climb (West won 99% through them). Three hexes made gorge side: every crossing is now two climbs where it narrows, three by the ice. Naive W/N/E 99/48/54 to 59/21/54
-2026-10-18 | m59 | Bot: STAY=1 (Gunnerside's reference) keeps a man with nothing to set on the board, lying up in cover near the way out, until the job's charges are set: the way out is beside the North landing, so the scouts walked out on turn 2 and nobody was left to fetch a wounded sapper's charges. Standing by at the hall instead, as a sapper's spare does, blocked its one-hex floor (naive fell to 12/5/4)
-2026-10-18 | m59 | Bot: ALERT=1 counts prints found (once an enemy phase, as the dial does) and ALERT=who names who found them; the other missions' output unchanged byte for byte (France, the airfield, the aqueduct, naive, tidy and hunter compared)
-2026-10-18 | m59 | The plateau patrol walks east of the road ((11,3) to (14,3)), as the spec places it, not across the paths every run takes to the crossings: it found prints about three times a game on every run. Naive 63/38/55 to 70/63/86
-2026-10-18 | m59 | Prints last 2 turns, not 3 (the spec's own lever: the plateau was a minefield of finds, 4 to 7 a tidy game)
-2026-10-18 | m59 | The tidy reference is KNIFE=1 PICK=1 CLEAR=1 STAY=1 (M58c's numbers were taken with KNIFE PICK CLEAR); the naive reference adds STAY=1 to KNIFE SENSE PICK CLEAR
-2026-10-18 | m59 | The operator picked option B of those measured: a body found calls no squad on Gunnerside (squads called for bodies stood on the crossings all night), Alarmed from 9 there (the mission's alert.states; the dial and its pips read the states, so no code), and a shot +6 so one shot and the bang still reach Alarmed
-2026-10-18 | m59 | Gunnerside's rating bands from the naive bot's winning scores on Normal (middle half 20 to 27): 21 A QUIET JOB, 27 LIKE GHOSTS, 33 NOT A SHOT FIRED
-2026-10-18 | m59 | Baselines, 200 seeds, W/N/E: Easy 97/99/100; Normal naive 75/87/89, careful 86/95/98, hunter 73/71/83, tidy 87/96/92 with wins below Alarmed 45/66/83% (target 70), tidy FIRE=always 85/76/82; Hard 3/2/0
-2026-10-18 | m59 | Hard left as specified and brought to the operator: three charges and three men out measured 31/32/1, but the Hard line on the orders ("Four men must get out") is the level's in every mission and a mission cannot change it; the East run's men cross the bridge under posts that see four hexes on Hard
-2026-10-18 | m59 | Measured and not taken: a 22-turn night, decay after 3 quiet turns, the West run's line a row south (each within a few points); prints raising no alert (tidy 69/58/94% below Alarmed) takes the teeth out of the snow
-2026-10-18 | m59 | The cable duct is still unused: the bot goes in by the main door, the shortest way from the bridge, and the gate guard there is the largest single source of sightings (1 to 2 a game); left for the operator with Hard
-2026-10-18 | m59 | M59 signed off by the operator ("merge M59 as it stands") and merged; Hard to be fixed as its own pass, M59b, with the operator's notes from playing it
-2026-10-18 | m59b | The operator's notes from playing Gunnerside on Hard (written "Aqueduct hard", every note about Gunnerside; confirmed), sorted and agreed before building, including the two spec changes: prints found by facing, and the loop hall
-2026-10-18 | m59b | Prints are found where an enemy looks: on a hex it walks onto, or ahead of it in its arc within `tracks.findRange` with a clear line, from each hex it walks through (facing the way it walks) and where it ends; never behind it. Parachutes stay on or beside. The footprint wash and the bot's route sums read the same sum (tracks.js findsFrom, lookouts). findRange 2 on Gunnerside: at 1 (only the hex straight ahead, the arc being 110°) Normal went to 93/98/92
-2026-10-18 | m59b | The cell hall redrawn as a loop: north wall, the cells in the middle of the floor and the floor all round them to the board's edge, the duct at the west end, the open east end the door with clear ground before the road; the plant one row up and one west (the plateau and the gorge not moved: up a row would squeeze the North landing to four rows). Charge points two above and two below the cells
-2026-10-18 | m59b | The third note of men trapped in the plant (M58b pipes, M58c crowding, M59b the one-hex hall): fixed at the cause with a rule in MISSION-GUNNERSIDE.md, every place a man must reach has two ways in and out, and a test that every charge point can be reached with any one hex of the hall blocked (it fails on the old map)
-2026-10-18 | m59b | The gate guard at the gate looks down the road (E) and sweeps to the door (NW), so the door is watched every other turn and there is a way round behind it; the plant patrol walks the plant's north wall and the railway
-2026-10-18 | m59b | Gunnerside's patrols walk 2 hexes a turn (its enemies patch); the squads and reinforcements are patrols, so they march slower too
-2026-10-18 | m59b | A level's summary takes `{minimumOut}` from the rules it plays by (missions.js fillSummary), so Gunnerside's Hard, three charges and three men out, says three on the orders while every other mission's says four
-2026-10-18 | m59b | An 18-turn night (19 left North 5 over); Alarmed at 7 measured against 9 and moved the naive bot a point or two, so the operator's 9 stays
-2026-10-18 | m59b | The railway stops at the duct (`railwayStops`, art only): drawn on past its last point it ran across the plant's new north wall
-2026-10-18 | m59b | Baselines, 200 seeds, W/N/E: Easy 97/95/94; Normal naive 87/92/79, careful 91/97/97, hunter 67/75/76, tidy 92/97/94 with wins below Alarmed 86/88/87%; Hard naive 47/18/6, careful 72/51/53, hunter 49/23/23. France, the airfield and the aqueduct byte for byte as before
-2026-10-18 | m59b | The stealth check is not shown any more: tidy FIRE=always wins as often, as a man so seldom seen seldom has anyone to fire back at; the hunter's knives and guns are what cost (below careful everywhere)
-2026-10-18 | m59b | Gunnerside's bands 24, 30, 35 (winning scores' middle half now 23 to 34, the clean run being common)
-2026-10-19 | m59b | M59b signed off by the operator ("merge it") and merged. Their answers: Hard's North and East for the naive bot (18, 6) accepted, careful play winning half; the stealth check not showing accepted; MISSION-GUNNERSIDE.md split at the start of M60; a terrain painter in ?layout to be built as M59c, as useful for future maps
-2026-10-19 | m59c | The terrain painter in ?layout: PAINT GROUND offers the map's own grounds (its legend), each a chip drawn from the sprite registry, its name and its letter; a click or a drag paints. Grounds the map lacks are left out: a new one is mission design (a legend letter, its art, its rules there)
-2026-10-19 | m59c | A paint sets the mission up again on the same seed over the painted rows and redraws the board (main.js layBoard, split out of loadMission), so the hover readout, roads and patrols read the new ground at once. Before the jump only: after it the paint is refused, as nothing may change under the stick. On the course a repaint forgets the lessons passed this session, as loading it does
-2026-10-19 | m59c | Every paint is checked as loading checks the map (map.js checkMap, the load-time checks made one pure function, unchanged), then the targets' and the lessons' checks as the mission is set up; a paint any of them refuses is undone and the panel says why, an enemy and a target by name (the plateau patrol's beat on crag; the Cell Hall's charge point on crag)
-2026-10-19 | m59c | The rows are rules, not art: COPY ROWS gives `"rows": [ ... ]` as the map files have them (a test holds every map file to that text byte for byte), for the operator to send to Claude, who puts them in the file after the tests and a 200-seed naive bot run, and shows the numbers before and after. COPY still gives data/layout.json, pasted by the operator, as before
-2026-10-19 | m59c | Painting a target's own ground (the cells, a depot) is allowed when the checks pass, with a word in the panel: it is what the ruins take the place of
-2026-10-19 | m59c | A repaint fetches the mission's supplied pictures again (layBoard does, as at loading); the ones not painted yet (the winter portraits) 404 each time, as they do at loading. Harmless; left
-2026-10-19 | m59c | M59c signed off by the operator ("M59c is signed off, merge it") and merged; next M60, MISSION-GUNNERSIDE.md split first
-2026-10-19 | m59c | The operator's first painting of Gunnerside (pines at (6,0) and (7,0), rock at (2,4) on the rim) measured and reverted at their word, for testing only: naive West 87 to 82 Normal, 47 to 41 Hard, North and East within a point. France's clear hexes and Gunnerside's notes are theirs, in data/layout.json
-2026-10-19 | m59c | Gunnerside's run tabs, VASSDAL WORKS (in the plant wall), CELL HALL (half a hex left, `nameNudge`) and its EXFIL (up two rows, `exfilLabelNudge`, new, art only, board.js drawSites) placed from the operator's notes, as the layout tool cannot drag them yet: one hex across is 1.73 hex radii, a row 1.5, "half a hex down" taken as half a row
-2026-10-19 | m59d | The board's labels (each run's tab, each target's name, EXFIL, each place name) are dragged in ?layout and kept in data/layout.json per mission as `runTabs`, `names` (EXFIL as `exfil`) and `places`, [x, y] hex radii: the operator asked three times in hex steps for them to move; their rule is to place by hand what they nudge
-2026-10-19 | m59d | The map files' `labelNudge`, `nameNudge`, `exfilLabelNudge` and places' `dx`/`dy` moved across unchanged, not kept as defaults: one home, no question which wins, and the map files keep only rules and the art that is not a position. Every label's position measured on all five boards before and after: identical
-2026-10-19 | m59d | Places are keyed by their name as the map spells it, so the file reads by hand; renaming a place in its map leaves its nudge behind (the tests name it)
-2026-10-19 | m59d | `labelAlong`, `windAlong`, `nameWrap`, `stampNudge` and places' `angle` stay in the map files: not asked for, and not positions a drag sets
-2026-10-19 | m59d | In ?layout a click on a run's tab is the end of a drag, never a choice of run (as START HERE's); 1-3 still pick one
-2026-10-19 | m59d | Place names are drawn in a group of their own that the board redraws when data/layout.json moves them (paintPlaces, as paintClearHexes), since the terrain is printed once; the ? pages' scenes have no places and are untouched
-2026-10-19 | m59d | While PAINT CLEAR or PAINT GROUND is on, labels let the click through to the hex under them (index.html), so a hex under a place name can still be painted
-2026-10-19 | m59d | M59d signed off by the operator ("M59d is signed off, merge it") and merged; build M59d; next M60, MISSION-GUNNERSIDE.md split first
 2026-10-19 | m60 | MISSION-GUNNERSIDE.md (517 lines) split before the work: "Telling the player", "Comic panels", "Its pictures" and "Its sounds" to MISSION-GUNNERSIDE-WORDS.md, one file for everything the player reads, sees and hears (401 and 132 lines)
 2026-10-19 | m60 | The operator's calls: Gunnerside playable at the end of M60 (from the contents page, its panel wired before it is painted); its art prompts written first (Priority 31: contents panel, title card, Halifax, landing), as they were painting at once; the title painting (Priority 29) marked done
 2026-10-19 | m60 | Every new piece is a mission word or keyed to a rule only Gunnerside has (`confirmShot`, `scoring.cleanNoShot`), never a check of which mission is on, so the other three read and sound as they did (tests say so): `words.ordersLine`, `firstTurn`, `firstShotHeard`, `diversionDevice`, `diversionVerb`, `diversionWorked`, `diversionSpent`, and the mission's `cues`
@@ -194,3 +151,15 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i2 | The operator likes the grey-box as a possible view of its own, the "Euro game" version: parked in ROADMAP.md, and I4 and I5 must add their light and kit beside the plain ones
 2026-12-22 | i2 | `run.sh`'s server now queues 128 waiting connections, not Python's 5: the game asks for dozens of files at once and any dropped showed "A script failed to load" (the operator hit it; a burst test lost 469 of 840 requests before, none after)
 2026-12-22 | i2 | I2 signed off by the operator and merged; next I3, planned first
+2026-12-22 | i3 | The quarter turn (`Q`) dropped and silhouettes moved to I5, both the operator's with the plan: turned, the board shrinks a fifth, and counters on the sheet cannot be hidden
+2026-12-22 | i3 | On zoom everything grows together, lettering too, not "one size whatever the hex": otherwise notes drift from what they point at
+2026-12-22 | i3 | Zoom is a window on one fixed picture, so where a hex is on the sheet never changes and every marking works zoomed for nothing
+2026-12-22 | i3 | The board goes whole again by itself when the turn passes or an aircraft comes, so the garrison never acts out of frame
+2026-12-22 | i3 | Trees and houses fade by hex; hedges and targets do not: hedges are low, and a target is what the player is looking for
+2026-12-22 | i3 | The Dakota is a plain model at 9 m, with a shadow, not at a true height: clear of the trees, and near enough to read as over its line
+2026-12-22 | i3 | The pen's rings have paper round them on the iso board only: the green one was lost on dark grass
+2026-12-22 | i3 | The rails over a bridge belong to the bridge: in I2 they stayed up over the wreck, and the primary looked whole
+2026-12-22 | i3 | A target whose line was cut stands with its windows dark; it had been drawn as a burnt heap
+2026-12-22 | i3 | A board just made takes the last bang as seen: switching views mid-game had replayed it, on paper too
+2026-12-22 | i3 | The "boat is not in" outline moved to I7 with the boat: France has none
+2026-12-22 | i3 | I3 signed off by the operator and merged; its guesses (zoom to 2.5, the board going whole by itself, the low Dakota, paper round the rings) stand unless changed; next I4, light

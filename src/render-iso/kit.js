@@ -28,6 +28,11 @@ export function mapLook(map) {
   return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};
 }
 
+/** Where a target's note before the drop is moved to on this map, by its id or `exfil`, in hexes; or null. */
+export function noteAt(map, id) {
+  return mapLook(map).notes?.[id] ?? null;
+}
+
 /** How a terrain lies and is coloured on this map; one with no iso art is open ground (never broken, only plainer). */
 export function terrainLook(id, look) {
   const change = look.terrain?.[id] ?? {};
@@ -134,6 +139,76 @@ export class Baker {
 const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 
+// --- tall things that thin out (ART-ISO.md, When tall things are in the way) -----
+
+const FADED = 0.22;
+// Drawn after the colour on the ground, so that shows through it.
+const thin = (material) => Object.assign(material.clone(), { transparent: true, opacity: FADED });
+const UNLIT = new THREE.MeshLambertMaterial({ color: '#1B2128' });
+const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)]]);
+
+/** Give what was baked a `lamps(on)`: its windows and lamps lit, or dark. */
+export function lampsOf(group) {
+  const lit = group.children.filter((mesh) => mesh.material === GLOW);
+  group.lamps = (on) => { for (const mesh of lit) mesh.material = on ? GLOW : UNLIT; };
+  return group;
+}
+
+/** Give what was baked a `fade(on)`: thinned out so the ground behind it can be read, or solid. */
+export function fades(group) {
+  const solid = group.children.map((mesh) => mesh.material);
+  group.fade = (on) => group.children.forEach((mesh, i) => {
+    mesh.material = on ? THIN.get(solid[i]) : solid[i];
+    mesh.renderOrder = on ? 1000 : 0;
+  });
+  return group;
+}
+
+// --- what flies (shows.js) --------------------------------------------------------
+
+const PLANE = { size: 1.35, ghost: 0.34 };
+
+/** The Dakota, facing east, with a `strength(0 to 1)` for coming out of the dark; `ghost` for the faint grey one. */
+export function aircraft({ ghost = false } = {}) {
+  const baker = new Baker();
+  baker.model('dakota', { x: 0, y: 0, z: 0 }, 0, PLANE.size);
+  const plane = baker.mesh({ shadows: !ghost });
+  const materials = plane.children.map((mesh) => (mesh.material = ghost
+    ? new THREE.MeshLambertMaterial({ color: '#AEB6BE', transparent: true }) : Object.assign(mesh.material.clone(), { transparent: true })));
+  plane.children.forEach((mesh) => { mesh.renderOrder = 2000; });
+  plane.strength = (share) => {
+    for (const m of materials) m.opacity = share * (ghost ? PLANE.ghost : 1);
+    plane.visible = share > 0;
+  };
+  plane.discard = () => {
+    for (const mesh of plane.children) mesh.geometry.dispose();
+    for (const m of materials) m.dispose();
+  };
+  return plane;
+}
+
+const CANOPY = { radius: 1.7, lines: 2.4 };
+const SILK_DOME = new THREE.SphereGeometry(CANOPY.radius, 12, 5, 0, 2 * Math.PI, 0, Math.PI / 2);
+let silk = null;
+let hanging = null;
+
+/** An open canopy with a man under it, his feet at the origin. `dome` is the silk alone. */
+export function canopy() {
+  silk ??= new THREE.MeshLambertMaterial({ color: materialColour('silk'), side: THREE.DoubleSide });
+  if (!hanging) {
+    const baker = new Baker();
+    baker.model('paratrooper', { x: 0, y: 0, z: 0 });
+    hanging = baker.mesh();
+  }
+  const group = new THREE.Group();
+  const man = hanging.clone();
+  const dome = new THREE.Mesh(SILK_DOME, silk);
+  dome.castShadow = true;
+  dome.position.y = 1.8 + CANOPY.lines;
+  group.add(man, dome);
+  return Object.assign(group, { man, dome });
+}
+
 const degrees = (d) => ((d ?? 0) * Math.PI) / 180;
 const move = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 const scale = (x, y, z) => new THREE.Matrix4().makeScale(x, y, z);
@@ -156,6 +231,28 @@ function between(a, b, r1, r2, sides) {
   const geometry = new THREE.CylinderGeometry(r2, r1, along.length(), sides);
   const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.clone().normalize());
   return { geometry, matrix: new THREE.Matrix4().compose(from.add(to).multiplyScalar(0.5), turn, new THREE.Vector3(1, 1, 1)) };
+}
+
+/** A flat plate `thick` deep through its corners, which go round it in order. */
+function slab(corners, thick) {
+  const points = corners.map((c) => new THREE.Vector3(...c));
+  const across = points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).normalize().multiplyScalar(thick / 2);
+  const over = points.map((p) => p.clone().add(across)), under = points.map((p) => p.clone().sub(across));
+  const at = [];
+  const tri = (...three) => { for (const p of three) at.push(p.x, p.y, p.z); };
+  points.forEach((_, i) => {
+    const j = (i + 1) % points.length;
+    if (i > 0 && j > 0) {
+      tri(over[0], over[i], over[j]);
+      tri(under[0], under[j], under[i]);
+    }
+    tri(under[i], under[j], over[j]);
+    tri(under[i], over[j], over[i]);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 /** The solids one part is made of, z up, as terrain-art.json's _models says. What a shape cannot be yet, it leaves out. */
@@ -198,6 +295,7 @@ function solids(shape, args, o) {
       }
       return out;
     }
-    default: return []; // plate, hull: the aircraft's and the boat's, which come with their maps (I7)
+    case 'plate': return [{ geometry: slab(args[0], args[1]), matrix: new THREE.Matrix4() }];
+    default: return []; // hull: the boat's, which comes with its map (I7)
   }
 }

@@ -11,8 +11,9 @@ board *draws* it. The phases (I0 to I7) and their gates are in `ROADMAP.md`. Sec
 numbers (§4, §6) are SPEC.md's.
 
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
-cinematic look, the land past the edge) signed off in stills (21 Dec 2026). Nothing is in the
-game yet.** Lines marked **(proposed)** are
+cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
+in plain blocks: I2 and I3 (everything paper shows) signed off
+22 Dec 2026. The light, glow and fire are I4's, the real models I5's.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
@@ -54,10 +55,14 @@ Only the board's drawing changes, and the player can switch at any moment in a g
   the box's height. The rest is land running on past the map, into haze at the top. The angle is one number, in `data/iso/camera.json`.
 - **Counters still overlap a little when men bunch.** The man picked is drawn over the rest, and
   the one under the mouse over him, so a hidden name can always be read.
-- Zoom, and a turn of the board by 90°, come in I3. **`E` is taken** (pass a charge), so
-  Q and E cannot turn the board; `Q`, `F`, `G`, `J`, `L`, `V`, `[` and `]` are free. One key,
-  `Q`, a quarter turn a press **(proposed)**. The board is wider than it is deep, so turned
-  90° it must be drawn smaller to fit; if that reads badly, rotation is dropped.
+- **Zoom** (I3): the wheel, or two fingers, toward the mouse, up to `zoom` times in
+  `data/iso/camera.json`; dragging moves a zoomed board; `F` shows it whole again. **Everything
+  grows together**, the sheet's lettering too, so a note never drifts from what it points at. The
+  board goes back to whole by itself when the turn passes or an aircraft comes over, so nothing
+  happens out of frame. Zooming only takes a window on the same picture (`look`, `camera.js`):
+  where a hex is on the sheet never changes.
+- **The board does not turn** (dropped with I3's plan, the operator's, 22 Dec 2026): turned 90° a
+  back-row hex went from 40 pixels wide to 32, and fading and zoom answer the same need. `Q` is free.
 
 ## The ground
 
@@ -203,9 +208,11 @@ risk pips, rings and notes, speech, the charge note.
 
 **When tall things are in the way:**
 
-- A man or enemy behind cover is drawn through it as a flat **silhouette** in his side's colour.
+- A man or enemy behind cover is drawn through it as a flat **silhouette** in his side's colour:
+  **from I5**, when they are figures. Until then they are counters on the sheet, which nothing covers.
 - Tall terrain near the mouse, over the planned path or over the selected man **fades** until
-  his hex can be read.
+  his hex can be read (I3): trees over 1.5 m and houses, a hex's worth at a time, by the hexes
+  each stands before from the camera (`hiddenBy`). Hedges and targets do not fade.
 - Decals on a hex behind a wood or a house still show at their outline.
 - Pips, notes and markers are on the sheet, so nothing in the world can cover them.
 
@@ -248,6 +255,7 @@ The game asks a board for everything through one list of calls, and **closed in 
 - `hexToScreen(layers, q, r)`: the hex's centre in window pixels, or null. Everything laid over
   the board (the alert pips, the time-pencil tin) places itself by this.
 - `hexAtEvent(layers, event)`: the board's hex under the mouse, as `{ q, r }`, or null.
+- `showWholeBoard(layers)`: undo any zoom (`F`). The paper board is always whole, and does nothing.
 - `boardAspect(map)`: the board's width over its height, for sizing the spread. The iso board
   gives the paper board's, as it keeps its box.
 
@@ -258,9 +266,9 @@ boards and `?layout` reads the board's drawing. **A call added to one board is a
 test's list and to both boards.** The counter key and the ? pages' scenes stay paper in both
 views and are asked of the paper board by name.
 
-In I2 (being built) `src/render-iso/` draws its own board: `camera.js` (the only place that knows how a
-hex lands on screen; its setting is `data/iso/camera.json`), `ground.js`, `kit.js` and `board.js`. The
-counters' faces are the paper board's, shared from `src/render/counters.js`.
+`src/render-iso/` draws its own board: `camera.js` (the only place that knows how a
+hex lands on screen; its setting is `data/iso/camera.json`), `ground.js`, `kit.js`, `shows.js` (the aircraft and canopies) and `board.js`. What lies on the sheet is
+drawn by the paper board's own functions, which ask the board where a hex is; the counters' faces are the paper board's, shared from `src/render/counters.js`.
 
 The ten places that assumed a flat SVG board, all closed in I1 (the first five were the plan's,
 the last five were found while writing this file):
@@ -294,29 +302,29 @@ need only the hover and selection to work (I2).
 | `dangerWash` | what going there would do | the same decal red (spotted) or green (breaks contact) | I2 | yes |
 | `visionById` | what each enemy sees | his torch: a yellow pool on exactly those hexes, edged; strong for the hovered one | I2 | yes |
 | `hoverEnemyNextArea` | what he sees next turn | dashed outline only | I3 | yes |
-| `nextFacing` | each enemy's facing next turn | hollow dashed wedge on the ground at his feet | I3 | no |
+| `nextFacing` | each enemy's facing next turn | hollow dashed wedge on the ground at his feet | I3 | yes |
 | `routes` | patrol routes | line on the ground with arrowheads | I2 | yes |
 | `plan` | the hovered move | line along the hexes with the AP count on each, blue, red from the first hex he is spotted | I2 | yes |
 | `planHidden` | a lesson bars this path | the plan is not drawn | I2 | no |
 | `exfil` | the way out | green outlined ground | I2 | yes |
-| `exfilShut` | the boat is not in | the outline dashed, red | I3 | no |
-| `goOut` | time to go | the exfil's ground throbs green; GET OUT! on the sheet | I3 | no |
+| `exfilShut` | the boat is not in | the outline dashed, red | I7 | no |
+| `goOut` | time to go | the exfil's ground throbs green; GET OUT! on the sheet | I3 | yes |
 | `blastArea` | a blast this turn | red ground | I2 | yes |
 | `blastKillArea` | where it kills | stronger red inside it | I2 | yes |
-| `blastPulse` | it goes off this turn | that red throbs | I3 | no |
-| `laterBlastArea` | a blast to come | faint red ground | I3 | no |
-| `previewBlastArea` | the hovered target's blast | faint preview ground | I3 | no |
-| `previewBlastKillArea` | where that would kill | stronger inside it | I3 | no |
-| `commandArea` | Holloway's orders reach | dashed outline, leader blue | I3 | no |
-| `commandCloseArea` | where they are strongest | finer dash inside it | I3 | no |
-| `swimArea` | the far bank he can swim to | dotted blue outline | I3 | no |
+| `blastPulse` | it goes off this turn | that red throbs | I3 | yes |
+| `laterBlastArea` | a blast to come | faint red ground | I3 | yes |
+| `previewBlastArea` | the hovered target's blast | faint preview ground | I3 | yes |
+| `previewBlastKillArea` | where that would kill | stronger inside it | I3 | yes |
+| `commandArea` | Holloway's orders reach | dashed outline, leader blue | I3 | yes |
+| `commandCloseArea` | where they are strongest | finer dash inside it | I3 | yes |
+| `swimArea` | the far bank he can swim to | dotted blue outline | I3 | yes |
 | `targets` | legal targets while aiming | outlined hexes | I2 | yes |
-| `throwPreview` | a stone's landing and earshot | pebble in a ring, shaded ground in earshot | I3 | no |
+| `throwPreview` | a stone's landing and earshot | pebble in a ring, shaded ground in earshot | I3 | yes |
 | `printWatch` | snow where prints would be found | hatched ground | I7 | no |
 | `prints` | tracks in the snow | boot prints pressed in the snow, fading by `strength` | I7 | no |
 | `hoverTrail` | the hovered trail | its prints outlined, dashed | I7 | no |
 | `bootHexes` | where this move leaves prints | a boot mark on each path hex | I7 | no |
-| `highlightHex` | the hex a log line is about | outlined hex | I3 | no |
+| `highlightHex` | the hex a log line is about | outlined hex | I3 | yes |
 
 ### Pieces and things
 
@@ -324,11 +332,11 @@ need only the hover and selection to work (I2).
 |---|---|---|---|---|
 | `hoverEnemy` | the enemy under the mouse | dashed red ring at his feet | I2 | yes |
 | `hoverManId` | our man under the mouse | the same ring at his | I2 | yes |
-| `aidTargetIds` | who can be aided or handed a charge | a target ring at each man's feet | I3 | no |
-| `hearsIds` | who would hear the stone | those enemies marked | I3 | no |
+| `aidTargetIds` | who can be aided or handed a charge | a target ring at each man's feet | I3 | yes |
+| `hearsIds` | who would hear the stone | those enemies marked | I3 | yes |
 | `train` | the goods train, car by car | a car to a hex, turned along the line, running between turns; wrecked cars thrown off it | I2 | yes |
 | `boat` | the boat coming in | the boat, rowed in from where it was | I7 | no |
-| `ghost` | the first move, shown | a faint copy of him walking a short path | I3 | no |
+| `ghost` | the first move, shown | a faint copy of him walking a short path | I3 | yes |
 | `hoverObjective` | the target under the mouse | its outline strengthened | I2 | yes |
 | `chargedObjectiveIds` | every charge it needs is set | no empty charge points; ALL CHARGES SET on the sheet | I2 | yes |
 | `winTargetIds` | what the win needs | the star by its name | I2 | yes |
@@ -338,24 +346,24 @@ need only the hover and selection to work (I2).
 | Field | What it says | Iso drawing | Phase | Done |
 |---|---|---|---|---|
 | `risk` | the risk on each hex of the plan | pips over each hex, the cross where spotted, the pen note, the line from who sees him | I2 | yes |
-| `landing` | a swim's far bank risk | the same pips there | I3 | no |
+| `landing` | a swim's far bank risk | the same pips there | I3 | yes |
 | `coverAt` | the cover where the move ends | the shield | I2 | yes |
 | `aim` | what he is aiming at | crosshair, or the red cross, red if it can be done, grey if not | I2 | yes |
-| `strikes` | who he could strike now | the red disc by that enemy | I3 | no |
+| `strikes` | who he could strike now | the red disc by that enemy | I3 | yes |
 | `firedOn` | who is about to be shot at | the throbbing crosshair over the man | I3 | yes |
 | `alarmed` | who raised the alarm, and why | the "!" over him, with its rollover | I3 | yes |
 | `cries` | what he called out | the bubble beside the "!" | I3 | yes |
-| `swimMarks` | who could swim from here | the wave, full or faint | I3 | no |
-| `late` | who cannot reach the exfil in time | the red clock | I3 | no |
-| `searchHexes` | where the garrison will look | the dashed ring with its "?" | I3 | no |
+| `swimMarks` | who could swim from here | the wave, full or faint | I3 | yes |
+| `late` | who cannot reach the exfil in time | the red clock | I3 | yes |
+| `searchHexes` | where the garrison will look | the dashed ring with its "?" | I3 | yes |
 | `exfilLabel` | EXFIL, or BOAT · TURN n | the label | I2 | yes |
-| `labels` | where names were placed by hand | read only where the iso board needs a nudge of its own | I3 | no |
-| `speakers` | whose speech shows | the bubbles, tail to the man | I3 | no |
-| `manNotes` | words under a man | the pen: BREAK CONTACT!, GET CLEAR!, a lesson's line | I3 | no |
-| `getClear` | the way out of a blast | pen arrow to the nearest clear hex | I3 | no |
-| `hintRings` | what the card's hint is about | throbbing pen ring | I3 | no |
-| `chargeCue` | where the charge goes | throbbing ring on each point, lettered once | I3 | no |
-| `chargeNote` | CHARGES ARE SET. GET CLEAR! | the pen, over the target, above everything | I3 | no |
+| `labels` | where names were placed by hand | never read here: a target's note is moved by `notes` in `data/iso/terrain-art.json` | I3 | yes |
+| `speakers` | whose speech shows | the bubbles, tail to the man | I3 | yes |
+| `manNotes` | words under a man | the pen: BREAK CONTACT!, GET CLEAR!, a lesson's line | I3 | yes |
+| `getClear` | the way out of a blast | pen arrow to the nearest clear hex | I3 | yes |
+| `hintRings` | what the card's hint is about | throbbing pen ring | I3 | yes |
+| `chargeCue` | where the charge goes | throbbing ring on each point, lettered once | I3 | yes |
+| `chargeNote` | CHARGES ARE SET. GET CLEAR! | the pen, over the target, above everything | I3 | yes |
 | `selectCue` | CLICK A MAN TO START | a ring round each man, and the words | I2 | yes |
 | `canisterRings` | where the canisters are | blue ring and name | I7 | no |
 | `canisterCue` | when each canister lands | its ring pops as it lands | I7 | no |
@@ -366,7 +374,7 @@ need only the hover and selection to work (I2).
 | Field | What it says | Iso drawing | Phase | Done |
 |---|---|---|---|---|
 | `drop` | each run's line, wind, jump points and landing ground | lines and ground decals; the runs' names on the sheet, with their rollovers and clicks | I2 | yes |
-| `targetRings` | the targets and the exfil, ringed with notes | pen rings and notes | I3 | no |
+| `targetRings` | the targets and the exfil, ringed with notes | pen rings and notes | I3 | yes |
 | `dropCue` | PICK A DROP DIRECTION, then HIT SPACE TO JUMP | the pen, and a ring round each run's name | I2 | yes |
 | `dropCueAt` | where that is lettered | the same hex, through `hexToScreen` | I2 | yes |
 
@@ -374,21 +382,21 @@ need only the hover and selection to work (I2).
 
 | Field | What it shows | Iso drawing | Phase | Done |
 |---|---|---|---|---|
-| `dropShow` | the aircraft, the men and canisters coming down | plain in I3; the Dakota and canopies in I6 | I3 | no |
-| `garrisonShow` | every enemy walking, the "!", what was heard, trails found | enemies travel their hexes at the paper board's pace; ripples on the ground | I3 | no |
-| `shotShow` | a burst, or a kill | flash and tracer, then the light of it in I4 | I3 | no |
-| `strikeShow` | the knife, or the line cut | the stain; the exchange sparking | I3 | no |
-| `flyShow` | the RAF diversion | plain in I3; the aircraft in I6 | I3 | no |
+| `dropShow` | the aircraft, the men and canisters coming down | plain in I3; the Dakota and canopies in I6 | I3 | yes |
+| `garrisonShow` | every enemy walking, the "!", what was heard, trails found | enemies travel their hexes at the paper board's pace; ripples on the ground | I3 | yes |
+| `shotShow` | a burst, or a kill | flash and tracer, then the light of it in I4 | I3 | yes |
+| `strikeShow` | the knife, or the line cut | the stain; the exchange sparking | I3 | yes |
+| `flyShow` | the RAF diversion | plain in I3; the aircraft in I6 | I3 | yes |
 
 ### Page: words the board never draws
 
 | Field | Read by | Phase | Done |
 |---|---|---|---|
-| `place`, `site`, `moveLabel`, `riskLabel`, `tracksLabel`, `hideLabel`, `blastLabel`, `noiseLabel`, `searchLabel`, `targetLabel`, `aidLabel`, `commandLabel`, `dropLabel`, `manReadout`, `enemyActs`, `climbAbove` | the readout | I2 | no |
-| `hoverEnemyVision`, `hoverEnemyFacing`, `hoverEnemyNext`, `garrisonSetsOut`, `returnFire` | the readout, for an enemy or a man in contact | I2 | no |
-| `actions`, `dropRuns` | the strip's buttons | I2 | no |
-| `alert`, `mission` | the dial, the mission panel | I2 | no |
-| `traitEffectsById`, `command`, `unseenPoints`, `weightById`, `aid`, `diversionUses`, `diversionName`, `diversionDevice`, `diversionVerb` | the roster and its rollovers | I2 | no |
+| `place`, `site`, `moveLabel`, `riskLabel`, `tracksLabel`, `hideLabel`, `blastLabel`, `noiseLabel`, `searchLabel`, `targetLabel`, `aidLabel`, `commandLabel`, `dropLabel`, `manReadout`, `enemyActs`, `climbAbove` | the readout | I2 | yes |
+| `hoverEnemyVision`, `hoverEnemyFacing`, `hoverEnemyNext`, `garrisonSetsOut`, `returnFire` | the readout, for an enemy or a man in contact | I2 | yes |
+| `actions`, `dropRuns` | the strip's buttons | I2 | yes |
+| `alert`, `mission` | the dial, the mission panel | I2 | yes |
+| `traitEffectsById`, `command`, `unseenPoints`, `weightById`, `aid`, `diversionUses`, `diversionName`, `diversionDevice`, `diversionVerb` | the roster and its rollovers | I2 | yes |
 
 ### Needed, and not in the view yet
 
@@ -411,10 +419,10 @@ iso board must too.
 | `canisters` | the canister, its charges in orange dots | I7 | no |
 | `parachutes` | the canopy on the ground | I2 | yes |
 | `bodies` | ours or theirs; the stain of a knife | I2 | yes |
-| `noises` | the ringed, labelled noise | I3 | no |
-| `scorched` | the scorch where a charge went off | I3 | no |
-| `report` | this turn's bangs: flash, jolt, shock ring, smoke, BOOM! | I3 | no |
-| `speech` | the men's lines | I3 | no |
+| `noises` | the ringed, labelled noise | I3 | yes |
+| `scorched` | the scorch where a charge went off | I3 | yes |
+| `report` | this turn's bangs: flash, jolt, shock ring, smoke, BOOM! | I3 | yes |
+| `speech` | the men's lines | I3 | yes |
 | `selectedUnitId`, `selectedHex`, `hoverHex`, `phase` | selection, hover, and whether the drop is on | I2 | yes |
 
 **A man is a piece, not a counter, but all his counter says must still be there.** On the
