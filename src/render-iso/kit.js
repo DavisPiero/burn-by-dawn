@@ -1,14 +1,16 @@
 // The isometric board's sprite registry (CLAUDE.md rule 8): every model,
 // material and colour is asked for here by id, and only this file knows the
 // tables in data/iso/. In I2 every model is the plain one the look-dev stills
-// were made of, built from the parts listed in terrain-art.json; from I5 the
-// same calls hand back the painted ones.
+// were made of, built from the parts listed in terrain-art.json; since I5 there
+// are also the painted ones, from Blender (data/iso/kit.json, surface.js). A
+// piece with no painted model, or whose file will not load, is the plain one.
 //
 // Loaded only with the iso board, so the paper view never fetches any of it.
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { loadJson } from '../map.js';
 import { nightly } from './shade.js';
+import { dress, surface } from './surface.js';
 
 const [ART, CAMERA, LIGHT] = await Promise.all(['terrain-art', 'camera', 'light'].map((name) => loadJson(`data/iso/${name}.json`)));
 
@@ -21,6 +23,36 @@ export { LIGHT };
  * the "Euro game" view). For the page's life.
  */
 export const PLAIN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('light') === 'plain';
+
+// --- the painted models (data/iso/kit.json) ----------------------------------------
+
+/** Every painted model by its id, or empty for the plain look, which fetches none. */
+const PAINTED = PLAIN || typeof document === 'undefined' ? new Map() : await loadPainted();
+
+async function loadPainted() {
+  const [{ theatres }, { GLTFLoader }] = await Promise.all([loadJson('data/iso/kit.json'), import('../../vendor/three-addons/GLTFLoader.js')]);
+  const loader = new GLTFLoader();
+  // France's alone until the other maps have theirs (I7).
+  const got = await Promise.all(Object.entries(theatres.france).map(async ([id, { file }]) => {
+    try {
+      return [id, dress((await loader.loadAsync(file)).scene, ART.materials)];
+    } catch (error) {
+      console.warn(`${file} did not load: the plain ${id} stands in for it.`, error);
+      return null;
+    }
+  }));
+  return new Map(got.filter(Boolean));
+}
+
+/** A painted model at (x, y, z), turned `turn` radians anticlockwise from facing east, or null where there is none. */
+export function painted(id, { x, y, z }, turn = 0) {
+  if (!PAINTED.has(id)) return null;
+  const mesh = new THREE.Mesh(PAINTED.get(id), SURFACE);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = turn;
+  return new THREE.Group().add(mesh);
+}
 
 /** The camera's setting (camera.js). */
 export const cameraSetting = CAMERA;
@@ -158,6 +190,7 @@ export class Baker {
 const inHour = (material) => (PLAIN ? material : nightly(material));
 const LIT = inHour(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+const SURFACE = surface(LIGHT.kit);
 
 /** How brightly windows and lamps burn, over the page's own white: past 1 they glow (finish.js). */
 export function lampStrength(k) {

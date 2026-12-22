@@ -183,3 +183,8 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i5 | A low lip of ground stands where open water begins: the marsh lies lower than the canal, whose water ended in the air
 2026-12-22 | i5 | The turn heading is smaller on the last turn, on paper too: with DAWN added it pushed the ? off the page at 1280 wide
 2026-12-22 | i5 | Part 1, the land, signed off by the operator; each part of I5 merges on its own, so main always has the latest agreed look
+2026-12-22 | i5 | Part 2 agreed: bodies wait for part 3 so they match the men, the exchange and dump get wrecks of their own, and the bridge is shown before the rest is made
+2026-12-22 | i5 | `assets/Source/iso/` is kept in git though the rest of `assets/Source/` is not: the master .blend holds the operator's own edits
+2026-12-22 | i5 | Models are made and exported in Blender 5.2, not 5.3, so both of the operator's Blenders open the master
+2026-12-22 | i5 | The painted bridge has no braces over the line: the plain one's cut through the train, and would hide a man on the deck
+2026-12-22 | i5 | Painted pieces share one material, each point carrying its own colours: a piece is one draw, and no picture files are needed

@@ -6,6 +6,23 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 
+/** A number from 0 to 0xffffff by place alone, the same every time. */
+export function hash(ix, iy, seed) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) & 0xffffff;
+}
+
+// Four speckles in one small picture, laid over and over: far quicker than working them out at every point.
+export const GRAIN = (() => {
+  const n = 128, data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < data.length; i++) data[i] = hash(i, i >> 7, 907) >> 16;
+  const t = new THREE.DataTexture(data, n, n);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
+  t.needsUpdate = true;
+  return t;
+})();
+
 export const world = {
   uTime: { value: 0 }, // seconds
   uHalf: { value: new THREE.Vector2(1, 1) }, // half the board's width and depth, metres

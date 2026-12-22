@@ -195,7 +195,7 @@ it as a **new view field** (`night`, below).
 - Windows glow, small and warm.
 - **The glow, grade and grain** are in the stills. In the game they need either Three.js's
   post-processing add-ons or shaders of our own. **The add-ons, from I4** (the operator's, 21 Dec
-  2026; CLAUDE.md rule 1): `vendor/three-addons/`, of which only the glow, its three helpers and the reflector are used.
+  2026; CLAUDE.md rule 1): `vendor/three-addons/`, of which only the glow, its three helpers, the reflector and (I5) the model loader with its one helper are used.
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 
@@ -309,7 +309,7 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
    `models.py`, not brought from Blender as a tile to a terrain: hedges, banks and roads flow
    across hexes, and tiles would show seams. So a map can be edited, and I7 gets its ground cheaply.
 2. **What stands on it**, from Blender: the bridge whole and wrecked, the exchange, the dump, the farms,
-   lock, sandbags, poles, train, Dakota, parachutes, charges, bodies. No canisters: France has none (I7).
+   lock, sandbags, poles, train, Dakota, parachutes, charges, and wrecks of the exchange and the dump. Bodies are made with the men, in part 3. No canisters: France has none (I7).
 3. **The men**, from Blender: six told apart by role and kit, sentries, two-man patrols, on their
    bases, facing as they look; still poses for standing, hidden, suppressed; a plate under each of
    ours; silhouettes behind cover. **It starts with stills of two versions for the operator to choose
@@ -319,7 +319,15 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
 pictures; the hex lines and the fine grain are the shader's. Clicks, outlines and coloured hexes follow the
 slopes. The map alone decides it, so it is the same every game. Leaves thin at the second slow step. It takes about a second to grow, once a map.
 
-- **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master.** The
+**As built, part 2** (so far the bridge, whole and wrecked, shown to the operator before the rest). A piece is a collection in the
+master, named by its id. `tools/iso/build_france.py` adds the pieces the master lacks and never touches one that is there
+(`--remake <id>` does, on purpose); `tools/iso/export.py` writes `assets/iso/france/<id>.glb` and `data/iso/kit.json`. Both run in Blender 5.2,
+headless; their first lines say how. A part's material is named as in `terrain-art.json`, and `<name>.edge` is that material worn bright, which the Bevel modifier puts on edges.
+`kit.js` loads them (`painted`), and `surface.js` gives them grit, rust and worn edges. A file that will not load leaves the plain piece in its place.
+The plain look fetches none. **The bridge has no braces over the line**: the train is taller than its trusses, and a man on it must be seen.
+It carries its own rails, which end where the land's begin, and a test says so if the map's bridge changes length.
+
+- **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master, and is kept in git.** The
   operator may change anything in it; the exporter only reads it.
 - **Surfaces do not come from Blender**: grass, grit and rust are made again in the game's shaders.
 - **On a slow machine** the leaves thin out after the water's mirror goes.

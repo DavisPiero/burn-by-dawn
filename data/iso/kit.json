@@ -1,0 +1,35 @@
+{
+  "_comment": "The isometric board's models, written by tools/iso/export.py from each theatre's master .blend: never by hand. from, to: the model's box in metres, x along it, y up, z towards the player.",
+  "theatres": {
+    "france": {
+      "bridge": {
+        "file": "assets/iso/france/bridge.glb",
+        "from": [
+          -8.45,
+          -1.8,
+          -2.73
+        ],
+        "to": [
+          8.45,
+          2.15,
+          2.73
+        ],
+        "triangles": 25496
+      },
+      "bridge-wreck": {
+        "file": "assets/iso/france/bridge-wreck.glb",
+        "from": [
+          -8.45,
+          -2.22,
+          -2.73
+        ],
+        "to": [
+          8.45,
+          2.15,
+          2.89
+        ],
+        "triangles": 34640
+      }
+    }
+  }
+}

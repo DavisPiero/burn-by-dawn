@@ -15,7 +15,7 @@ import { hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js';
 import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
 import { LIGHT, mapLook, terrainLook, waterLevel } from './kit.js';
-import { nightly } from './shade.js';
+import { GRAIN, hash, nightly } from './shade.js';
 
 const R3 = Math.sqrt(3);
 const APOTHEM = (HEX * R3) / 2;
@@ -30,12 +30,6 @@ export const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-
-function hash(ix, iy, seed) {
-  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-  return (h ^ (h >>> 16)) & 0xffffff;
-}
 
 const TURNS = 4096;
 const COS = Float32Array.from({ length: TURNS }, (_, i) => Math.cos((i * 2 * Math.PI) / TURNS));
@@ -513,16 +507,6 @@ export function shapeLand(map) {
 }
 
 // --- as something to draw ------------------------------------------------------------------
-
-// Four speckles in one small picture, laid over and over: far quicker than working them out at every point.
-const GRAIN = (() => {
-  const n = 128, data = new Uint8Array(n * n * 4);
-  for (let i = 0; i < data.length; i++) data[i] = hash(i, i >> 7, 907) >> 16;
-  const t = new THREE.DataTexture(data, n, n);
-  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
-  t.needsUpdate = true;
-  return t;
-})();
 
 /** The ground's own grain, the hexes cut into it, and what lies past the board dimmed. Textures hold what is worked out above. */
 function groundMaterial(shape, s) {

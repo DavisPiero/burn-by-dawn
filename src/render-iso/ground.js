@@ -14,7 +14,7 @@ import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
 import { buildLand, shapeLand } from './land.js';
 import { growLand } from './leaves.js';
-import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
+import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, painted, terrainLook, waterLevel } from './kit.js';
 
 const APOTHEM = (HEX * Math.sqrt(3)) / 2;
 const DEEP = -4.5; // how far down a prism's sides go
@@ -184,8 +184,8 @@ export function buildGround(map, view, shape) {
     });
     if (ways > 1) baker.add(POST, lift(cell.x, cell.y + 0.02, cell.z, 0.75, 0.04, 0.75), look.road);
   }
-  // The rails over a bridge are the bridge's own, and go down with it.
-  const decks = map.objectives.filter((o) => o.kind === 'bridge').map((o) => ({ id: o.id, on: new Set(o.hexes.map(([q, r]) => hexKey(q, r))), baker: new Baker() }));
+  // The rails over a bridge are the bridge's own, and go down with it. A painted one has them already.
+  const decks = map.objectives.filter((o) => o.kind === 'bridge').map((o) => ({ id: o.id, on: new Set(o.hexes.map(([q, r]) => hexKey(q, r))), baker: new Baker(), painted: Boolean(paintedBridge(view, o)) }));
   if (rail.length > 1) {
     const middle = view.ground(0, 0);
     const track = railTrack({ ...map, hexSize: HEX }, rail).map((p) => ({ x: p.x + middle.x, z: p.y + middle.z }));
@@ -201,6 +201,7 @@ export function buildGround(map, view, shape) {
     const line = [{ ...on(track[0], track[1], far), into: laid[0].into }, ...laid, ...(map.railwayStops ? [] : [on(track.at(-1), track.at(-2), far)])];
     line.slice(1).forEach((b, i) => {
       const a = line[i];
+      if (decks.some((d) => d.painted && d.baker === a.into)) return;
       const shade = i === 0 || i === line.length - 2 ? 0.55 : 0;
       // The painted land has its own stones under the line, a bridge does not.
       if (!shape || a.into !== baker) strip(a.x, a.z, b.x, b.z, 0.03, 2.1, 0.12, materialColour('ballast'), shade, a.into);
@@ -240,7 +241,7 @@ export function buildGround(map, view, shape) {
       const at = o.hexes.map(([q, r]) => view.ground(q, r));
       spills.unshift({ x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y + 1.2, z: at.reduce((s, p) => s + p.z, 0) / at.length + 2.4, id: o.id });
     }
-    if (deck) whole.add(deck.baker.mesh());
+    if (deck && !deck.painted) whole.add(deck.baker.mesh());
     wreck.visible = false;
     targets.set(o.id, { whole, wreck });
   }
@@ -252,8 +253,17 @@ export function buildGround(map, view, shape) {
   return { land, targets, tall: [...tall, ...grown_.talls], water: painted.water, spills, discard: painted.discard };
 }
 
+/** A bridge's painted model, `''` whole or `-wreck`, along its hexes; null for the plain look. */
+function paintedBridge(view, o, state = '') {
+  if (o.kind !== 'bridge') return null;
+  const a = view.ground(...o.hexes[0]), b = view.ground(...o.hexes.at(-1));
+  return painted(`${o.art ?? o.kind}${state}`, { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 }, -Math.atan2(b.z - a.z, b.x - a.x));
+}
+
 /** A target, whole, as its own group. */
 function buildTarget(map, view, o) {
+  const model = paintedBridge(view, o);
+  if (model) return model;
   const baker = new Baker();
   const at = o.hexes.map(([q, r]) => view.ground(q, r));
   const mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
@@ -267,6 +277,8 @@ function buildTarget(map, view, o) {
 
 /** What is left of it: a bridge with its middle in the water, anything else a burnt heap on each of its hexes. */
 function buildWreck(view, o, some) {
+  const model = paintedBridge(view, o, '-wreck');
+  if (model) return model;
   const baker = new Baker();
   const at = o.hexes.map(([q, r]) => view.ground(q, r));
   if (o.kind === 'bridge') {

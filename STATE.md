@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I5 part 1, France's land, signed off and merged.
+Last updated: 22 Dec 2026: I5 part 2 begun on `i5-france-pieces`; the bridge is waiting for the operator's look.
 
 ## Where we are
 
@@ -28,8 +28,10 @@ Last updated: 22 Dec 2026: I5 part 1, France's land, signed off and merged.
 
 ## Next
 
-1. **I5 part 2**, what stands on the land, from Blender, on a new branch `i5-france-pieces`; then part 3, the
-   men, which starts with stills of two plates to choose from. The whole plan is agreed: `ART-ISO.md`, The France kit.
+1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). **The bridge and its wreck are in the game and
+   wait for the operator's yes on the style** (`Claude outputs/i5_pieces/`). Then: exchange and dump with wrecks, farms, lock, sandbags,
+   poles, train, Dakota, parachutes, charges. Then part 3, the men and the bodies. How it is made: `ART-ISO.md`, The France kit.
+   Owed before part 2's sign-off: a mission played to its end in iso, a blast by a hedge, paper and the bot's numbers against main's.
    The operator signed I4 off **without having played it**: ask for their notes on the light when they have.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
@@ -38,6 +40,8 @@ Last updated: 22 Dec 2026: I5 part 1, France's land, signed off and merged.
 
 ## Open with the operator
 
+0. **Guesses in I5 part 2, the bridge:** no braces over the line; planks either side of the rails; a pier down to its stump and a
+   length of truss in the canal when it is blown; steel warmed against the blue moon.
 0. **Guesses in I5 part 1:** roads and stones warmed so the moon does not turn them mauve; a low lip of ground where the marsh
    meets the canal; the painted land's railway runs farther past the edge; DAWN set smaller in the turn heading.
 0. **Not known in I5 part 1:** its speed on a slower machine. Here a frame's median was about 19 ms against I4's 13, in noisy timings.
