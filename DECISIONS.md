@@ -188,3 +188,7 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i5 | Models are made and exported in Blender 5.2, not 5.3, so both of the operator's Blenders open the master
 2026-12-22 | i5 | The painted bridge has no braces over the line: the plain one's cut through the train, and would hide a man on the deck
 2026-12-22 | i5 | Painted pieces share one material, each point carrying its own colours: a piece is one draw, and no picture files are needed
+2026-12-23 | i5 | The operator's 13 notes on playing France in iso (`docs/I5-PLAYTEST-NOTES.md`): all of Claude's recommendations approved, and the bridge's style
+2026-12-23 | i5 | The iso board may be wider than the paper one, so it fills the window: the rule that both give the same shape is dropped, and the page moves when the view is switched
+2026-12-23 | i5 | With one of the bridge's two charges gone off the train stops short of it and pays nothing; the whole bridge down within a turn of it still pays 5
+2026-12-23 | i5 | Paper graphics laid over the 3D board are listed once, each to be kept, replaced or removed, for the operator to approve as a list: BOOM!, the exchange's flash and DESTROYED were one problem in three places

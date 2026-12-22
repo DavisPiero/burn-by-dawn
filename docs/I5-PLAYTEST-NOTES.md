@@ -19,3 +19,15 @@ From playing the part 2 branch. Nothing here is built until the operator says so
 Liked, to be kept: the bridge's style, the velvety ground, the torchlight, the blasts.
 
 Seen by Claude in the same picture: a cut exchange still stands but is stamped DESTROYED.
+
+## What was agreed (23 Dec 2026)
+
+- **Step 1, look and handling:** 1 (the paper fibre off the iso board, the ground's detail a little finer, the velvet kept); 3 (middle-drag beside left-drag);
+  5 (broader, calmer ripples, mostly dark, highlights in a few drifting patches under the moon); 6 (the light fades towards the yellow line, which stays exact);
+  8 (no BOOM! in iso, kept on paper); 9 (real blue-white light that throws shadows, then dark windows); a cut exchange is stamped LINE CUT;
+  a list of every paper graphic the iso board borrows, with keep, replace or remove, for the operator's one approval.
+- **Step 2, page:** 4 (the iso board goes wider, the right page as it is, the boxes under the board widen with it); 2 (the BOARD switch on the contents and
+  the orders card, not on the opening screen, saying only France has the view for now).
+- **Step 3, models:** 13 (the train stops short of a bridge damaged by one charge and pays nothing, with a sagging, damaged bridge to show why), then the rest of
+  part 2's models, with 11 and 12.
+- **Later:** 10 (a DESTROYED card standing in the ground) after those; 7 with the men, in part 3.
