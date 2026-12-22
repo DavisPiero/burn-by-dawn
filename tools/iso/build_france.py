@@ -698,7 +698,7 @@ def dakota():
             x, a = x0 + (x1 - x0) * u, math.radians(low + (high - low) * v)
             w, h, z = body(x)
             return Vector((x, s * (w + 0.018) * math.cos(a), z + (h + 0.018) * math.sin(a)))
-        sheet(bm, at, 3, 3, under=s < 0)
+        sheet(bm, at, 3, 3, under=s > 0)
 
     # The stripes round the tail are the skin itself there: five bands, light at each side.
     bands = [-2.95, -2.69, -2.43, -2.17, -1.91, -1.65]
