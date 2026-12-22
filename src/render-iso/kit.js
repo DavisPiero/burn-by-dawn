@@ -47,11 +47,31 @@ async function loadPainted() {
 /** A painted model at (x, y, z), turned `turn` radians anticlockwise from facing east, or null where there is none. */
 export function painted(id, { x, y, z }, turn = 0) {
   if (!PAINTED.has(id)) return null;
-  const mesh = new THREE.Mesh(PAINTED.get(id), SURFACE);
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.position.set(x, y, z);
-  mesh.rotation.y = turn;
-  return new THREE.Group().add(mesh);
+  const { body, lamps } = PAINTED.get(id), group = new THREE.Group();
+  const solid = new THREE.Mesh(body, SURFACE);
+  solid.castShadow = solid.receiveShadow = true;
+  group.add(solid);
+  if (lamps) group.add(new THREE.Mesh(lamps, GLOW));
+  // Each part is set down by itself, so that several pieces can be put in one group.
+  for (const mesh of group.children) {
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = turn;
+  }
+  return group;
+}
+
+/** Something small lying on the ground, `size` times its own, or null where it has no painted model: then its printed marker does alone. */
+export function lying(id, at, turn, size = 1) {
+  const model = painted(id, at, turn);
+  if (model) for (const mesh of model.children) mesh.scale.setScalar(size);
+  return model;
+}
+
+/** Stand a piece there: the painted model in `group`, or the plain one in `baker` where there is none. */
+export function stand(id, at, turn, group, baker) {
+  const model = painted(id, at, turn);
+  if (model) group.add(...model.children);
+  else baker.model(id, at, turn);
 }
 
 /** The camera's setting (camera.js). */
@@ -207,7 +227,7 @@ const thin = (material) => {
   return material === LIT ? inHour(copy) : copy;
 };
 const UNLIT = inHour(new THREE.MeshLambertMaterial({ color: '#1B2128' }));
-const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)]]);
+const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)], [SURFACE, surface(LIGHT.kit, { transparent: true, opacity: FADED, depthWrite: false })]]);
 
 /** Give what was baked a `lamps(on)`: its windows and lamps lit, or dark. */
 export function lampsOf(group) {
@@ -232,18 +252,26 @@ const PLANE = { size: 1.35, ghost: 0.34 };
 
 /** The Dakota, facing east, with a `strength(0 to 1)` for coming out of the dark; `ghost` for the faint grey one. */
 export function aircraft({ ghost = false } = {}) {
-  const baker = new Baker();
-  baker.model('dakota', { x: 0, y: 0, z: 0 }, 0, PLANE.size);
-  const plane = baker.mesh({ shadows: !ghost });
+  let plane = painted('dakota', { x: 0, y: 0, z: 0 });
+  const own = !plane; // its geometry is its own, or the kit's
+  if (plane) for (const mesh of plane.children) {
+    mesh.scale.setScalar(PLANE.size);
+    mesh.castShadow = !ghost;
+  } else {
+    const baker = new Baker();
+    baker.model('dakota', { x: 0, y: 0, z: 0 }, 0, PLANE.size);
+    plane = baker.mesh({ shadows: !ghost });
+  }
   const materials = plane.children.map((mesh) => (mesh.material = ghost
-    ? new THREE.MeshLambertMaterial({ color: '#AEB6BE', transparent: true }) : Object.assign(mesh.material.clone(), { transparent: true })));
+    ? new THREE.MeshLambertMaterial({ color: '#AEB6BE', transparent: true })
+    : mesh.material === SURFACE ? surface(LIGHT.kit, { transparent: true }) : Object.assign(mesh.material.clone(), { transparent: true })));
   plane.children.forEach((mesh) => { mesh.renderOrder = 2000; });
   plane.strength = (share) => {
     for (const m of materials) m.opacity = share * (ghost ? PLANE.ghost : 1);
     plane.visible = share > 0;
   };
   plane.discard = () => {
-    for (const mesh of plane.children) mesh.geometry.dispose();
+    if (own) for (const mesh of plane.children) mesh.geometry.dispose();
     for (const m of materials) m.dispose();
   };
   return plane;
@@ -264,7 +292,7 @@ export function canopy() {
   }
   const group = new THREE.Group();
   const man = hanging.clone();
-  const dome = new THREE.Mesh(SILK_DOME, silk);
+  const dome = painted('canopy', { x: 0, y: 0, z: 0 }) ?? new THREE.Mesh(SILK_DOME, silk);
   dome.castShadow = true;
   dome.position.y = 1.8 + CANOPY.lines;
   group.add(man, dome);

@@ -2736,15 +2736,19 @@ function drawCanisterDots(layers, canister, count) {
 // A parachute (SPEC.md §9) sits toward a corner of its hex, on the ground under
 // the counters and the targets' words (M49d); the corner keeps most of it clear
 // of a man standing on it.
+/** The way to a parachute's corner of its hex, in radians: fixed by the man's id, so it never moves about between frames; display only, no dice. */
+export function chuteCorner(chute) {
+  let hash = 0;
+  for (const ch of String(chute.unitId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return ((30 + 60 * (hash % 6)) * Math.PI) / 180;
+}
+
 export function drawParachute(layers, chute) {
   const p = spot(layers, chute);
   const size = MARKER.size;
   // Inside its hex, toward one of its corners (M13: on the left edge it sat on
-  // the hex lines). Which corner is fixed by the man's id, so it never moves
-  // about between frames; display only, no dice.
-  let hash = 0;
-  for (const ch of String(chute.unitId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  const angle = ((30 + 60 * (hash % 6)) * Math.PI) / 180;
+  // the hex lines).
+  const angle = chuteCorner(chute);
   const reach = layers.map.hexSize * MARKER.chuteReach;
   const marker = el('use', {
     href: '#marker-parachute', x: p.x + Math.cos(angle) * reach - size / 2, y: p.y + Math.sin(angle) * reach - size / 2, width: size, height: size,
