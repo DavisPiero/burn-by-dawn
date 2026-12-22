@@ -373,6 +373,9 @@ class Shape {
           const bank = (1 - smooth(1.15, 3.6, rail)) * (1 - smooth(0.3, 0.6, b[7]));
           h = h * (1 - bank) + bank * (0.02 + 0.10 * (1 - smooth(0.95, 1.35, rail)) + 0.04 * (1 - smooth(0.8, 1, rail)) * perlin(x * 3, y * 3, 51));
         }
+        // A low lip where open water begins, so it always ends against ground: a marsh lies lower than the canal.
+        const lip = WATER.water + 0.14 - h;
+        if (lip > 0 && b[7] > 0.01) h += lip * Math.exp(-(((b[7] - 0.12) / 0.07) ** 2));
         H[k] = h;
       }
     }

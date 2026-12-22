@@ -10,7 +10,7 @@
 // has to be drawn in order.
 
 import * as THREE from '../../vendor/three.module.min.js';
-import { NEIGHBOR_DIRS, rowQStart } from '../hex.js';
+import { rowQStart } from '../hex.js';
 import { isInPlay, terrainIdAt } from '../map.js';
 import { createRng } from '../rng.js';
 import { growth, materialColour, terrainLook } from './kit.js';

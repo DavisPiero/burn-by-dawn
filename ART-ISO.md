@@ -13,7 +13,7 @@ numbers (§4, §6) are SPEC.md's.
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
 cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
 in plain blocks: I2 and I3 (everything paper shows) signed off
-22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's.** Lines marked **(proposed)** are
+22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's, whose first part, France's land, is built and waits for sign-off.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
@@ -314,6 +314,10 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
    bases, facing as they look; still poses for standing, hidden, suppressed; a plate under each of
    ours; silhouettes behind cover. **It starts with stills of two versions for the operator to choose
    from**: the plate alone, and the plate with his small portrait.
+
+**As built, part 1** (`land.js`, `leaves.js`): one near sheet of ground and one coarse far one, each with its colour and slope as
+pictures; the hex lines and the fine grain are the shader's. Clicks, outlines and coloured hexes follow the
+slopes. The map alone decides it, so it is the same every game. Leaves thin at the second slow step. It takes about a second to grow, once a map.
 
 - **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master.** The
   operator may change anything in it; the exporter only reads it.

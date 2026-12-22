@@ -6,6 +6,7 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { HEX } from './camera.js';
+import { PLAIN } from './kit.js';
 
 const LIFT = 0.05; // off the ground, so it is not lost in it
 const SPLIT = 7; // a hex on rolling ground is laid in pieces, this many to a side
@@ -37,7 +38,7 @@ const materials = new Map();
 function materialFor(colour, opacity) {
   const key = `${colour}/${opacity}`;
   if (!materials.has(key)) {
-    materials.set(key, new THREE.MeshBasicMaterial({ color: colour, opacity, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -12 }));
+    materials.set(key, new THREE.MeshBasicMaterial({ color: colour, opacity, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: PLAIN ? -2 : -12 }));
   }
   return materials.get(key);
 }

@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I4, the iso board's light, signed off and merged.
+Last updated: 22 Dec 2026: I5 part 1, France's land, built on `i5-france-kit`, waiting for sign-off.
 
 ## Where we are
 
@@ -22,10 +22,14 @@ Last updated: 22 Dec 2026: I4, the iso board's light, signed off and merged.
 - **I4** (merged): the night runs from moonlight to a sunrise in the east; torches, windows, the train's lamp,
   shots, blasts and burning wrecks light the ground; the water moves and reflects; glow, grade and grain over it all. The plain
   look is `?light=plain`. Paper changes only in the last turn's log heading; the bot's numbers are main's. Before and after: `Claude outputs/i4_light/`.
+- **I5 part 1, the land** (on `i5-france-kit`, **not merged**): France's ground rolls, with banks, worn roads, field patches, leafy
+  trees, flowing hedges, grass and reeds, grown from the map. Bridge, buildings, train and counters are still the plain ones.
+  Paper (at the drop), `?light=plain` (after the landing) and the bot's numbers match main's. Before and after: `Claude outputs/i5_land/`.
 
 ## Next
 
-1. **Plan I5**, the real models for France (ROADMAP.md), and wait for the go-ahead. Ask first about the model loader (GLTFLoader).
+1. **The operator's look at I5 part 1.** On sign-off, merge, then **part 2**, what stands on the land, from Blender; then part 3, the
+   men, which starts with stills of two plates to choose from. The whole plan is agreed: `ART-ISO.md`, The France kit.
    The operator signed I4 off **without having played it**: ask for their notes on the light when they have.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
@@ -34,11 +38,14 @@ Last updated: 22 Dec 2026: I4, the iso board's light, signed off and merged.
 
 ## Open with the operator
 
+0. **Guesses in I5 part 1:** roads and stones warmed so the moon does not turn them mauve; a low lip of ground where the marsh
+   meets the canal; the painted land's railway runs farther past the edge; DAWN set smaller in the turn heading.
+0. **Not known in I5 part 1:** its speed on a slower machine. Here a frame's median was about 19 ms against I4's 13, in noisy timings.
+   Not seen in it: a mission played to its end, the train moving, a blast by a hedge.
 0. **Guesses in I4**, kept unless changed: about 30 pictures a second; the hour moves over a second and a half; a hex several
    men see is lit by the brightest torch only; torches stay strong at dawn; BOOM! smaller and above the fire; no soot where a wreck
    burns; a halo on the canal's name and a paper edge on a dropped charge.
 0. **Not known in I4:** how it runs on a slower machine (tried on this Mac only; the fallback has never been set off).
-0. **Found, not mended:** at dawn the turn heading widens and cuts off the `?` button at 1280 wide, on paper too.
 
 0. **Guesses in I3**, kept unless changed: zoom stops at 2.5 times; the board goes whole by itself when the turn
    passes; the Dakota flies at 9 m, a model's height, not a true one; faded trees keep about a fifth of their strength;
