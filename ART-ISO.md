@@ -12,8 +12,8 @@ numbers (§4, §6) are SPEC.md's.
 
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
 cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
-in plain blocks: I2 signed off 22 Dec 2026, I3 (everything paper shows) built and waiting for the
-operator's playtest. The light, glow and fire are I4's, the real models I5's.** Lines marked **(proposed)** are
+in plain blocks: I2 and I3 (everything paper shows) signed off
+22 Dec 2026. The light, glow and fire are I4's, the real models I5's.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---

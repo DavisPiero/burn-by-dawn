@@ -372,7 +372,7 @@ bot is measured against.
 spread, colour, print and type, the board, counters and markers; `ART-CARDS.md`, the
 cards; `ART-PLAY.md`, the opening before the drop, the hover readout and the turn log,
 motion and feedback, and sound; `ART-ISO.md`, the isometric view, a second way to draw the
-board (France playable as plain blocks since I2; the rest specified, with stills). Read ART-DIRECTION.md, and the other one that covers
+board (France playable as plain blocks since I2, showing all that paper does since I3; the rest specified, with stills). Read ART-DIRECTION.md, and the other one that covers
 it, before touching anything the player sees or hears.
 
 The one rule of it that binds the code's shape: all art is referenced by sprite id through
@@ -391,7 +391,7 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I3, the iso board's shows and remaining markings**, built, waiting for the operator's sign-off (I2, the grey-box playable board, signed off 22 Dec 2026):
+**I4, the iso board's light**, not started, to be planned first (I3, the iso board's shows and remaining markings, signed off 22 Dec 2026):
 the isometric view's next phase (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done

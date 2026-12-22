@@ -162,3 +162,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i3 | A target whose line was cut stands with its windows dark; it had been drawn as a burnt heap
 2026-12-22 | i3 | A board just made takes the last bang as seen: switching views mid-game had replayed it, on paper too
 2026-12-22 | i3 | The "boat is not in" outline moved to I7 with the boat: France has none
+2026-12-22 | i3 | I3 signed off by the operator and merged; its guesses (zoom to 2.5, the board going whole by itself, the low Dakota, paper round the rings) stand unless changed; next I4, light
