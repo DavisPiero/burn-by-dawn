@@ -182,3 +182,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i5 | Dirt and stones are warmed in `light.json`: true to their colour, moonlight turned the roads mauve
 2026-12-22 | i5 | A low lip of ground stands where open water begins: the marsh lies lower than the canal, whose water ended in the air
 2026-12-22 | i5 | The turn heading is smaller on the last turn, on paper too: with DAWN added it pushed the ? off the page at 1280 wide
+2026-12-22 | i5 | Part 1, the land, signed off by the operator; each part of I5 merges on its own, so main always has the latest agreed look

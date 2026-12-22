@@ -4,11 +4,11 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I5 part 1, France's land, built on `i5-france-kit`, waiting for sign-off.
+Last updated: 22 Dec 2026: I5 part 1, France's land, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3 and I4.** On paper the game looks and plays as M62; the finished iso look
+- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3, I4 and I5 part 1.** On paper the game looks and plays as M62; the finished iso look
   is still only stills (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
 - **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
@@ -22,13 +22,13 @@ Last updated: 22 Dec 2026: I5 part 1, France's land, built on `i5-france-kit`, w
 - **I4** (merged): the night runs from moonlight to a sunrise in the east; torches, windows, the train's lamp,
   shots, blasts and burning wrecks light the ground; the water moves and reflects; glow, grade and grain over it all. The plain
   look is `?light=plain`. Paper changes only in the last turn's log heading; the bot's numbers are main's. Before and after: `Claude outputs/i4_light/`.
-- **I5 part 1, the land** (on `i5-france-kit`, **not merged**): France's ground rolls, with banks, worn roads, field patches, leafy
+- **I5 part 1, the land** (merged): France's ground rolls, with banks, worn roads, field patches, leafy
   trees, flowing hedges, grass and reeds, grown from the map. Bridge, buildings, train and counters are still the plain ones.
   Paper (at the drop), `?light=plain` (after the landing) and the bot's numbers match main's. Before and after: `Claude outputs/i5_land/`.
 
 ## Next
 
-1. **The operator's look at I5 part 1.** On sign-off, merge, then **part 2**, what stands on the land, from Blender; then part 3, the
+1. **I5 part 2**, what stands on the land, from Blender, on a new branch `i5-france-pieces`; then part 3, the
    men, which starts with stills of two plates to choose from. The whole plan is agreed: `ART-ISO.md`, The France kit.
    The operator signed I4 off **without having played it**: ask for their notes on the light when they have.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
