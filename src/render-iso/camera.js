@@ -33,8 +33,9 @@ export function insideHex(dx, dz, size = HEX) {
  * @param {object} setting data/iso/camera.json
  * @param {{width:number, height:number}} sheet the sheet's size, in its own units
  * @param {(q:number, r:number) => number} heightAt a hex's ground, in metres
+ * @param {(x:number, z:number) => number} surface the ground anywhere, where it rolls; left out, each hex is level
  */
-export function createView(map, setting, sheet, heightAt) {
+export function createView(map, setting, sheet, heightAt, surface = null) {
   const cells = [];
   forEachCell(map, (q, r) => { if (isInPlay(map, q, r)) cells.push({ q, r, ...flat(q, r) }); });
   const mid = (key) => (Math.min(...cells.map((c) => c[key])) + Math.max(...cells.map((c) => c[key]))) / 2;
@@ -42,7 +43,7 @@ export function createView(map, setting, sheet, heightAt) {
   for (const c of cells) {
     c.x -= centre.x;
     c.z -= centre.z;
-    c.y = heightAt(c.q, c.r);
+    c.y = surface ? surface(c.x, c.z) : heightAt(c.q, c.r);
   }
 
   const aspect = sheet.width / sheet.height;
@@ -102,6 +103,7 @@ export function createView(map, setting, sheet, heightAt) {
     camera,
     shown,
     cells,
+    rolls: Boolean(surface),
     get window() { return window; },
     get zoom() { return sheet.width / window.width; },
     /** Show the sheet `zoom` times as big, with its point (x, y) at the share (ax, ay) of the frame; never past the sheet's edges. */
@@ -138,10 +140,13 @@ export function createView(map, setting, sheet, heightAt) {
       return { x: p.x - centre.x, y: byKey.get(`${q},${r}`)?.y ?? heightAt(Math.round(q), Math.round(r)), z: p.z - centre.z };
     },
     toSheet,
+    /** How high the ground is `dx`, `dz` metres from a hex's middle `g`. */
+    lie: (g, dx, dz) => (surface ? surface(g.x + dx, g.z + dz) : g.y),
     /** A point of the ground in hex (q, r), (dx, dz) metres from its middle, on the sheet. */
     onSheet(q, r, dx = 0, dz = 0) {
       const g = this.ground(q, r);
-      return toSheet(g.x + dx, g.y, g.z + dz);
+      // A hair inside its own side, so a corner by a deck or a bank is this hex's.
+      return toSheet(g.x + dx, dx || dz ? this.lie(g, dx * 0.97, dz * 0.97) : g.y, g.z + dz);
     },
     /** Hex (q, r)'s centre on the sheet, with how wide a hex is drawn there. */
     hexOnSheet(q, r) {
@@ -160,6 +165,16 @@ export function createView(map, setting, sheet, heightAt) {
       ray.setFromCamera({ x: (x / sheet.width) * 2 - 1, y: 1 - (y / sheet.height) * 2 }, camera);
       const { origin: o, direction: d } = ray.ray;
       let best = null, nearest = Infinity;
+      if (surface) {
+        // Down the line of sight until it meets the ground, then back to where it did.
+        const at = (t) => o.y + d.y * t - surface(o.x + d.x * t, o.z + d.z * t);
+        let t = (4 - o.y) / d.y;
+        const end = (-3 - o.y) / d.y, on = 0.25 / -d.y;
+        while (t < end && at(t) > 0) t += on;
+        for (let lo = t - on, k = 0; k < 8; k++) { const half = (lo + t) / 2; if (at(half) > 0) lo = half; else t = half; }
+        const x_ = o.x + d.x * t, z_ = o.z + d.z * t, hit = cells.find((c) => insideHex(x_ - c.x, z_ - c.z));
+        return hit ? { q: hit.q, r: hit.r } : null;
+      }
       for (const c of cells) {
         const t = (c.y - o.y) / d.y;
         if (t >= nearest || t <= 0) continue;

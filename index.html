@@ -538,7 +538,8 @@
       background: var(--paper-faint);
       border: 2px solid var(--ink);
     }
-    #turn-counter.dawn { color: var(--paper); background: var(--red); }
+    /* It says DAWN as well, so it is set smaller: at full size it pushed the ? off the page. */
+    #turn-counter.dawn { color: var(--paper); background: var(--red); font-size: 17px; letter-spacing: 0.5px; }
     #dawn-strip {
       flex: 1 1 auto;
       min-width: 0;

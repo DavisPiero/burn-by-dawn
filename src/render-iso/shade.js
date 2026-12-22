@@ -28,17 +28,25 @@ export const NIGHT_GLSL = /* glsl */`
     return mix(colour, uHaze, smoothstep(0.0, 1.0, (out_ - 1.0) / uHazeOver));
   }`;
 
-/** A Three.js material that stands in the night: the same material back, patched. */
-export function nightly(material) {
+/**
+ * A Three.js material that stands in the night: the same material back, patched.
+ * `more` is shader of its own, for a surface that needs it: a `key` to know it by,
+ * `uniforms`, declarations for each shader (`vertexHead`, `head`), and what to do to the
+ * point (`vertex`), the `colour` and the `normal`.
+ */
+export function nightly(material, more = {}) {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, world);
+    Object.assign(shader.uniforms, world, more.uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\n${more.vertexHead ?? ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${more.vertex ?? ''}`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; uniform vec2 uWet;\n${NIGHT_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; uniform vec2 uWet;\n${NIGHT_GLSL}\n${more.head ?? ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${more.colour ?? ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${more.normal ?? ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - uWet.y * (1.0 - smoothstep(uWet.x - 0.12, uWet.x + 0.12, vWorld.y));\noutgoingLight = inNight(outgoingLight, vWorld);\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey = () => 'nightly';
+  material.customProgramCacheKey = () => `nightly/${more.key ?? ''}`;
   return material;
 }
