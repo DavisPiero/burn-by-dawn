@@ -8,8 +8,19 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { loadJson } from '../map.js';
+import { nightly } from './shade.js';
 
-const [ART, CAMERA] = await Promise.all([loadJson('data/iso/terrain-art.json'), loadJson('data/iso/camera.json')]);
+const [ART, CAMERA, LIGHT] = await Promise.all(['terrain-art', 'camera', 'light'].map((name) => loadJson(`data/iso/${name}.json`)));
+
+/** The night's light, its numbers (light.js, water.js, finish.js). */
+export { LIGHT };
+
+/**
+ * The plain look I2 made (`?light=plain`): blocks in one still, even light,
+ * with none of I4's. Kept beside the lit one, never overwritten (ROADMAP.md,
+ * the "Euro game" view). For the page's life.
+ */
+export const PLAIN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('light') === 'plain';
 
 /** The camera's setting (camera.js). */
 export const cameraSetting = CAMERA;
@@ -21,7 +32,7 @@ export const NIGHT = {
 };
 
 /** What the garrison sees (ART-ISO.md, Mood and palette: the one new colour that carries meaning). */
-export const TORCH = { colour: '#FFD98A', opacity: 0.28, edgeWidth: 2, edgeOpacity: 0.7, hoverOpacity: 0.34, hoverEdgeWidth: 4 };
+export const TORCH = { colour: PLAIN ? '#FFD98A' : LIGHT.torch.edge, opacity: 0.28, edgeWidth: 2, edgeOpacity: 0.7, hoverOpacity: 0.34, hoverEdgeWidth: 4 };
 
 /** What a map changes of the look, by the map's own name. An unlisted map changes nothing. */
 export function mapLook(map) {
@@ -31,6 +42,11 @@ export function mapLook(map) {
 /** Where a target's note before the drop is moved to on this map, by its id or `exfil`, in hexes; or null. */
 export function noteAt(map, id) {
   return mapLook(map).notes?.[id] ?? null;
+}
+
+/** Where a target's DESTROYED stamp is moved to on this map, by its id, in hexes; or undefined, for the map's own. */
+export function stampAt(map, id) {
+  return mapLook(map).stamps?.[id];
 }
 
 /** How a terrain lies and is coloured on this map; one with no iso art is open ground (never broken, only plainer). */
@@ -84,7 +100,10 @@ export class Baker {
     const into = glow ? this.glow : this.lit;
     const solid = geometry.index ? geometry.toNonIndexed() : geometry;
     const at = solid.attributes.position, up = solid.attributes.normal;
-    const c = new THREE.Color(colour).lerp(new THREE.Color(NIGHT.sky).multiplyScalar(0.4), shade);
+    const c = new THREE.Color(colour);
+    // In the lit look the haze is the hour's (shade.js), so all that is baked is that past the edge is dimmer.
+    if (PLAIN) c.lerp(new THREE.Color(NIGHT.sky).multiplyScalar(0.4), shade);
+    else if (shade) c.multiplyScalar(LIGHT.past.dim);
     const turn = new THREE.Matrix3().getNormalMatrix(matrix);
     // A mirrored part's faces are wound backwards: put them right.
     const order = matrix.determinant() < 0 ? [0, 2, 1] : [0, 1, 2];
@@ -136,15 +155,25 @@ export class Baker {
   }
 }
 
-const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const inHour = (material) => (PLAIN ? material : nightly(material));
+const LIT = inHour(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+/** How brightly windows and lamps burn, over the page's own white: past 1 they glow (finish.js). */
+export function lampStrength(k) {
+  for (const material of [GLOW, THIN.get(GLOW)]) material.color.setScalar(Math.max(1, k));
+}
 
 // --- tall things that thin out (ART-ISO.md, When tall things are in the way) -----
 
 const FADED = 0.22;
 // Drawn after the colour on the ground, so that shows through it.
-const thin = (material) => Object.assign(material.clone(), { transparent: true, opacity: FADED });
-const UNLIT = new THREE.MeshLambertMaterial({ color: '#1B2128' });
+// In the lit look that colour is laid on last of all, so what is thin must not hide it.
+const thin = (material) => {
+  const copy = Object.assign(material.clone(), { transparent: true, opacity: FADED, depthWrite: PLAIN });
+  return material === LIT ? inHour(copy) : copy;
+};
+const UNLIT = inHour(new THREE.MeshLambertMaterial({ color: '#1B2128' }));
 const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)]]);
 
 /** Give what was baked a `lamps(on)`: its windows and lamps lit, or dark. */

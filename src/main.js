@@ -17,7 +17,7 @@ import {
   boardBoat, boardPlan, exfilWouldFail, setTargeting, settleMission, signalBoat, silenceUnits, stabiliseUnit, suppressEnemy, swimAcross, throwStone, toggleRoutes,
 } from './state.js';
 import {
-  blastEffect, blastHexesThisTurn, checkCutLine, checkPlaceCharge, checkSwim, boatLands, checkBoardBoat, checkSignalBoat, effectiveMap, inBlast, exfilOpen, isExfil, isSpentPoint, waitingToBoard, kindOf, lastTurn,
+  blastEffect, blastHexesThisTurn, checkCutLine, checkPlaceCharge, checkSwim, boatLands, checkBoardBoat, checkSignalBoat, effectiveMap, inBlast, exfilOpen, isExfil, isSpentPoint, waitingToBoard, kindOf, lastTurn, nightGone,
   objectiveAt, objectiveForChargeHex, swimTargets, blastsOfCharge, caughtBy, chainFrom, laterBlasts, offeredPencil, pencilWithTheOthers, pencils,
 } from './sabotage.js';
 import { canPlay, chargeToSpareFor, isWinTarget, missionById, missionEnemyTypes, missionFromQuery, missionLevels, missionRoster, missionRules, ratingOf, validateMissions, winShortfall, winTargets, winMet, winWords } from './missions.js';
@@ -387,6 +387,8 @@ function deriveView() {
     climbAbove: largestPool(rules),
     // The goods train where it stands (M34), each car with the line's direction under it.
     train: trainView(),
+    // How far on the night is (I4): the iso board's light.
+    night: nightGone(state, rules),
     // Tracks in the snow (M57): each print with how faded it is, full ink the
     // turn it is laid and a step fainter each turn after, gone with its last.
     prints: (state.prints ?? []).map((p) => ({ ...p, strength: 1 - printAge(p, state.turn) / rules.tracks.turns })),

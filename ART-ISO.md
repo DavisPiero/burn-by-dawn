@@ -13,7 +13,7 @@ numbers (§4, §6) are SPEC.md's.
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
 cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
 in plain blocks: I2 and I3 (everything paper shows) signed off
-22 Dec 2026. The light, glow and fire are I4's, the real models I5's.** Lines marked **(proposed)** are
+22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
@@ -127,8 +127,8 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
 - **The language is still the print's.** The overlays, markers and pen keep the paper
   palette and its meanings: cold blue is where he can go, danger red is spotted or a blast,
   army green is ours and getting clear, leader blue is Holloway's alone, fire orange is
-  flame, fuses and carried charges. **One new colour carries meaning: torch yellow
-  (`#FFD98A`)**, what the garrison sees, in place of the paper board's faint red tint. Red on the
+  flame, fuses and carried charges. **One new colour carries meaning: torch amber**
+  (deeper than I0's yellow, the operator's, 22 Dec 2026, from France at night; its edge `#FFBE5C`), what the garrison sees, in place of the paper board's faint red tint. Red on the
   ground is then always a danger to act on.
 - No ground, building or uniform uses the reserved reds and blues at a strength that could
   be taken for an overlay (roofs may be red and blue, as printed).
@@ -147,7 +147,7 @@ it as a **new view field** (`night`, below).
 | 0 | A clear night under a cool full moon | Moon, strong, cool white, 43° up | Ink blue | Full |
 | 0.6 | The moon going down | Moon, weaker, lower | Slate | Nearly full |
 | 0.7 | Between moon and sun | Faint pink from the east | Grey | Fading |
-| 0.9 | First light | Low gold sun from the east, long shadows | Warm grey | Low |
+| 0.93 | First light | Low gold sun from the east, long shadows | Warm grey | Low |
 | 1 | Dawn | The same, higher and stronger | Brown gold | Almost out |
 
 - **Bright enough never to be a struggle** (the operator's): at any hour, with nothing selected,
@@ -161,6 +161,16 @@ it as a **new view field** (`night`, below).
 - **One light casts shadows over the whole board**, the key. A soft bounce from the player's side,
   casting none, keeps faces from going black. Lamps and flashes are capped in number; which of them
   may cast shadows is settled by speed, in I4.
+- **As built (I4).** The numbers are `data/iso/light.json`'s; `light.js` turns the lamps up and down, `shade.js` is what
+  the night does to every surface, `water.js`, `blaze.js` (fire, sparks, smoke) and `finish.js` (glow, grade, grain) the rest.
+  The hour moves over about a second and a half when the turn passes. The moon and the sun never slide round to be one
+  another: the light dips and changes over. The moon, and a blast's lamp over it, cast shadows; nothing else does.
+- **What is laid on the ground is drawn after the film finish** (`decals.js`, a scene of its own), so its colours never change
+  with the hour or glow. The torches are light in the world, so they do.
+- **Until I5 the counters are on the sheet and catch no light**, and the torch's lamp lights no figure.
+- **It always moves**, about 30 pictures a second, stopping while the window is hidden. A machine that cannot keep up loses the
+  water's mirror first, then the finest detail (`slow` in `light.json`).
+- **The plain look is kept**: `?light=plain` is I2's board in its one even light, beside this one and never through it.
 - **Torchlight is the garrison's sight** (the operator's). Each man carries a torch. Its pool lies on
   exactly the hexes he sees, brightest near him, with a thin bright edge where his sight ends.
   It swings with his facing, stops at a hedge or a wall as his sight does, grows with the alert's
@@ -178,14 +188,14 @@ it as a **new view field** (`night`, below).
   21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
 - **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
 - **Focus**: the play area is sharp; only the land past the edge falls gently out of focus.
-- **Water reflects** its banks and trees, at low resolution (the operator's, 21 Dec 2026), with a wet
+- **Water reflects** its banks and trees, at low resolution (the operator's, 21 Dec 2026; the level most of a map's water lies at, the marsh having ripples only), with a wet
   dark band and a faint lapping line where it meets the shore.
 - **Cloud shadows** drifting slowly over the board: a bonus for polishing, I7 (the operator's). Soft and
   shallow, never dark enough to hide a man or look like a blast's ground.
 - Windows glow, small and warm.
 - **The glow, grade and grain** are in the stills. In the game they need either Three.js's
   post-processing add-ons or shaders of our own. **The add-ons, from I4** (the operator's, 21 Dec
-  2026; CLAUDE.md rule 1).
+  2026; CLAUDE.md rule 1): `vendor/three-addons/`, of which only the glow, its three helpers and the reflector are used.
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 
@@ -285,8 +295,8 @@ the last five were found while writing this file):
 
 ## Parity: every field of the view
 
-The `view` object `main.js` builds (`deriveView`, `deriveTargeting`, `deriveDrop`). **103
-fields**: 81 in the object as first made, 22 added after. The plan's "about 70" was low.
+The `view` object `main.js` builds (`deriveView`, `deriveTargeting`, `deriveDrop`). **104
+fields**: 82 in the object as first made, 22 added after. The plan's "about 70" was low.
 **A field added to `view` gets a row here in the same commit.**
 
 *Phase* is when its drawing first works; the light and the animation of it may come later.
@@ -384,7 +394,7 @@ need only the hover and selection to work (I2).
 |---|---|---|---|---|
 | `dropShow` | the aircraft, the men and canisters coming down | plain in I3; the Dakota and canopies in I6 | I3 | yes |
 | `garrisonShow` | every enemy walking, the "!", what was heard, trails found | enemies travel their hexes at the paper board's pace; ripples on the ground | I3 | yes |
-| `shotShow` | a burst, or a kill | flash and tracer, then the light of it in I4 | I3 | yes |
+| `shotShow` | a burst, or a kill | flash and tracer, larger than paper's, and the light of it on the ground (I4) | I3 | yes |
 | `strikeShow` | the knife, or the line cut | the stain; the exchange sparking | I3 | yes |
 | `flyShow` | the RAF diversion | plain in I3; the aircraft in I6 | I3 | yes |
 
@@ -398,11 +408,11 @@ need only the hover and selection to work (I2).
 | `alert`, `mission` | the dial, the mission panel | I2 | yes |
 | `traitEffectsById`, `command`, `unseenPoints`, `weightById`, `aid`, `diversionUses`, `diversionName`, `diversionDevice`, `diversionVerb` | the roster and its rollovers | I2 | yes |
 
-### Needed, and not in the view yet
+### The light
 
-| Field | Why | Phase |
-|---|---|---|
-| `night` | the turn and the night's last turn, for the light. `state.turn` is there; the last turn is a rule (`lastTurn`), which a board may not work out | I4 |
+| Field | What it says | Iso drawing | Phase | Done |
+|---|---|---|---|---|
+| `night` | how much of the night has gone, 0 to 1 (`nightGone`) | the hour's light; paper draws nothing | I4 | yes |
 
 ## Parity: what the board reads straight from the state
 
@@ -420,8 +430,8 @@ iso board must too.
 | `parachutes` | the canopy on the ground | I2 | yes |
 | `bodies` | ours or theirs; the stain of a knife | I2 | yes |
 | `noises` | the ringed, labelled noise | I3 | yes |
-| `scorched` | the scorch where a charge went off | I3 | yes |
-| `report` | this turn's bangs: flash, jolt, shock ring, smoke, BOOM! | I3 | yes |
+| `scorched` | the scorch where a charge went off; none where a wreck burns (I4) | I3 | yes |
+| `report` | this turn's bangs: flash, jolt, shock ring, BOOM! (smaller, above the fire); flame, sparks, smoke and light (I4) | I3 | yes |
 | `speech` | the men's lines | I3 | yes |
 | `selectedUnitId`, `selectedHex`, `hoverHex`, `phase` | selection, hover, and whether the drop is on | I2 | yes |
 

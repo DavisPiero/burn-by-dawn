@@ -4,11 +4,11 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I3, the iso board shows everything paper does, signed off and merged.
+Last updated: 22 Dec 2026: I4, the iso board's light, signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b, I3b, I1, I2 and I3.** On paper the game looks and plays as M62; the finished iso look
+- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3 and I4.** On paper the game looks and plays as M62; the finished iso look
   is still only stills (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
 - **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
@@ -19,18 +19,26 @@ Last updated: 22 Dec 2026: I3, the iso board shows everything paper does, signed
 - **I3** (merged): France's iso board now has the drop, flyover, blasts, shots, knife, stones, swims,
   orders' reach, the pen's notes and rings, search marks and red clock; trees and houses fade by the mouse, the path
   and the picked man; the wheel zooms, a drag moves it, `F` shows it whole. Paper draws as before and the bot's numbers are main's.
+- **I4** (merged): the night runs from moonlight to a sunrise in the east; torches, windows, the train's lamp,
+  shots, blasts and burning wrecks light the ground; the water moves and reflects; glow, grade and grain over it all. The plain
+  look is `?light=plain`. Paper changes only in the last turn's log heading; the bot's numbers are main's. Before and after: `Claude outputs/i4_light/`.
 
 ## Next
 
-1. **Plan I4** (ROADMAP.md: the night's light, torches, flashes, blasts and fires, glow and grain), and wait for the
-   go-ahead. A shot's flash and tracer are small on the whole board: I4 should make them easy to see.
-   The plain look may be kept as a view of its own, so I4 goes beside it, not over it.
+1. **Plan I5**, the real models for France (ROADMAP.md), and wait for the go-ahead. Ask first about the model loader (GLTFLoader).
+   The operator signed I4 off **without having played it**: ask for their notes on the light when they have.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
 
 ## Open with the operator
+
+0. **Guesses in I4**, kept unless changed: about 30 pictures a second; the hour moves over a second and a half; a hex several
+   men see is lit by the brightest torch only; torches stay strong at dawn; BOOM! smaller and above the fire; no soot where a wreck
+   burns; a halo on the canal's name and a paper edge on a dropped charge.
+0. **Not known in I4:** how it runs on a slower machine (tried on this Mac only; the fallback has never been set off).
+0. **Found, not mended:** at dawn the turn heading widens and cuts off the `?` button at 1280 wide, on paper too.
 
 0. **Guesses in I3**, kept unless changed: zoom stops at 2.5 times; the board goes whole by itself when the turn
    passes; the Dakota flies at 9 m, a model's height, not a true one; faded trees keep about a fifth of their strength;
