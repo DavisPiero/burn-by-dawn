@@ -13,7 +13,7 @@ numbers (§4, §6) are SPEC.md's.
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
 cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
 in plain blocks: I2 and I3 (everything paper shows) signed off
-22 Dec 2026. The light, water, glow and fire are in the game since I4 (**built, not signed off**); the real models are I5's.** Lines marked **(proposed)** are
+22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's.** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---

@@ -176,3 +176,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i4 | Where several enemies see a hex it is lit by the brightest torch, not by all: six added up burnt the bridge white and hid its name
 2026-12-22 | i4 | Torches keep most of their strength at dawn, though lamps fade: they are the garrison's sight, and it must read on the last turn
 2026-12-22 | i4 | On the lit board the canal's name has the desert stones' ink halo and a dropped charge a paper edge: both were lost, one on glinting water, one on dark ground
+2026-12-22 | i4 | Signed off by the operator from the report, without time to play it, so that work can go on: notes on the light may still come
