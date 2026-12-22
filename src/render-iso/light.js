@@ -37,14 +37,20 @@ function aim(light, from, up) {
   light.position.set(Math.sin(rad(from)) * Math.cos(rad(up)) * 90, Math.sin(rad(up)) * 90, -Math.cos(rad(from)) * Math.cos(rad(up)) * 90);
 }
 
+const MEN = 24; // as many as one number can say who of them sees a hex
 const TORCH_MATERIAL = new THREE.ShaderMaterial({
-  uniforms: { ...world, uColour: { value: colour(LIGHT.torch.colour) }, uPower: { value: 1 } },
-  vertexShader: 'attribute vec3 from; attribute float power; varying vec3 vWorld, vFrom; varying float vPower; void main() { vWorld = position; vFrom = from; vPower = power; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+  uniforms: { uColour: { value: colour(LIGHT.torch.colour) }, uPower: { value: 1 }, uMen: { value: Array.from({ length: MEN }, () => new THREE.Vector3()) } },
+  vertexShader: 'attribute float seen; varying vec3 vWorld; flat varying float vSeen; void main() { vWorld = position; vSeen = seen; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`
-    uniform vec3 uColour; uniform float uPower; varying vec3 vWorld, vFrom; varying float vPower;
+    uniform vec3 uColour, uMen[${MEN}]; uniform float uPower; varying vec3 vWorld; flat varying float vSeen;
     void main() {
-      float near = pow(clamp(1.0 - distance(vWorld.xz, vFrom.xz) / ${LIGHT.torch.reach.toFixed(2)}, 0.0, 1.0), ${LIGHT.torch.falloff.toFixed(2)});
-      gl_FragColor = vec4(uColour * uPower * vPower * mix(${LIGHT.torch.least.toFixed(2)}, 1.0, near), 1.0);
+      // Where several see the ground it is lit by the brightest, not by all: added up they burnt it white.
+      uint men = uint(vSeen + 0.5); float best = 0.0;
+      for (int i = 0; i < ${MEN}; i++) if ((men >> uint(i) & 1u) == 1u) {
+        float near = pow(clamp(1.0 - distance(vWorld.xz, uMen[i].xy) / ${LIGHT.torch.reach.toFixed(2)}, 0.0, 1.0), ${LIGHT.torch.falloff.toFixed(2)});
+        best = max(best, uMen[i].z * mix(${LIGHT.torch.least.toFixed(2)}, 1.0, near));
+      }
+      gl_FragColor = vec4(uColour * uPower * best, 1.0);
     }`,
   // Light, not paint: what is there already, made brighter and warmer by this much.
   transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
@@ -104,7 +110,7 @@ export function createLight(view, scene, { water, spills }) {
     world.uHaze.value.copy(colour(hour.haze));
     world.uPool.value.set(past.poolFull, past.poolDark, hour.pool);
     scene.background.copy(world.uHaze.value);
-    TORCH_MATERIAL.uniforms.uPower.value = LIGHT.torch.strength * (0.35 + 0.65 * hour.lamps);
+    TORCH_MATERIAL.uniforms.uPower.value = LIGHT.torch.strength * (0.62 + 0.38 * hour.lamps);
     lampStrength(LIGHT.lamps.window * hour.lamps);
     water.hour(hour);
   };
@@ -124,21 +130,23 @@ export function createLight(view, scene, { water, spills }) {
     /** Each man's torch on the hexes he sees and no others: [[at { x, y, z }, hexes, strong]]. */
     torches(men) {
       if (torches) { group.remove(torches); torches.geometry.dispose(); }
-      const at = [], from = [], power = [];
-      for (const [lamp, hexes, strong] of men) {
-        for (const { q, r } of hexes) {
-          const g = view.ground(q, r), y = g.y + 0.03;
-          for (let i = 0; i < 6; i++) {
-            const a = (i * Math.PI) / 3 + Math.PI / 6, b = a + Math.PI / 3;
-            at.push(g.x, y, g.z, g.x + HEX * Math.cos(b), y, g.z + HEX * Math.sin(b), g.x + HEX * Math.cos(a), y, g.z + HEX * Math.sin(a));
-            for (let k = 0; k < 3; k++) { from.push(lamp.x, lamp.y, lamp.z); power.push(strong ? LIGHT.torch.hover : 1); }
-          }
+      const by = new Map(); // hex -> which of the men see it, a bit to a man
+      men.slice(0, MEN).forEach(([lamp, hexes, strong], i) => {
+        TORCH_MATERIAL.uniforms.uMen.value[i].set(lamp.x, lamp.z, strong ? LIGHT.torch.hover : 1);
+        for (const { q, r } of hexes) by.set(`${q},${r}`, { q, r, seen: (by.get(`${q},${r}`)?.seen ?? 0) + 2 ** i });
+      });
+      const at = [], seen = [];
+      for (const hex of by.values()) {
+        const g = view.ground(hex.q, hex.r), y = g.y + 0.03;
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3 + Math.PI / 6, b = a + Math.PI / 3;
+          at.push(g.x, y, g.z, g.x + HEX * Math.cos(b), y, g.z + HEX * Math.sin(b), g.x + HEX * Math.cos(a), y, g.z + HEX * Math.sin(a));
+          seen.push(hex.seen, hex.seen, hex.seen);
         }
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-      geometry.setAttribute('from', new THREE.Float32BufferAttribute(from, 3));
-      geometry.setAttribute('power', new THREE.Float32BufferAttribute(power, 1));
+      geometry.setAttribute('seen', new THREE.Float32BufferAttribute(seen, 1));
       torches = new THREE.Mesh(geometry, TORCH_MATERIAL);
       torches.frustumCulled = false;
       group.add(torches);

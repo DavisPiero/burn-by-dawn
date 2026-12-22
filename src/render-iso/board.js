@@ -24,7 +24,7 @@ import {
   recallTrain, recallTravel, trainJourney,
 } from '../render/board.js';
 import { drawCounter, drawEnemy, el } from '../render/counters.js';
-import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, SELECTION, SHOT, TRAIN, VISION } from '../render/theme.js';
+import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, PLACE, SELECTION, SHOT, TRAIN, VISION } from '../render/theme.js';
 import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
 import { buildGround, groundHeight } from './ground.js';
@@ -330,7 +330,7 @@ export function renderPieces(layers, state, view) {
     else if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
     drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, -1, MARKER.bodySize, MARKER.bodyOffset);
   }
-  for (const charge of state.droppedCharges) drawOnGround(layers, 'marker-charge', charge, 1);
+  for (const charge of state.droppedCharges) drawOnGround(layers, 'marker-charge', charge, 1, undefined, undefined, layers.lit ? { style: `filter:${LYING}` } : {});
   for (const enemy of state.enemies) if (enemy.watching) drawWatch(layers, enemy);
   if (state.selectedHex) {
     const { q, r } = state.selectedHex;
@@ -436,6 +436,9 @@ function drawRange(layers, reachable, wash) {
   layers.decals.fill(by.danger, PATH.dangerFill, RANGE.danger);
   layers.decals.fill(by.clear, PATH.clearFill, RANGE.clear);
 }
+
+// A satchel left lying is dark on dark ground at night: paper round it, as round the pen's rings.
+const LYING = `drop-shadow(0 0 1.5px ${PALETTE.paper}) drop-shadow(0 0 1.5px ${PALETTE.paper})`;
 
 // Stronger than on paper: the ground is darker than the page.
 const FILL = 2;
@@ -615,7 +618,8 @@ function drawTrain(layers, train, now) {
 /** The places' names, on the sheet from their hexes: the paper board's nudges are measured for paper. */
 export function paintPlaces(layers) {
   if (layers.places.firstChild) return;
-  drawPlaces(layers.places, layers.map, null, layers.at);
+  // Water that glints needs its name on a halo, as the desert's stones do.
+  drawPlaces(layers.places, layers.map, null, layers.at, layers.lit ? { water: PLACE.wadi } : {});
 }
 
 /** The paper board's flat ground colour has no counterpart here. */

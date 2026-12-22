@@ -173,3 +173,6 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i4 | The glow is worked at half size: it was almost half the cost of a frame and looks the same
 2026-12-22 | i4 | BOOM! is smaller and stands over the fire on the lit board, and no soot is printed where a wreck burns: both hid the flames
 2026-12-22 | i4 | From the I3 check: BREAK CONTACT! is placed from the ground on the iso board, the exchange's stamp moved below it (`stamps`), and the last turn's log is headed END OF TURN 16, on paper too
+2026-12-22 | i4 | Where several enemies see a hex it is lit by the brightest torch, not by all: six added up burnt the bridge white and hid its name
+2026-12-22 | i4 | Torches keep most of their strength at dawn, though lamps fade: they are the garrison's sight, and it must read on the last turn
+2026-12-22 | i4 | On the lit board the canal's name has the desert stones' ink halo and a dropped charge a paper edge: both were lost, one on glinting water, one on dark ground

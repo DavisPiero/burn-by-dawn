@@ -646,11 +646,11 @@ function stampPoint(layers, state, objective) {
 /**
  * Place names, printed on the map under everything that moves. `labels` (M59d,
  * data/layout.json) moves each by [x, y] hex radii, by its name, and marks it
- * for the layout tool.
+ * for the layout tool. `kinds` changes how a kind of place is lettered on this board.
  */
-export function drawPlaces(layer, map, labels = null, at = (q, r) => axialToPixel(q, r, map.hexSize)) {
+export function drawPlaces(layer, map, labels = null, at = (q, r) => axialToPixel(q, r, map.hexSize), kinds = {}) {
   for (const place of map.places ?? []) {
-    const style = PLACE[place.kind] ?? PLACE.other;
+    const style = kinds[place.kind] ?? PLACE[place.kind] ?? PLACE.other;
     const c = at(place.at[0], place.at[1]);
     const [dx, dy] = labels?.places?.[place.name] ?? [0, 0];
     const x = c.x + dx * map.hexSize;
