@@ -195,3 +195,10 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | The iso board may be wider than paper's, to 1.92 to 1 (`widest`, camera.json); `boardAspect(map, room)` is asked twice, so the right page is the same beside either board. Replaces I1's "both boards give the same shape"
 2026-12-23 | i5 | The iso sheet keeps the paper board's height in units and widens with the frame, so lettering stays its paper size while the hexes grow
 2026-12-23 | i5 | The board switch is also a box on the contents page and the orders; on the contents it belongs to no mission, and iso is loaded when ticked, so a browser without WebGL says so there
+2026-12-23 | i5 | The paper fibre is not laid over the iso board, and the ground is sharpened in the shader, not by a finer STEP: the fibre was most of the softness, and growing the land already takes about a second
+2026-12-23 | i5 | Torchlight falls away from the man and eases inside the yellow line, with a floor on every seen hex: light must never lie
+2026-12-23 | i5 | Water highlights gather in drifting patches: even glitter was distracting
+2026-12-23 | i5 | The cut line's flicker borrows the blast's shadow lamp and a fixed list: no extra shadow lamp, no dice
+2026-12-23 | i5 | No starburst or BOOM! on the lit iso board: its fire says it
+2026-12-23 | i5 | A target whose line was only cut is stamped LINE CUT on both boards: it still stands
+2026-12-23 | i5 | Middle-drag moves a zoomed board beside left-drag: the operator's request
