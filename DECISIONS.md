@@ -192,3 +192,6 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | The iso board may be wider than the paper one, so it fills the window: the rule that both give the same shape is dropped, and the page moves when the view is switched
 2026-12-23 | i5 | With one of the bridge's two charges gone off the train stops short of it and pays nothing; the whole bridge down within a turn of it still pays 5
 2026-12-23 | i5 | Paper graphics laid over the 3D board are listed once, each to be kept, replaced or removed, for the operator to approve as a list: BOOM!, the exchange's flash and DESTROYED were one problem in three places
+2026-12-23 | i5 | The iso board may be wider than paper's, to 1.92 to 1 (`widest`, camera.json); `boardAspect(map, room)` is asked twice, so the right page is the same beside either board. Replaces I1's "both boards give the same shape"
+2026-12-23 | i5 | The iso sheet keeps the paper board's height in units and widens with the frame, so lettering stays its paper size while the hexes grow
+2026-12-23 | i5 | The board switch is also a box on the contents page and the orders; on the contents it belongs to no mission, and iso is loaded when ticked, so a browser without WebGL says so there
