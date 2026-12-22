@@ -181,3 +181,8 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | The damaged bridge always breaks at its west pier, whichever charge went: one model, and the train comes from that side
 2026-12-23 | i5 | Lit windows and lamps are split off by material into their own mesh, so they can go dark with the line
 2026-12-23 | i5 | Seen in testing: a browser window that is hidden is slowed by the browser, and trips the slow-machine step (mirror off, leaves halved); old and new code alike, so not a cost of the models
+2026-12-23 | i5 | The paper graphics list is approved whole, and the cut line's fast flicker stays as it is: the operator's
+2026-12-23 | i5 | A target whose line was only cut is "line cut" in the readout and the score too, never "destroyed": the operator's, to match the stamp
+2026-12-23 | i5 | The moon on the water is drawn as short dashes, not worked out from the ripples' slopes, and reflections are smeared, not pushed: the slopes made curved bright seams the operator saw as a lens
+2026-12-23 | i5 | Sparks had never shown, as a card drawn along its flight turns its back; mended, then made finer, as at their written size they were white sticks
+2026-12-23 | i5 | The cards are painted from theme.js's colours and letter onto a canvas, not from the stamp's sprite: a sprite in an image cannot use the page's font

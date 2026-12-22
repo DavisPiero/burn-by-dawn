@@ -136,15 +136,15 @@ iso board must too.
 |---|---|---|---|
 | `units` | each man: number, role, name, AP dots, charges, orders chevron, rank flash, spent, contact "!", wound, hidden; travel along `trail`; his death | I2 | yes |
 | `enemies` | each enemy: type, facing, suppressed, open to a kill, cannot be killed, watching; travel along `walked` | I2 | yes |
-| `objectives` | each target whole, cut or destroyed; charge points; name; DESTROYED, or LINE CUT | I2 | yes |
+| `objectives` | each target whole, cut or destroyed; charge points; name; its wires whole or parted; DESTROYED, or LINE CUT, on a standing card (I5; printed in the plain look) | I2 | yes |
 | `charges` | a set charge and its stopwatch | I2 | yes |
 | `droppedCharges` | a satchel on the ground | I2 | yes |
 | `canisters` | the canister, its charges in orange dots | I7 | no |
 | `parachutes` | the canopy on the ground | I2 | yes |
 | `bodies` | ours or theirs; the stain of a knife | I2 | yes |
 | `noises` | the ringed, labelled noise | I3 | yes |
-| `scorched` | the scorch where a charge went off; none where a wreck burns (I4) | I3 | yes |
-| `report` | this turn's bangs: flash, jolt, shock ring, no BOOM! (the plain look keeps it); flame, sparks, smoke and light (I4) | I3 | yes |
+| `scorched` | burnt ground where a charge went off (I5; printed soot in the plain look) | I3 | yes |
+| `report` | this turn's bangs: jolt, shock ring, no BOOM! (the plain look keeps it); flame, sparks, smoke and light (I4) | I3 | yes |
 | `speech` | the men's lines | I3 | yes |
 | `selectedUnitId`, `selectedHex`, `hoverHex`, `phase` | selection, hover, and whether the drop is on | I2 | yes |
 

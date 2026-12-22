@@ -190,13 +190,18 @@ it as a **new view field** (`night`, below).
   bonus, and goes out when he is suppressed. At dawn the glow is weaker and the edge keeps it
   readable. Hovering him makes his pool strong. The lamp itself also lights what stands in it.
 - **Explosions and sparks are light sources** (the operator's), so the comic starburst and BOOM! are not drawn here, only on paper and in the plain look: a blast throws orange light across the
-  land, with sparks as streaks, smoke lit from beneath, and shadows thrown outward. Then its
+  land, with sparks as fine orange streaks, smoke lit from beneath, and shadows thrown outward. Then its
   wreck burns, flickering, for the rest of the night. A shot lights the ground round it for an instant.
+- **What the paper graphics became** (the operator's, 23 Dec 2026; `marks.js`, its numbers `marks` in `terrain-art.json`): DESTROYED
+  and LINE CUT are printed cards on stakes, lit by the fires and casting shadows, placed by each map's `cards`; a charge burns the
+  ground it went off on; the exchange's wires run to its poles and hang parted once cut, or from the poles alone once it is blown.
+  No pale flash over the page. The plain look keeps paper's. The whole list is `docs/I5-PAPER-GRAPHICS.md`.
 - **Headlights** (the operator's): the goods train's lamp runs along the rails ahead of it, and the
   airfield's perimeter car has a pair. The car's follow its sight, as a torch does. **The train
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
-- **Water shimmers in the moonlight** (the operator's): broad, calm ripples on mostly dark water, the light
-  gathered in a few slowly drifting patches under the moon (23 Dec 2026; `water` in `light.json`).
+- **Water shimmers in the moonlight** (the operator's): mostly dark water, the light in short level dashes, gathered in a
+  few slowly drifting patches (23 Dec 2026; `water` in `light.json`). **Never bent**: highlights worked out from the ripples'
+  slopes, and a reflection pushed about by them, both looked like a lens, so the reflection is drawn out up and down instead.
 - **The pieces have a soft light of their own**, on men, enemies and the objectives (the operator's,
   21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
 - **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
@@ -353,7 +358,7 @@ What there is besides the bridge, all of it on the lit look only:
 - **`dakota`**, for the drop, the ghost runs (grey) and the diversion, with the paper one's stripes.
 - **`exchange`, `drums`, `tarpaulin`, `fueltank`**, each with its `-wreck`. A window is lit by its material, `lampglow`: `surface.js`
   splits those faces into a mesh of their own, which goes dark with the line (`lamps`).
-- **`farmhouse`, `barn`, `cottage`**, which thin out near the mouse (`fades`), and **`lock`, `emplacement`, `pole`**. The poles have no wires.
+- **`farmhouse`, `barn`, `cottage`**, which thin out near the mouse (`fades`), and **`lock`, `emplacement`, `pole`**. The exchange's wires are the game's (`marks.js`), not the model's.
 - **`canopy`**, open, over the plain man; **`parachute`**, the silk lying toward the corner of the hex its printed marker had, in that marker's place;
   **`charge`**, on the ground under its marker, both one dropped and one set.
 

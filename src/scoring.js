@@ -147,7 +147,7 @@ export function scoreOf(state, rules) {
     downed.set(key, { ...line, count: line.count + 1, points: line.points + kindOf(o, rules).score });
   }
   for (const d of downed.values()) {
-    lines.push({ label: `${d.count > 1 ? `${d.count} ${d.label}s` : d.label} destroyed${d.cut ? ' (line cut)' : ''}`, points: d.points });
+    lines.push({ label: `${d.count > 1 ? `${d.count} ${d.label}s` : d.label}${d.cut ? ': line cut' : ' destroyed'}`, points: d.points });
   }
   if (s.win > 0 && winMet(state, rules)) lines.push({ label: `The job done: ${winWords(state, rules)}`, points: s.win });
   // The goods train (M34): the bridge down within a turn of it.

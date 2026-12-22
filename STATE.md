@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 23 Dec 2026: I5 part 2 is built on `i5-france-pieces` but for the DESTROYED card; the operator is to look.
+Last updated: 23 Dec 2026: I5 part 2 is finished on `i5-france-pieces` and waits for the operator's sign-off.
 
 ## Where we are
 
@@ -31,8 +31,8 @@ Last updated: 23 Dec 2026: I5 part 2 is built on `i5-france-pieces` but for the 
 1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). **Built:** every model for France, with wrecks; the
    operator's notes on look, handling, page and switch; the train stops short of a damaged bridge. Checked together: a night to
    its win screen (men moved by hand, no enemies), the plain look and the bot's numbers against the old code, same.
-   **Left:** the operator's yes on `docs/I5-PAPER-GRAPHICS.md`, what it puts in this part (scorch marks, the exchange's wires and
-   poles, the blast's page flash), and the DESTROYED card (note 10). Then sign-off, then part 3, the men and the bodies.
+   The paper graphics list is approved and its rows for this part built: standing cards, burnt ground, the exchange's wires; sparks
+   show; the water's highlights no longer bend. **Left:** sign-off, then part 3, the men and the bodies.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
@@ -40,8 +40,8 @@ Last updated: 23 Dec 2026: I5 part 2 is built on `i5-france-pieces` but for the 
 
 ## Open with the operator
 
-0. **Questions from I5 part 2:** "destroyed" to "line cut" in the readout and score too? Sparks from blasts and shots have never
-   shown (cards face away; one line): mend it? The cut line's flicker is fast: a gentler one?
+0. **Guesses in I5 part 2, its finish:** where the three cards stand and their size (7 m by 2.15); sparks finer and more orange than
+   first drawn; all three of the exchange's lines part at one cut, as on paper; the score reads "Telephone Exchange: line cut".
 0. **Guesses in I5 part 2:** the west pier is the one that breaks; a set charge shows a satchel; the board no wider than 1.92 to 1;
    the words by the switch's boxes; the orders' buttons set closer; all the light's numbers.
 0. **Guesses in I5 part 2, the bridge:** no braces over the line; planks either side of the rails; a pier down to its stump and a

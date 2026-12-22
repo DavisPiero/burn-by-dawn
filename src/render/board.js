@@ -2018,12 +2018,14 @@ export function drawBlasts(layers, state, now) {
   const { map } = layers;
 
   const edge = edgesOf(layers);
-  const flash = el('rect', {
-    x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
-  });
   // A lit board (render-iso/light.js) throws its own light and smoke.
-  playFrom(flash, [{ opacity: layers.lit ? BLAST.flashOpacity * 0.3 : BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
-  layers.effects.appendChild(flash);
+  if (!layers.lit) {
+    const flash = el('rect', {
+      x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
+    });
+    playFrom(flash, [{ opacity: BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
+    layers.effects.appendChild(flash);
+  }
 
   list.forEach((blast, n) => {
     const p = spot(layers, blast);
@@ -2446,7 +2448,9 @@ export function drawSites(layers, state, view) {
     });
     // The exchange's telephone lines run out to a pole on each of its charge
     // points (M12), so "cut the line" has a line to cut; cut or blown, they hang snapped.
-    if (objectiveArt(objective)?.wires) drawWires(layers, objective);
+    // (The lit iso board has its own of both, render-iso/marks.js.)
+    if (objectiveArt(objective)?.wires && !layers.marks?.wired.has(objective.id)) drawWires(layers, objective);
+    if (objective.destroyed && layers.marks) continue;
     if (objective.destroyed) {
       const at = stampPoint(layers, state, objective);
       layers.highlight.appendChild(el('use', {

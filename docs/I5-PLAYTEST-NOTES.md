@@ -34,5 +34,6 @@ Seen by Claude in the same picture: a cut exchange still stands but is stamped D
 
 ## Built (23 Dec 2026, on `i5-france-pieces`)
 
-1, 2, 3, 4, 5, 6, 8, 9, 11, 12 and 13, and the LINE CUT stamp. The list of paper graphics is `docs/I5-PAPER-GRAPHICS.md`, waiting for the
-operator's yes. Still to do: 10 (the DESTROYED card), next; 7 (high counters), with the men in part 3.
+1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12 and 13, and the LINE CUT stamp. The list of paper graphics, `docs/I5-PAPER-GRAPHICS.md`, is approved, and its
+rows for part 2 are built. A later note, that the water's highlights bent like a lens, is mended too. Still to do: 7 (high counters),
+with the men in part 3.

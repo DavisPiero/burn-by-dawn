@@ -1040,7 +1040,7 @@ function describeObjective(o, onPoint, brief = false) {
       ? 'PRIMARY: needed to win'
       : `counts toward the job, ${winWords(state, rules)}; +${kind.score} score`;
   const payoff = payoffWords(kind);
-  if (o.destroyed) return [{ label: 'DONE', text: `DESTROYED${o.cut ? ', line cut' : ''}` }, { label: 'WORTH', text: worth }];
+  if (o.destroyed) return [{ label: 'DONE', text: o.cut ? 'LINE CUT' : 'DESTROYED' }, { label: 'WORTH', text: worth }];
   const wanted = chargesWanted(o);
   const set = state.charges.filter((c) => c.objectiveId === o.id);
   // When each blows (M30): the end of this turn, or of turn N.

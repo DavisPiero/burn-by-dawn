@@ -33,6 +33,7 @@ import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, lampsOf, lying, mater
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
+import { buildMarks } from './marks.js';
 import { buildWater } from './water.js';
 
 export { canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
@@ -71,6 +72,8 @@ export function createBoard(container, map, handlers) {
   } else scene.add(night.group, water.group);
   const pieces = new THREE.Group(), cars = new THREE.Group(), sky = new THREE.Group();
   const decals = new Decals(view);
+  const marks = PLAIN ? null : buildMarks(map, view, targets);
+  if (marks) scene.add(marks.group);
   scene.add(land, pieces, cars, sky);
   // In the lit look the colour laid on the ground is drawn after the film finish, which must not change it.
   const overlay = PLAIN ? scene : new THREE.Scene();
@@ -92,7 +95,7 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
+    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, marks, decals, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
@@ -284,6 +287,7 @@ function discard(layers) {
   layers.night?.discard();
   layers.water?.discard();
   layers.clearLand();
+  layers.marks?.discard();
   for (const scene of new Set([layers.scene, layers.overlay])) scene.traverse((node) => {
     node.geometry?.dispose();
     if (node.isDirectionalLight) node.dispose();
@@ -345,9 +349,8 @@ export function renderPieces(layers, state, view) {
   drawSites(layers, state, { ...view, labels: null });
   const runNames = view.drop ? drawDrop(layers, view.drop) : [];
   if (view.drop && !view.drop.runs.some((r) => r.selected)) flyGhosts(layers, view.drop.runs);
-  // Where a wreck burns the fire says it, and the printed soot would lie over the flames.
-  const alight = new Set(layers.night ? burning(state).map((h) => `${h.q},${h.r}`) : []);
-  drawScorches(layers, { ...state, scorched: (state.scorched ?? []).filter((h) => !alight.has(`${h.q},${h.r}`)) }, layers.scorch);
+  if (layers.marks) layers.marks.show(state);
+  else drawScorches(layers, state, layers.scorch);
   if (view.reachable) drawRange(layers, view.reachable, view.dangerWash);
   drawReachEdges(layers, view);
   for (const route of view.routes) drawRoute(layers, route);
@@ -471,9 +474,7 @@ function lightNight(layers, state, view, now) {
   const cut = view.strikeShow?.kind === 'cut' && state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
   if (cut) {
     const at = cut.hexes.map((h) => board.ground(h.q, h.r)), mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
-    // Off its roof toward each pole, where the sheet's wires hang parted.
-    const wires = cut.chargeHexes.map((h) => board.ground(h.q, h.r)).map((p) => ({ x: mid.x + (p.x - mid.x) * 0.72, y: mid.y + 4.6, z: mid.z + (p.z - mid.z) * 0.72 }));
-    night.cut({ since: view.strikeShow.since, at: mid, wires, id: cut.id, lamps: (on) => layers.targets.get(cut.id)?.whole.lamps(on) });
+    night.cut({ since: view.strikeShow.since, at: mid, wires: layers.marks.breaks(cut.id), id: cut.id, lamps: (on) => layers.targets.get(cut.id)?.whole.lamps(on) });
   } else night.cut(null);
   if (view.shotShow) {
     const { from, to, kind, since } = view.shotShow;

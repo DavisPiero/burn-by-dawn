@@ -91,6 +91,9 @@ export function mapLook(map) {
   return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};
 }
 
+/** The wires, burnt ground and cards of marks.js. */
+export const MARKS = ART.marks;
+
 /** Where a target's note before the drop is moved to on this map, by its id or `exfil`, in hexes; or null. */
 export function noteAt(map, id) {
   return mapLook(map).notes?.[id] ?? null;

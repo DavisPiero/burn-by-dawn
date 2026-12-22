@@ -1161,7 +1161,7 @@ The panel under the right page that says what the mouse is over. Headings are in
 - I121 | WORTH — counts toward the job, ‹5 of the 8 Aircraft›; +‹2› score
 - I122 | WORTH — bonus, +‹4› score
 - I123 | DOWN — it ‹keeps the reserve squad from being called up›
-- I124 | DONE — DESTROYED, line cut
+- I124 | DONE — LINE CUT
 - I125 | keeps the reserve squad ‹and any reinforcements› from being called up
 - I126 | draws the nearest ‹2 patrols› off the board
 - I127 | calls up ‹a squad› of reinforcements to guard the way to the exfil, unless ‹the telephones are already down›
@@ -1439,7 +1439,7 @@ The cards that come up over the board between turns and at moments in the game.
 
 - L16 | SCORE
 - L17 | The job done: ‹the Rail Bridge›
-- L18 | ‹Telephone Exchange› (line cut)
+- L18 | ‹Telephone Exchange›: line cut
 - L19 | ‹2 Stukas› destroyed
 - L20 | ‹Goods train› wrecked with it
 - L21 | ‹3› ‹aircraft› up in one bang

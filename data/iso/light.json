@@ -21,7 +21,7 @@
     "flashes": [1, 0.2, 0, 0.8, 0, 0, 0, 1, 0.9, 0, 0.5, 0, 0, 0, 0, 1, 0, 0.7, 0.1, 0, 0, 0.9, 0, 0, 0.4, 0],
     "windows": [1, 0.2, 1, 0, 0.6, 1, 1, 0, 0.3, 1, 0, 0, 0.7, 1, 0.4, 0, 0, 1, 0, 0, 0.6, 0, 0, 0.3, 0, 0] },
   "fire": { "colour": [1.0, 0.36, 0.09], "strength": 110, "reach": 17, "high": 2.2 },
-  "water": { "deep": [0.010, 0.021, 0.026], "shallow": [0.050, 0.064, 0.056], "glint": [0.80, 0.90, 1.0], "glintFrom": { "from": 356, "up": 35 }, "glintStrength": 1.45, "ripple": [0.42, 1.35], "steep": 1.0, "tight": 420, "patch": { "size": 13, "from": 0.47, "to": 0.70, "least": 0.05, "drift": 0.03 }, "mirror": 0.22, "drift": 0.35, "size": 640 },
+  "water": { "deep": [0.010, 0.021, 0.026], "shallow": [0.050, 0.064, 0.056], "glint": [0.80, 0.90, 1.0], "glintStrength": 1.45, "dash": { "one": [0.55, 4.2], "two": [0.95, 6.4], "from": 0.34, "to": 1.0, "strength": 0.2 }, "patch": { "size": 13, "from": 0.50, "to": 0.75, "least": 0.04, "drift": 0.03 }, "mirror": 0.22, "drift": 0.35, "size": 640 },
   "finish": { "glowFrom": 1.5, "glow": 0.34, "glowSize": 0.25, "saturation": 1.22, "curve": 0.45, "corners": 0.26, "grain": 0.0055, "soft": 2.4 },
   "slow": { "gapMs": 48, "frames": 45 }
 }
