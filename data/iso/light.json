@@ -17,7 +17,7 @@
   "headlamp": { "colour": [0.92, 0.95, 1.0], "strength": 900, "reach": 44, "angle": 22, "soft": 0.8 },
   "shot": { "colour": [1.0, 0.72, 0.36], "strength": 420, "reach": 20, "high": 1.6, "scale": 1.7 },
   "blast": { "colour": [1.0, 0.30, 0.055], "strength": 5200, "reach": 75, "high": 9, "ms": 1500, "angle": 78 },
-  "arc": { "colour": [0.50, 0.72, 1.0], "strength": 2600, "reach": 40, "stand": [2.5, 6.5, 6], "stepMs": 42,
+  "arc": { "colour": [0.27, 0.54, 1.0], "strength": 720, "reach": 40, "stand": [2.5, 6.5, 6], "stepMs": 42,
     "flashes": [1, 0.2, 0, 0.8, 0, 0, 0, 1, 0.9, 0, 0.5, 0, 0, 0, 0, 1, 0, 0.7, 0.1, 0, 0, 0.9, 0, 0, 0.4, 0],
     "windows": [1, 0.2, 1, 0, 0.6, 1, 1, 0, 0.3, 1, 0, 0, 0.7, 1, 0.4, 0, 0, 1, 0, 0, 0.6, 0, 0, 0.3, 0, 0] },
   "fire": { "colour": [1.0, 0.36, 0.09], "strength": 110, "reach": 17, "high": 2.2 },

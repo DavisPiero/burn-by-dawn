@@ -115,10 +115,12 @@ export function arcAt(places, times) {
     const some = dice(1300 + n);
     for (const at of times) {
       for (let i = 0; i < 9; i++) list.push({ iAt: [p.x, p.y, p.z], iVel: [some(-6, 6), some(-1, 6), some(-6, 6)], iLook: [1.2, 9.8, 0.16, 0.08], iTime: [at + some(0, 0.05), some(0.12, 0.5), 0, SPARK] });
-      for (let i = 0; i < 3; i++) list.push({ iAt: [p.x, p.y, p.z], iVel: [some(-1, 1), some(-1, 1), some(-1, 1)], iLook: [0, 0, 0.9, 0.5], iTime: [at, 0.07, 0, SPARK] });
+      for (let i = 0; i < 12; i++) list.push({ iAt: [p.x, p.y, p.z], iVel: [some(-9, 9), some(-9, 9), some(-9, 9)], iLook: [0, 0, 0.3, 0.12], iTime: [at, 0.085, 0, SPARK] }); // the arc itself, a star
     }
   });
-  return cards(list, LIGHT.arc.colour);
+  const mesh = cards(list, LIGHT.arc.colour);
+  mesh.material.side = THREE.DoubleSide; // a spark's card is turned its back to the player by the way it is drawn along its flight
+  return mesh;
 }
 
 /** What burns on where a target went down, at each of `places`, until dawn. */

@@ -413,8 +413,8 @@ function lightNight(layers, state, view, now) {
   const cut = view.strikeShow?.kind === 'cut' && state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
   if (cut) {
     const at = cut.hexes.map((h) => board.ground(h.q, h.r)), mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
-    // Half way to each pole, where the sheet's wires hang parted.
-    const wires = cut.chargeHexes.map((h) => board.ground(h.q, h.r)).map((p) => ({ x: (p.x + mid.x) / 2, y: mid.y + 3.4, z: (p.z + mid.z) / 2 }));
+    // Off its roof toward each pole, where the sheet's wires hang parted.
+    const wires = cut.chargeHexes.map((h) => board.ground(h.q, h.r)).map((p) => ({ x: mid.x + (p.x - mid.x) * 0.72, y: mid.y + 4.6, z: mid.z + (p.z - mid.z) * 0.72 }));
     night.cut({ since: view.strikeShow.since, at: mid, wires, id: cut.id, lamps: (on) => layers.targets.get(cut.id)?.whole.lamps(on) });
   } else night.cut(null);
   if (view.shotShow) {
