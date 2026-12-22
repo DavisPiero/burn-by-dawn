@@ -28,11 +28,11 @@ Last updated: 22 Dec 2026: I5 part 2 begun on `i5-france-pieces`; the bridge is 
 
 ## Next
 
-1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). **The bridge and its wreck are in the game and
-   wait for the operator's yes on the style** (`Claude outputs/i5_pieces/`). Then: exchange and dump with wrecks, farms, lock, sandbags,
+1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). The bridge and its wreck are in the game and
+   **the operator approved their style** (23 Dec 2026). Then: exchange and dump with wrecks, farms, lock, sandbags,
    poles, train, Dakota, parachutes, charges. Then part 3, the men and the bodies. How it is made: `ART-ISO.md`, The France kit.
    Owed before part 2's sign-off: a mission played to its end in iso, a blast by a hedge, paper and the bot's numbers against main's.
-   The operator signed I4 off **without having played it**: ask for their notes on the light when they have.
+   **The operator has played it: 13 notes in `docs/I5-PLAYTEST-NOTES.md`**, sorted and waiting for their go-ahead.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
