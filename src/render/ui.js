@@ -836,10 +836,10 @@ export function describeEvent(event, place) {
     // The goods train (M34): scenery, said as it comes, crosses, stops or is wrecked.
     case 'train': return {
       comes: `The ${event.label.toLowerCase()} comes on from the west: on the ${event.target} in the garrison's turn ${event.crossesOn}.`,
-      comesShort: `The ${event.label.toLowerCase()} comes on from the west, but the ${event.target} is gone: it will stop short.`,
+      comesShort: `The ${event.label.toLowerCase()} comes on from the west, but the ${event.target} is ${event.damaged ? 'damaged' : 'gone'}: it will stop short.`,
       crosses: `The ${event.label.toLowerCase()} is on the ${event.target}.`,
-      halts: `The ${event.label.toLowerCase()} stops short: the ${event.target} is gone.`,
-      wrecked: `The ${event.label.toLowerCase()} goes down with the ${event.target}!`,
+      halts: `The ${event.label.toLowerCase()} stops short: the ${event.target} is ${event.damaged ? 'damaged, and it will not cross' : 'gone'}.`,
+      wrecked: event.damaged ? `The ${event.label.toLowerCase()}, standing short of the ${event.target}, is wrecked as it goes!` : `The ${event.label.toLowerCase()} goes down with the ${event.target}!`,
     }[event.what];
     case 'alertDecay': return `Alert eases: ${event.from} → ${event.to}.`;
     case 'reserve': return `${event.label} arrives on the road, ${at()}.`;

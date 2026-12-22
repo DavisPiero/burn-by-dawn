@@ -114,8 +114,16 @@ for a bonus target and the walk out.
   board already, or setting out later on its own timetable (M49b, the operator's: none
   came at all, which was a pity); down after it has gone by, it runs on. Either way it
   pays nothing.
-- Where it is follows from the turn and the turn the bridge went down, so nothing about
-  it is kept in state, and its hover, the bridge's (a TRAIN row), the orders, the mission
+- **Damaged, it is not crossed** (I5, the operator's: a train that ran over a bridge with
+  one of its two charges gone off was odd). A charge gone off and the bridge still up, with
+  the engine still short of it (turn 9 or before), stops the train as an early bang does,
+  and pays nothing by itself. Damaged once the engine is on it (turn 10 or after), the
+  train runs on. **The +5 is unchanged**: the rest of the bridge down on turn 9, 10 or 11
+  wrecks the train and pays, whichever turn the first charge went. Down on 9 it is still
+  running and goes into the gap; on 10 or 11 it has pulled up, and is thrown off the line
+  where it stands. Down after that, it is left standing.
+- Where it is follows from the turn and from the turns the bridge was damaged and went
+  down (`damagedTurn` and `downTurn` on the objective), so nothing about it is kept in state, and its hover, the bridge's (a TRAIN row), the orders, the mission
   panel ("Goods train +5 · turn 10") and the turn card say when it is due. The turn card
   says so first on the turns a charge set now would catch it. The turn report says when
   it comes on, crosses, stops or is wrecked.

@@ -5,8 +5,8 @@
 // its one rule is the score for dropping the bridge under it.
 //
 // Pure functions. Where the train is follows from the turn and from when the
-// bridge went down (the objective's `downTurn`, set in the fuse phase); nothing
-// about it is kept in state.
+// bridge was damaged and went down (the objective's `damagedTurn` and
+// `downTurn`, set in the fuse phase); nothing about it is kept in state.
 
 import { hexLine } from './hex.js';
 
@@ -56,12 +56,15 @@ export function trainCaught(state, rules) {
  * map: not yet come, or gone by.
  *
  *   status 'running'   on its way, or crossing
- *          'halted'    the bridge went before it was close: it stops short, at `stopAt`
- *          'wrecked'   the bridge went under it, or just ahead of it, or under its tail
+ *          'halted'    the bridge went before it was close, or was damaged before it
+ *                      was on it (I5): it stops short, at `stopAt`
+ *          'wrecked'   the bridge went under it, or just ahead of it, or under its tail,
+ *                      or beside it where it stood short of the damage
  *
  * `cars` are the hexes it covers, engine first; `head` the engine's index on
  * the line (it may be past the line's end: the engine is then off the map and
- * only its tail shows).
+ * only its tail shows). `damaged`: it is the damage that stops it, or stopped it
+ * before the rest of the bridge went.
  */
 export function trainAt(state, rules, map, after = state.turn - 1) {
   const table = trainTimetable(state, rules, map);
@@ -71,21 +74,29 @@ export function trainAt(state, rules, map, after = state.turn - 1) {
   const headAt = (t) => crossing - speed * (turn - t);
   const down = objective.destroyed ? objective.downTurn ?? -Infinity : null;
   const caught = trainCaught(state, rules);
+  // Damaged while the engine was still short of it: it is not to be crossed.
+  const damaged = objective.damagedTurn != null && objective.damagedTurn <= after && headAt(objective.damagedTurn) < first;
+  const stopAt = first - 1;
 
   let head = headAt(after);
   let status = 'running';
+  if (damaged) {
+    status = 'halted';
+    head = Math.min(head, stopAt);
+  }
   if (down !== null && down <= after) {
     if (caught) {
       // Down ahead of it: it runs on to the gap. Down under it: it stops where it was.
       status = 'wrecked';
-      head = down < turn ? Math.min(headAt(after), first) : headAt(down);
+      if (damaged && headAt(down) >= stopAt) head = stopAt; // it had pulled up there: the bang throws it off the line where it stands
+      else head = down < turn ? Math.min(headAt(after), first) : headAt(down);
       // Still short of the gap this turn: it has not got there yet.
       if (down < turn && headAt(after) < first) status = 'running';
     } else if (down < turn) {
       // Down early: it runs up to the gap and stops short, even if it set out
       // after (M49b, the operator's: none came at all, which was no fun).
       status = 'halted';
-      head = Math.min(headAt(after), first - 1);
+      head = Math.min(headAt(after), stopAt);
     }
     // Down after it had gone by: it runs on as if nothing had happened.
   }
@@ -94,12 +105,13 @@ export function trainAt(state, rules, map, after = state.turn - 1) {
     if (i >= 0 && i < line.length) cars.push({ ...line[i], index: i });
   }
   if (cars.length === 0) return null;
-  return { status, head, cars, label: rules.train.label, crossesOn: turn, objective, stopAt: first - 1 };
+  return { status, head, cars, label: rules.train.label, crossesOn: turn, objective, stopAt, damaged };
 }
 
 /**
  * What the train did in the turn just ended, for the turn report: it comes
- * on, it is wrecked, it halts, it has crossed. `before` and `after` are the
+ * on, it is wrecked, it halts, it has crossed. `damaged` where it is damage
+ * that stops it, the bridge still up, or had stopped it when it was wrecked. `before` and `after` are the
  * states either side of the turn's phases.
  */
 export function trainEvents(before, after, rules, map) {
@@ -108,7 +120,7 @@ export function trainEvents(before, after, rules, map) {
   const now = trainAt(after, rules, map, before.turn);
   const events = [];
   const at = now?.cars[0] ?? was?.cars[0];
-  const event = (what) => events.push({ kind: 'train', what, label: rules.train.label, target: (now ?? was).objective.label, crossesOn: rules.train.turn, q: at.q, r: at.r });
+  const event = (what) => events.push({ kind: 'train', what, damaged: Boolean(now?.damaged) && (what === 'wrecked' ? now.head === now.stopAt : !now.objective.destroyed), label: rules.train.label, target: (now ?? was).objective.label, crossesOn: rules.train.turn, q: at.q, r: at.r });
   // Coming on with its bridge already gone, it is said to be coming up to stop short.
   if (!was && now) event(now.status === 'halted' ? 'comesShort' : 'comes');
   if (now?.status === 'wrecked' && was?.status !== 'wrecked') event('wrecked');

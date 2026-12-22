@@ -3,6 +3,7 @@
 
 import { loadJson, loadMap } from '../src/map.js';
 import { missionById, missionEnemyTypes, missionRules, validateMissions } from '../src/missions.js';
+import { runFusePhase } from '../src/sabotage.js';
 import { scoreOf } from '../src/scoring.js';
 import { createInitialState } from '../src/state.js';
 import { railwayLine, trainAt, trainCaught, trainEvents, trainTimetable } from '../src/train.js';
@@ -78,6 +79,69 @@ export default [
     equal(heads(state, rules, map, [9, 10, 11, 13], 8), 'h4 h8 h10 h10', 'stops short');
     // Down on 2, before it set out: it comes all the same, and stops short (M49b).
     equal(heads(state, rules, map, [7, 8, 9, 10, 13], 2), '- h0 h4 h8 h10', 'down before it set out: it comes, and stops short');
+  }],
+
+  ['a bridge damaged, not down, stops it short and pays nothing; the rest of it down inside the window still wrecks it (I5)', async () => {
+    const { rules, state, map } = await load('france');
+    // The board in the player phase of `turn`: a charge gone off on `hurt`, the rest on `down` (or not at all).
+    const board = (turn, hurt, down = null) => {
+      const s = at(state, turn, down !== null && down < turn ? down : null);
+      return { ...s, objectives: s.objectives.map((o) => (o.kind === 'bridge' && hurt < turn ? { ...o, detonated: o.destroyed ? 2 : 1, damagedTurn: hurt } : o)) };
+    };
+    const run = (turns, hurt, down) => turns.map((t) => { const tr = trainAt(board(t, hurt, down), rules, map); return tr ? `${tr.status[0]}${tr.head}` : '-'; }).join(' ');
+    const paid = (hurt, down) => scoreOf(board(20, hurt, down), rules).lines.find((l) => l.label.includes('wrecked'))?.points ?? 0;
+    const said = (turn, hurt, down) => trainEvents(board(turn, hurt, down), board(turn + 1, hurt, down), rules, map).map((e) => `${e.what}${e.damaged ? ' damaged' : ''}`).join();
+
+    // Damaged while it is short of the bridge, on the board or not yet: it stops a hex short, and stays.
+    for (const hurt of [2, 8, 9]) {
+      equal(run([10, 11, 12, 15], hurt), 'h8 h10 h10 h10', `damaged on ${hurt}`);
+      equal(paid(hurt), 0, `and pays nothing, damaged on ${hurt}`);
+    }
+    equal(said(7, 2), 'comesShort damaged', 'it comes on to stop short');
+    equal(said(10, 8), 'halts damaged', 'and stops, the bridge damaged');
+    equal(said(11, 8), '', 'and says so once');
+
+    // Damaged with the engine on it, or across: it runs on.
+    equal(run([11, 12, 13], 10), 'r12 r16 r20', 'damaged under it');
+    equal(run([12, 13], 11), 'r16 r20', 'damaged behind it');
+    equal(said(10, 10), 'crosses', 'it is said to be on the bridge');
+    equal(run([11, 12, 13], 10, 11), 'r12 w16 w16', 'and the rest goes under its tail');
+    equal(paid(10, 11), 5, 'which pays');
+
+    // Damaged, then down inside the window: wrecked, and pays.
+    equal(run([10, 11, 12], 8, 9), 'r8 w11 w11', 'down before it has pulled up: into the gap');
+    equal(said(10, 8, 9), 'wrecked', 'and goes down with it');
+    for (const down of [10, 11]) {
+      equal(run([11, 12, 13], 8, down), down === 10 ? 'w10 w10 w10' : 'h10 w10 w10', `down on ${down}: thrown off the line where it stands`);
+      equal(said(down, 8, down), 'wrecked damaged', 'standing short of it');
+    }
+    for (const down of [9, 10, 11]) equal(paid(8, down), 5, `pays, down on ${down}`);
+
+    // Damaged, then down too late, or too early: it stands where it stopped.
+    equal(run([12, 13, 14, 16], 8, 12), 'h10 h10 h10 h10', 'down after the window');
+    equal(paid(8, 12), 0, 'which pays nothing');
+    equal(run([9, 10, 11, 14], 5, 7), 'h4 h8 h10 h10', 'down before it');
+    equal(paid(5, 7), 0, 'nor does that');
+  }],
+
+  ['a first charge gone off is kept with its turn, once, and not where the target goes at once (I5)', async () => {
+    const { rules, state } = await load('france');
+    const bridge = state.objectives.find((o) => o.kind === 'bridge');
+    const charge = (i) => ({ objectiveId: 'bridge', q: bridge.chargeHexes[i].q, r: bridge.chargeHexes[i].r, fuse: 1 });
+    const blown = (s, turn, ...charges) => runFusePhase({ ...s, turn, charges }, rules).state;
+    const of = (s) => s.objectives.find((o) => o.kind === 'bridge');
+    const one = blown(state, 6, charge(0));
+    equal(`${of(one).destroyed} ${of(one).damagedTurn} ${of(one).downTurn}`, 'false 6 undefined', 'damaged on 6');
+    equal(of(blown(one, 7)).damagedTurn, 6, 'and still 6 a turn later');
+    equal(`${of(blown(one, 10, charge(1))).damagedTurn} ${of(blown(one, 10, charge(1))).downTurn}`, '6 10', 'down on 10');
+    equal(of(blown(state, 9, charge(0), charge(1))).damagedTurn, undefined, 'both at once: never damaged');
+  }],
+
+  ['the turn card says a damaged bridge is still worth finishing for the train (I5)', async () => {
+    const { rules, state } = await load('france');
+    const hurt = (turn) => { const s = at(state, turn); return { ...s, parachutes: [], objectives: s.objectives.map((o) => (o.kind === 'bridge' ? { ...o, detonated: 1, damagedTurn: 4 } : o)) }; };
+    assert(hintsFor(hurt(5), rules, {}, 10).some((h) => h.includes('will stop short of the damaged Rail Bridge. Charges set on turns 7 to 9 still wreck it')), 'before');
+    assert(hintsFor(hurt(8), rules, {}, 10)[0].includes('goes off on turn 10, and still wrecks the goods train'), 'in the window');
   }],
 
   ['the turn report says it comes, crosses, stops or is wrecked; the turn card says when to set the charges', async () => {

@@ -280,10 +280,13 @@ export function pointedHints(state, rules, { diversionOk = false, diversionName 
     const { turn, window, score, label } = rules.train;
     const burn = rules.charges.fuseTurns - 1;
     const from = turn - window - burn, to = turn + window - burn;
+    // Damaged, it stops the train short, and is worth finishing (I5).
+    const damaged = crossed.damagedTurn != null && crossed.damagedTurn < turn;
     if (state.turn >= from && state.turn <= to) {
-      hints.unshift(`A charge set on the ${crossed.label} this turn goes off on turn ${state.turn + burn}: under the ${label.toLowerCase()}, +${score}.`, crossed.chargeHexes);
+      hints.unshift(`A charge set on the ${crossed.label} this turn goes off on turn ${state.turn + burn}${damaged ? `, and still wrecks the ${label.toLowerCase()}:` : `: under the ${label.toLowerCase()},`} +${score}.`, crossed.chargeHexes);
     } else if (state.turn < from) {
-      hints.push(`The ${label.toLowerCase()} crosses the ${crossed.label} on turn ${turn}. Charges set on turns ${from} to ${to} wreck it: +${score}.`, crossed.hexes);
+      hints.push(damaged ? `The ${label.toLowerCase()} will stop short of the damaged ${crossed.label}. Charges set on turns ${from} to ${to} still wreck it: +${score}.`
+        : `The ${label.toLowerCase()} crosses the ${crossed.label} on turn ${turn}. Charges set on turns ${from} to ${to} wreck it: +${score}.`, crossed.hexes);
     }
   }
 
