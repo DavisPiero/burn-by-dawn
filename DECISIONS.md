@@ -163,3 +163,13 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i3 | A board just made takes the last bang as seen: switching views mid-game had replayed it, on paper too
 2026-12-22 | i3 | The "boat is not in" outline moved to I7 with the boat: France has none
 2026-12-22 | i3 | I3 signed off by the operator and merged; its guesses (zoom to 2.5, the board going whole by itself, the low Dakota, paper round the rings) stand unless changed; next I4, light
+2026-12-22 | i4 | The operator's go-ahead settled three things: torches are the stills' amber with a thin edge kept, the plain look stays behind `?light=plain` with no button yet, and the water always moves
+2026-12-22 | i4 | I4 is judged on light and colour only: leaves, grass and figures are I5's, so "frames match the stills" could not be met
+2026-12-22 | i4 | Only five add-on files vendored (the bloom pass, its three helpers, the reflector), from Three.js's r170 tag, changed only where they import `three`; the rest of the finish is two small shaders of our own
+2026-12-22 | i4 | The colour laid on the ground is drawn after the finish against the picture's own depth, so a red hex is the same red at any hour and still hides behind what stands on it
+2026-12-22 | i4 | Torches multiply the ground's own brightness over a mesh of exactly the seen hexes; a real lamp would have lit hexes he cannot see
+2026-12-22 | i4 | Lamps are fixed in number and turned to nothing, never added: Three.js rebuilds every shader when the count changes
+2026-12-22 | i4 | The key light jumps from moon to sun while faint: mixing their bearings swept it round through the south
+2026-12-22 | i4 | The glow is worked at half size: it was almost half the cost of a frame and looks the same
+2026-12-22 | i4 | BOOM! is smaller and stands over the fire on the lit board, and no soot is printed where a wreck burns: both hid the flames
+2026-12-22 | i4 | From the I3 check: BREAK CONTACT! is placed from the ground on the iso board, the exchange's stamp moved below it (`stamps`), and the last turn's log is headed END OF TURN 16, on paper too

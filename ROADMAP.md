@@ -47,7 +47,7 @@ switch, with the paper view unharmed. France goes all the way through first.
 | **I2** Grey-box, playable (**done**) | Three.js vendored; camera; hex prisms; tokens; hover, click and select; move range, plan and pips, vision, routes, objectives, exfil | France plays start to finish in iso; switching mid-game works |
 | **I3** Readability parity (**done**) | The rest of the view fields; tall ground fading; zoom; fits 1280x800. The quarter turn was dropped, silhouettes moved to I5 | A playtest where every risk reads as well as on paper |
 | **I3b** France's quality pass, in stills | France's light, ground, water and models raised again, after the proportions are approved; may come any time from I1 to I4 | The operator picks the frame I4 is judged against |
-| **I4** Light | The night's light from full moon to dawn; torchlight; the train's lamp; shimmering water; flashes; blasts, sparks and fires; the glow and the film finish | In-game frames match the stills |
+| **I4** Light (**built, for sign-off**) | The night's light from full moon to dawn; torchlight; the train's lamp; shimmering water; flashes; blasts, sparks and fires; the glow and the film finish | In-game frames match France at night in light and colour (leaves, grass and figures are I5's: the operator's, 22 Dec 2026) |
 | **I5** The France kit | Terrain, bridge, six men, garrison, Dakota, train, canisters and chutes, from Blender; a man behind cover drawn through it as a silhouette | France plays fully dressed |
 | **I6** Animation | Men and garrison walking and acting; the flyovers; the train and the boat | A recorded playthrough the operator is happy to show |
 | **I7** Widen and polish | Desert, Italy and Norway kits; the course; speed on a mid-range laptop and over GitHub Pages; drifting cloud shadows; whether the right page is restyled | Every mission plays in both views; the new-map checklist is in SPEC |
@@ -113,7 +113,7 @@ session, that Blender is free for this project. Headless, from a script, always.
   seeing I2: "I really like this 'greybox' aesthetic!"): plain blocks and wooden-looking pieces,
   kept as a third choice beside PAPER and ISOMETRIC. Not planned yet. **What it asks of I4 and I5:**
   add the painted kit and the cinematic light beside the plain models and light, chosen in
-  `kit.js`, and never overwrite them; then the third view costs little.
+  `kit.js`, and never overwrite them; then the third view costs little. **Since I4 it is `?light=plain`**: what is left is a button.
 
 - **A better clipboard** (the operator's, 14 Oct 2026): the training record is drawn
   in code for now and is good enough; improve it later, in code or as a painting.

@@ -17,6 +17,7 @@ import helpTests from './help.test.js';
 import hintTests from './hints.test.js';
 import isoArtTests from './iso-art.test.js';
 import isoCameraTests from './iso-camera.test.js';
+import isoLightTests from './iso-light.test.js';
 import layoutTests from './layout.test.js';
 import lessonTests from './lessons.test.js';
 import missionTests from './missions.test.js';
@@ -30,7 +31,7 @@ import trackTests from './tracks.test.js';
 import trainTests from './train.test.js';
 import traitTests from './traits.test.js';
 
-const suites = [['traits', traitTests], ['enemies', enemyTests], ['combat', combatTests], ['sabotage', sabotageTests], ['drop', dropTests], ['speech', speechTests], ['hints', hintTests], ['difficulty', difficultyTests], ['missions', missionTests], ['airfield', airfieldTests], ['train', trainTests], ['canisters', canisterTests], ['aqueduct', aqueductTests], ['sight', sightTests], ['cues', cueTests], ['lessons', lessonTests], ['help', helpTests], ['layout', layoutTests], ['playtest', playtestTests], ['tracks', trackTests], ['gunnerside', gunnersideTests], ['panels', panelTests], ['sound', soundTests], ['assets', assetTests], ['claims', claimTests], ['iso art', isoArtTests], ['iso camera', isoCameraTests], ['board contract', boardContractTests]];
+const suites = [['traits', traitTests], ['enemies', enemyTests], ['combat', combatTests], ['sabotage', sabotageTests], ['drop', dropTests], ['speech', speechTests], ['hints', hintTests], ['difficulty', difficultyTests], ['missions', missionTests], ['airfield', airfieldTests], ['train', trainTests], ['canisters', canisterTests], ['aqueduct', aqueductTests], ['sight', sightTests], ['cues', cueTests], ['lessons', lessonTests], ['help', helpTests], ['layout', layoutTests], ['playtest', playtestTests], ['tracks', trackTests], ['gunnerside', gunnersideTests], ['panels', panelTests], ['sound', soundTests], ['assets', assetTests], ['claims', claimTests], ['iso art', isoArtTests], ['iso camera', isoCameraTests], ['iso light', isoLightTests], ['board contract', boardContractTests]];
 
 const list = document.getElementById('results');
 const summary = document.getElementById('summary');
