@@ -8,7 +8,6 @@ Each is recorded in full in DECISIONS.md and the git history.
 
 | # | What it did |
 |---|---|
-| I5, part 1 | France's land on the isometric board: rolling ground, banks, worn roads, field patches, leafy trees, flowing hedges, grass and reeds, grown from the map; the turn heading no longer cuts off the ? at dawn |
 | M0–M6 | The engine: hex grid, terrain, units, traits, enemies and alert, combat, sabotage, the drop |
 | M7–M8e | The art pass, killing, the first balance pass, supplied art, undo |
 | M9–M10 | Difficulty levels, the drop runs tagged, sound |
@@ -21,6 +20,7 @@ Each is recorded in full in DECISIONS.md and the git history.
 | M58e | The operator's notes on the palette: the dog louder, the contents line reworded, the drop cue in a mission's own colour (green on the aqueduct and in Norway), the cell hall's ring round its charge points, PAINT CLEAR in the layout tool, the practice ground's lane off the top, the layout tool's drag surviving a redraw |
 | M59 | Mission 4's balance: the gorge's two holes closed, the plateau patrol east of the road, prints for 2 turns, a found body calling no squad, Alarmed from 9 and a shot +6 there, the rating's bands; Normal and Easy inside their targets, Hard left for its own pass; the bot's STAY=1 |
 | M59b | The operator's notes from playing mission 4 on Hard: prints found only where an enemy looks, the cell hall a loop with two ways to every charge point (and a test that holds every map place to it), the gate guard looking down the road, patrols at 2 hexes a turn, Hard three charges and three men out with the orders saying so, an 18-turn night |
+| I5, part 1 | France's land on the isometric board: rolling ground, banks, worn roads, field patches, leafy trees, flowing hedges, grass and reeds, grown from the map; the turn heading no longer cuts off the ? at dawn |
 | I4 | The night's light on France's isometric board: moonlight to sunrise, torches on exactly the hexes the garrison sees, windows, the train's lamp, shots, blasts and burning wrecks, moving water with reflections, glow and grain; the plain look kept at `?light=plain` |
 | I3 | France's isometric board shows everything paper does: the drop, flyover, shots and blasts, orders' reach, the pen's notes and rings; tall ground fades; the wheel zooms, `F` shows it whole |
 | I2 | The grey-box, playable: France from the drop to the back page on a 3D board of plain blocks (Three.js 0.170.0, vendored), the camera at 50°, with move range, plan and pips, torchlight, routes, targets, blasts, exfil and the goods train; BOARD in the gear menu switches ISOMETRIC and PAPER mid-game, France only until I7. Paper unchanged |
