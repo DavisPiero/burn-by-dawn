@@ -1,6 +1,6 @@
-// The water of the isometric board (ART-ISO.md, The light): ripples drifting
-// under the moon, thickest where it stands, the banks mirrored at low
-// resolution, and a faint line where it laps the shore. One mirror, for the
+// The water of the isometric board (ART-ISO.md, The light): broad slow ripples
+// on dark water, the moon caught in a few patches that drift and come and go,
+// the banks mirrored at low resolution, and a faint line where it laps the shore. One mirror, for the
 // level most of the map's water lies at; the rest has the ripples alone.
 // The lit look only: the plain one keeps its flat colour.
 
@@ -41,14 +41,18 @@ const SHADER = {
     }
     void main() {
       vec2 p = vWorld.xz; float t = uTime * uDrift;
-      vec2 big = vec2(0.9, 3.0), small = vec2(2.4, 8.0);
-      vec3 n1 = noise(p * big + vec2(t * 0.5, t)), n2 = noise(p * small + vec2(-t * 1.3, t * 0.9)), n3 = noise(p * big * 1.7 + vec2(t, -t * 0.6));
-      vec2 slope = n1.yz * vec2(0.07, 0.15) + n3.yz * vec2(0.05, 0.10) + n2.yz * vec2(0.04, 0.09);
+      // Swells across the board, a chop over them, and the wrinkles that break the moon up, which show only where it is caught.
+      vec2 big = vec2(${W.ripple[0].toFixed(3)}, ${W.ripple[1].toFixed(3)});
+      p += 0.5 * (noise(p * 0.45).yz); // no two ripples run quite the same way
+      vec3 n1 = noise(p * big + vec2(t * 0.35, t * 0.7)), n3 = noise(p * big * vec2(2.1, 1.8) + vec2(t * 0.7, -t * 0.5)), n2 = noise(p * big * vec2(4.3, 3.9) + vec2(-t, t * 0.8));
+      // Where the moon is caught: a few places at a time, on the move.
+      float lit = noise(p / ${W.patch.size.toFixed(2)} + uTime * ${W.patch.drift.toFixed(4)} * vec2(1.0, 0.4)).x * 0.7 + noise(p / ${(W.patch.size / 2.7).toFixed(2)} - uTime * ${W.patch.drift.toFixed(4)} * vec2(0.6, 1.1)).x * 0.3;
+      lit = smoothstep(${W.patch.from.toFixed(3)}, ${W.patch.to.toFixed(3)}, lit);
+      vec2 slope = (n1.yz * vec2(0.07, 0.15) + n3.yz * vec2(0.05, 0.10) + n2.yz * vec2(0.04, 0.08) * (0.25 + 0.75 * lit)) * ${W.steep.toFixed(3)};
       vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
       vec3 eye = normalize(cameraPosition - vWorld);
-      float patchy = 0.55 + 0.9 * noise(p * 0.16 + t * 0.12).x; // it comes and goes
-      float glint = pow(max(dot(n, normalize(eye + uGlintAt)), 0.0), 420.0) * uGlintPower * patchy;
-      vec3 colour = mix(uDeep, uShallow, smoothstep(0.35, 1.0, vShore) * 0.7) + uGlint * (0.004 + 0.016 * n1.x) * uGlintPower;
+      float glint = pow(max(dot(n, normalize(eye + uGlintAt)), 0.0), ${W.tight.toFixed(1)}) * uGlintPower * (${W.patch.least.toFixed(3)} + lit);
+      vec3 colour = mix(uDeep, uShallow, smoothstep(0.35, 1.0, vShore) * 0.7) + uGlint * (0.004 + 0.010 * n1.x + 0.012 * lit * n3.x) * uGlintPower;
       vec3 mirrored = texture2D(tDiffuse, vMirror.xy / vMirror.w + slope * 0.06).rgb;
       colour += min(mirrored, vec3(3.0)) * uMirror;
       colour += uGlint * glint;

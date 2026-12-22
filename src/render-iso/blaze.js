@@ -6,6 +6,7 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { createRng } from '../rng.js';
+import { LIGHT } from './kit.js';
 
 const FLAME = 0, SMOKE = 1, SPARK = 2;
 
@@ -33,12 +34,12 @@ const VERTEX = /* glsl */`
   }`;
 
 const FRAGMENT = /* glsl */`
-  uniform float uBright; uniform vec3 uSmoke; varying vec2 vCard; varying float vGone, vKind, vSeed;
+  uniform float uBright; uniform vec3 uSmoke, uSpark; varying vec2 vCard; varying float vGone, vKind, vSeed;
   void main() {
     float d = length(vCard);
     float ragged = 0.16 * sin(vCard.x * 7.0 + vSeed * 40.0) * sin(vCard.y * 6.0 + vSeed * 23.0);
     float body = 1.0 - smoothstep(0.25, 1.0, d + ragged);
-    if (vKind > 1.5) { gl_FragColor = vec4(vec3(1.0, 0.50, 0.14) * 9.0 * (1.0 - vGone) * (1.0 - smoothstep(0.3, 1.0, abs(vCard.x))) * uBright, 0.0); return; }
+    if (vKind > 1.5) { gl_FragColor = vec4(uSpark * 9.0 * (1.0 - vGone) * (1.0 - smoothstep(0.3, 1.0, abs(vCard.x))) * uBright, 0.0); return; }
     if (vKind > 0.5) {
       float a = body * 0.42 * smoothstep(0.0, 0.12, vGone) * (1.0 - vGone);
       vec3 under = vec3(1.0, 0.36, 0.09) * 0.9 * pow(1.0 - vGone, 5.0) * uBright; // lit from beneath while it is young
@@ -51,7 +52,7 @@ const FRAGMENT = /* glsl */`
 
 const CARD = new THREE.PlaneGeometry(1, 1);
 
-function cards(list) {
+function cards(list, spark = [1, 0.5, 0.14]) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = CARD.index;
   g.setAttribute('position', CARD.attributes.position);
@@ -59,7 +60,7 @@ function cards(list) {
   put('iAt', 3); put('iVel', 3); put('iLook', 4); put('iTime', 4);
   g.instanceCount = list.length;
   const material = new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uBright: { value: 1 }, uSmoke: { value: new THREE.Color(0.05, 0.055, 0.07) } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+    uniforms: { uAge: { value: 0 }, uBright: { value: 1 }, uSmoke: { value: new THREE.Color(0.05, 0.055, 0.07) }, uSpark: { value: new THREE.Color(...spark) } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   const mesh = new THREE.Mesh(g, material);
@@ -105,6 +106,19 @@ export function flashAt(p, dx, dz, rounds, gap) {
     list.push({ iAt: [p.x + dx * 1.6, p.y, p.z + dz * 1.6], iVel: [dx * 1.5, 0.9, dz * 1.5], iLook: [1, 0, 0.5, 2.2], iTime: [i * gap, 1.0, 0, SMOKE] });
   }
   return Object.assign(cards(list), { seconds: rounds * gap + 1.1 });
+}
+
+/** Sparks off a cut line, blue-white, at each of `places` at each of `times`, in seconds. */
+export function arcAt(places, times) {
+  const list = [];
+  places.forEach((p, n) => {
+    const some = dice(1300 + n);
+    for (const at of times) {
+      for (let i = 0; i < 9; i++) list.push({ iAt: [p.x, p.y, p.z], iVel: [some(-6, 6), some(-1, 6), some(-6, 6)], iLook: [1.2, 9.8, 0.16, 0.08], iTime: [at + some(0, 0.05), some(0.12, 0.5), 0, SPARK] });
+      for (let i = 0; i < 3; i++) list.push({ iAt: [p.x, p.y, p.z], iVel: [some(-1, 1), some(-1, 1), some(-1, 1)], iLook: [0, 0, 0.9, 0.5], iTime: [at, 0.07, 0, SPARK] });
+    }
+  });
+  return cards(list, LIGHT.arc.colour);
 }
 
 /** What burns on where a target went down, at each of `places`, until dawn. */

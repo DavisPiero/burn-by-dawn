@@ -177,7 +177,10 @@ function listen(layers) {
   // Nearer, the board is dragged about; a press that hardly moves is a click still.
   svg.addEventListener('mousedown', (event) => {
     layers.dragged = false;
-    if (event.button !== 0 || layers.board.zoom === 1) return;
+    // The middle button drags as the left does, wherever it is pressed, and is never a click; the browser's own scrolling by it is stopped.
+    const { button } = event;
+    if (button === 1) event.preventDefault();
+    if (button > 1 || layers.drag || layers.board.zoom === 1) return;
     const p = sheetPoint(layers, event);
     layers.drag = { x: p.x, y: p.y, from: { x: event.clientX, y: event.clientY }, moved: false };
     const move = (now) => {
@@ -188,10 +191,11 @@ function listen(layers) {
       const at = sheetPoint(layers, now);
       look(layers, layers.board.zoom, drag.x, drag.y, at.across, at.down);
     };
-    const up = () => {
+    const up = (now) => {
+      if (now.button !== button) return;
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
-      layers.dragged = layers.drag.moved;
+      layers.dragged = button === 0 && layers.drag.moved;
       layers.drag = null;
       svg.style.cursor = 'pointer';
     };
@@ -373,7 +377,7 @@ export function renderPieces(layers, state, view) {
   if (view.shotShow) drawShot(layers, view.shotShow, now);
   if (view.strikeShow?.kind === 'cut') {
     const objective = state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
-    if (objective) drawPowerCut(layers, objective, now - view.strikeShow.since);
+    if (objective && !layers.night) drawPowerCut(layers, objective, now - view.strikeShow.since);
   }
   if (view.flyShow) flyPast(layers, diversionTimeline(layers.map, view.flyShow), view.flyShow.since);
   if (show) flyDrop(layers, view.dropShow, show);
@@ -406,6 +410,13 @@ function lightNight(layers, state, view, now) {
   night.night(view.night ?? 0, now);
   night.torches(state.enemies.filter((e) => view.visionById.has(e.id)).map((e) => [board.ground(e.q, e.r), view.visionById.get(e.id).values(), e.id === view.hoverEnemy?.id]));
   night.targets(new Set(state.objectives.filter((o) => o.cut || o.destroyed).map((o) => o.id)), burning(state).map((h) => board.ground(h.q, h.r)));
+  const cut = view.strikeShow?.kind === 'cut' && state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
+  if (cut) {
+    const at = cut.hexes.map((h) => board.ground(h.q, h.r)), mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
+    // Half way to each pole, where the sheet's wires hang parted.
+    const wires = cut.chargeHexes.map((h) => board.ground(h.q, h.r)).map((p) => ({ x: (p.x + mid.x) / 2, y: mid.y + 3.4, z: (p.z + mid.z) / 2 }));
+    night.cut({ since: view.strikeShow.since, at: mid, wires, id: cut.id, lamps: (on) => layers.targets.get(cut.id)?.whole.lamps(on) });
+  } else night.cut(null);
   if (view.shotShow) {
     const { from, to, kind, since } = view.shotShow;
     night.shot(board.ground(from.q, from.r), board.ground(to.q, to.r), kind === 'suppress' ? SHOT.burstRounds : 1, SHOT.roundMs, since);
@@ -526,7 +537,7 @@ function step(layers, first = true) {
   if (layers.night) keepUp(layers, now);
   const passing = layers.moving.some((m) => m.ms < Infinity);
   // The faint aircraft before the drop never stop: they cast nothing, and are drawn half as often.
-  if (first || passing || now - layers.drawn > 30) {
+  if (first || passing || layers.night?.quick || now - layers.drawn > 30) {
     layers.moving = layers.moving.filter((m) => {
       m.put(Math.min(m.ms, now - m.since));
       return now - m.since < m.ms;

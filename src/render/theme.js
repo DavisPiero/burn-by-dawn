@@ -1069,6 +1069,11 @@ export function objectiveArt(objective) {
   return { id, width, height, wires: art.wires ?? null, hose: art.hose ?? null };
 }
 
+/** The stamp on a target that is done with: one whose line was only cut still stands. */
+export function stampId(objective) {
+  return objective.cut ? 'stamp-line-cut' : 'stamp-destroyed';
+}
+
 export const EXFIL = {
   stroke: PALETTE.green,
   casing: PALETTE.paper,
@@ -1142,7 +1147,6 @@ export const BLAST = {
   // half as big again when it brings the target down.
   artSize: 150,
   destroyedScale: 1.5,
-  litScale: 0.58,
   // Around it (M11, to make a bang land): the page flashes, the board jolts,
   // a shock ring runs out to the edge of the blast, and smoke rolls up and
   // thins. The turn's card waits `holdMs` so all of it is seen.
@@ -3796,6 +3800,15 @@ const SPRITES = {
       svg('rect', { x: 4, y: 4, width: 242, height: 72, rx: 6, class: 'paper', 'fill-opacity': 0.85 }),
       svg('rect', { x: 4, y: 4, width: 242, height: 72, rx: 6, fill: 'none', class: 'stroke-red', 'stroke-width': 6 }),
       label('DESTROYED', { x: 125, y: 43, 'font-size': 34, 'font-family': TYPE.slab, textLength: 212, lengthAdjust: 'spacing', class: 'red' }),
+    ],
+  },
+  // The same stamp on a target that still stands, its telephone line cut (o.cut).
+  'stamp-line-cut': {
+    viewBox: '0 0 250 80',
+    draw: () => [
+      svg('rect', { x: 24, y: 4, width: 202, height: 72, rx: 6, class: 'paper', 'fill-opacity': 0.85 }),
+      svg('rect', { x: 24, y: 4, width: 202, height: 72, rx: 6, fill: 'none', class: 'stroke-red', 'stroke-width': 6 }),
+      label('LINE CUT', { x: 125, y: 43, 'font-size': 34, 'font-family': TYPE.slab, textLength: 172, lengthAdjust: 'spacing', class: 'red' }),
     ],
   },
 
