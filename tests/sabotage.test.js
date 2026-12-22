@@ -311,6 +311,10 @@ export default [
     const cut = cutLine(s, scout.id, rules);
     const after = objectiveIn(cut, exchange.id);
     assert(after.destroyed && after.cut, 'destroyed by a cut');
+    const scored = scoreOf(cut, rules);
+    const label = `${exchange.label}: line cut`;
+    assert(JSON.stringify(scored).includes(label), 'the score says its line was cut');
+    assert(!JSON.stringify(scored).includes(`${exchange.label} destroyed`), 'and not that it was destroyed');
     equal(cut.alert.points, s.alert.points + rules.alert.lineCut, 'the dead telephones are noticed');
     equal(cut.noises.length, 0, 'no noise');
     equal(cut.explosions, 0, 'not an explosion');
