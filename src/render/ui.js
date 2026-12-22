@@ -748,7 +748,7 @@ export function renderReport(element, state, place, onLocate, earlier = []) {
   const turns = [{ turn: state.turn, events: state.report }, ...earlier.slice(0, 2)];
   turns.forEach(({ turn, events }, k) => {
     const old = k > 0 ? ' old' : '';
-    element.appendChild(html('li', `rep-turn${old}`, turn === 1 ? 'THE DROP · TURN 1' : `END OF TURN ${turn - 1} · TURN ${turn}`));
+    element.appendChild(html('li', `rep-turn${old}`, turn === 1 ? 'THE DROP · TURN 1' : k === 0 && earlier[0]?.turn === turn ? `END OF TURN ${turn}` : `END OF TURN ${turn - 1} · TURN ${turn}`));
     if (events.length === 0) {
       element.appendChild(html('li', `rep-none${old}`, turn === 1 ? 'No reports yet.' : 'A quiet night. Nothing seen.'));
       return;

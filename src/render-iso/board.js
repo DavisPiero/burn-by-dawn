@@ -3,7 +3,8 @@
 // transparent SVG sheet over it for everything lettered or worn as a marker.
 // Reads (state, view) and decides nothing (CLAUDE.md rule 7).
 //
-// Until I4 and I5 it is a grey-box: plain blocks in plain light. What each field of the view becomes, and in which
+// Until I5 its models are plain blocks. They stand in the night's light (light.js, water.js, finish.js), or, with
+// `?light=plain`, in I2's still, even one: kept, the operator's. What each field of the view becomes, and in which
 // phase, is ART-ISO.md's parity table.
 //
 // The sheet's outlines, pips, names and markers are drawn by the paper board's
@@ -23,12 +24,15 @@ import {
   recallTrain, recallTravel, trainJourney,
 } from '../render/board.js';
 import { drawCounter, drawEnemy, el } from '../render/counters.js';
-import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, SELECTION, TRAIN, VISION } from '../render/theme.js';
+import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, SELECTION, SHOT, TRAIN, VISION } from '../render/theme.js';
 import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
 import { buildGround, groundHeight } from './ground.js';
-import { Baker, NIGHT, TORCH, cameraSetting, materialColour, noteAt } from './kit.js';
+import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, materialColour, noteAt, stampAt } from './kit.js';
+import { createFinish } from './finish.js';
+import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
+import { buildWater } from './water.js';
 
 export { boardAspect, canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
 
@@ -39,6 +43,8 @@ if (typeof document !== 'undefined' && !document.createElement('canvas').getCont
 // One renderer for the page's life: a browser allows only a few, and a mission
 // is set up again many times.
 let renderer = null;
+let finish = null;
+let last = null; // the board before, to be cleared away when another is made
 
 const SHEET = ['places', 'scorch', 'sites', 'reachable', 'routes', 'path', 'chutes', 'highlight', 'counters', 'tokens', 'risk', 'effects', 'speech'];
 
@@ -51,13 +57,22 @@ export function createBoard(container, map, handlers) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // drawn again only when something that casts one has moved (draw)
+  if (!PLAIN) finish ??= createFinish(renderer);
+  if (last) discard(last);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(NIGHT.sky).multiplyScalar(0.4);
-  scene.add(...lights(view));
-  const { land, targets, tall } = buildGround(map, view);
+  const { land, targets, tall, water: wet, spills } = buildGround(map, view);
+  const water = PLAIN ? null : buildWater(wet);
+  const night = PLAIN ? null : createLight(view, scene, { water, spills });
+  if (PLAIN) {
+    scene.background = new THREE.Color(NIGHT.sky).multiplyScalar(0.4);
+    scene.add(...lights(view));
+  } else scene.add(night.group, water.group);
   const pieces = new THREE.Group(), cars = new THREE.Group(), sky = new THREE.Group();
   const decals = new Decals(view);
-  scene.add(land, decals.group, pieces, cars, sky);
+  scene.add(land, pieces, cars, sky);
+  // In the lit look the colour laid on the ground is drawn after the film finish, which must not change it.
+  const overlay = PLAIN ? scene : new THREE.Scene();
+  overlay.add(decals.group);
   for (const t of tall) {
     t.before = view.hiddenBy(t.q, t.r, t.high);
     scene.add(t.mesh);
@@ -75,7 +90,7 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, scene, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
+    map, handlers, sheet, scene, overlay, night, water, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
@@ -89,6 +104,9 @@ export function createBoard(container, map, handlers) {
       const { foot, scale } = placeOf(layers, h);
       return { x: foot.x, y: foot.y - (COUNTER.drawn / 2) * scale };
     },
+    stampShift: (id) => stampAt(map, id),
+    // The paper board's flash and smoke are light and fire here, and its shots are drawn larger.
+    lit: !PLAIN, loud: PLAIN ? 1 : LIGHT.shot.scale,
     over: null, counterBoxes: [], moving: [], frame: null,
   };
   for (const name of SHEET) svg.appendChild(layers[name] = el('g', { 'pointer-events': 'none' }));
@@ -102,6 +120,7 @@ export function createBoard(container, map, handlers) {
   });
   layers.resize.observe(stage);
   fit(layers);
+  last = layers;
   return layers;
 }
 
@@ -210,14 +229,46 @@ function lights(view) {
 function fit(layers) {
   const box = layers.svg.parentNode;
   if (!box.clientWidth || !box.clientHeight) return;
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const sharp = Math.min(layers.slow > 1 ? 1 : 2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(sharp);
   renderer.setSize(box.clientWidth, box.clientHeight, false);
+  finish?.size(box.clientWidth * sharp, box.clientHeight * sharp);
 }
 
-/** Drawn only when something has changed: a still board costs nothing. */
+/** Drawn only when something has changed. In the lit look the water, fires and lamps always are. */
 function draw(layers, shadows = true) {
-  if (shadows) renderer.shadowMap.needsUpdate = true;
-  renderer.render(layers.scene, layers.board.shown);
+  const turning = layers.night?.hour && layers.night.frame(performance.now());
+  if (shadows || turning) renderer.shadowMap.needsUpdate = true;
+  if (!layers.night) renderer.render(layers.scene, layers.board.shown);
+  else if (layers.night.hour) {
+    finish.hour(layers.night.hour);
+    finish.draw(layers.scene, layers.overlay, layers.board.shown);
+  }
+}
+
+/** Give back what a board that has gone was keeping on the graphics card. */
+function discard(layers) {
+  cancelAnimationFrame(layers.frame);
+  layers.night?.discard();
+  layers.water?.discard();
+  for (const scene of new Set([layers.scene, layers.overlay])) scene.traverse((node) => {
+    node.geometry?.dispose();
+    if (node.isDirectionalLight) node.dispose();
+  });
+}
+
+/** On a machine that cannot keep up the water's mirror goes, then the finest detail. Never brought back: it would only stutter again. */
+function keepUp(layers, now) {
+  const { gapMs, frames } = LIGHT.slow;
+  const gap = now - (layers.ticked ?? now);
+  layers.ticked = now;
+  if (gap > 400 || (layers.slow ?? 0) > 1) return; // the window was hidden, or there is no more to give up
+  layers.gaps = [...(layers.gaps ?? []), gap].slice(-frames);
+  if (layers.gaps.length < frames || layers.gaps.reduce((s, g) => s + g, 0) / frames < gapMs) return;
+  layers.slow = (layers.slow ?? 0) + 1;
+  layers.gaps = [];
+  layers.water.mirror(false);
+  fit(layers);
 }
 
 // --- drawing the state ------------------------------------------------------------
@@ -249,6 +300,7 @@ export function renderPieces(layers, state, view) {
     target.wreck.visible = !stands;
   }
 
+  if (layers.night) lightNight(layers, state, view, now);
   drawTorches(layers, view);
   // The names' nudges are measured for the paper board, and the iso board starts from the hex (ART-ISO.md).
   drawSites(layers, state, { ...view, labels: null });
@@ -295,6 +347,7 @@ export function renderPieces(layers, state, view) {
     layers.tokens.appendChild(el('use', { href: `#marker-${view.aim.icon ?? 'aim'}${view.aim.ok ? '' : '-no'}`, x: p.x - size / 2, y: p.y - size / 2, width: size, height: size }));
   }
   drawBlasts(layers, state, now);
+  if (layers.night) layers.night.blast(layers.blasts.list.map((b) => ({ ...layers.board.ground(b.q, b.r), big: b.destroyed })), layers.blasts.since);
   if (view.garrisonShow) drawHeard(layers, view.garrisonShow, now);
   const runRings = view.dropCue ? runNames.length : 0;
   // Where a note is moved to is this board's own (kit.js): data/layout.json's is measured for paper.
@@ -306,7 +359,8 @@ export function renderPieces(layers, state, view) {
   if (view.ghost) drawGhost(layers, view.ghost, now);
   else if (layers.cueSince) layers.cueSince.ghostFor = null;
   if (view.getClear) drawGetClear(layers, view.getClear);
-  for (const note of view.manNotes ?? []) drawManNote(layers, note);
+  // Placed from the ground at his feet, as the risk's note is: from his counter the two printed over each other.
+  for (const note of view.manNotes ?? []) drawManNote({ ...layers, standing: null }, note);
   // Round each man's counter, not the ground at his feet.
   if (view.selectCue) drawSelectCue({ ...layers, at: (q, r) => layers.standing({ q, r }) }, state, now);
   if (view.shotShow) drawShot(layers, view.shotShow, now);
@@ -333,15 +387,30 @@ function fadeTall(layers, state, view) {
   for (const tall of layers.tall) tall.mesh.fade(tall.before.some((key) => wanted.has(key)));
 }
 
+/** The hour, the torches, and what glows or burns (light.js). */
+function lightNight(layers, state, view, now) {
+  const { night, board } = layers;
+  night.night(view.night ?? 0, now);
+  night.torches(state.enemies.filter((e) => view.visionById.has(e.id)).map((e) => [board.ground(e.q, e.r), view.visionById.get(e.id).values(), e.id === view.hoverEnemy?.id]));
+  const cut = state.objectives.filter((o) => o.cut || o.destroyed), wrecks = state.objectives.filter((o) => o.destroyed && !o.cut);
+  // A bridge burns at both its ends, on the bank: its middle is in the water. Anything else at its heart.
+  const heart = (o) => (o.kind === 'bridge' ? [o.hexes[0], o.hexes.at(-1)] : [o.hexes[Math.floor(o.hexes.length / 2)]]);
+  night.targets(new Set(cut.map((o) => o.id)), wrecks.flatMap(heart).map((h) => board.ground(h.q, h.r)));
+  if (view.shotShow) {
+    const { from, to, kind, since } = view.shotShow;
+    night.shot(board.ground(from.q, from.r), board.ground(to.q, to.r), kind === 'suppress' ? SHOT.burstRounds : 1, SHOT.roundMs, since);
+  }
+}
+
 /** What the garrison sees: torch yellow on exactly those hexes (rule 3: light never lies), edged where each man's sight ends. */
 function drawTorches(layers, view) {
   const all = new Map();
   for (const seen of view.visionById.values()) for (const [key, hex] of seen) all.set(key, hex);
-  layers.decals.fill(all.values(), TORCH.colour, TORCH.opacity);
+  if (!layers.night) layers.decals.fill(all.values(), TORCH.colour, TORCH.opacity);
   drawAreaEdge(layers, layers.sites, all, [[TORCH.colour, TORCH.edgeWidth]], { opacity: TORCH.edgeOpacity });
   const mine = view.hoverEnemy && view.visionById.get(view.hoverEnemy.id);
   if (!mine) return;
-  layers.decals.fill(mine.values(), TORCH.colour, TORCH.hoverOpacity);
+  if (!layers.night) layers.decals.fill(mine.values(), TORCH.colour, TORCH.hoverOpacity);
   drawAreaEdge(layers, layers.reachable, mine, [[PALETTE.ink, TORCH.hoverEdgeWidth + 3], [TORCH.colour, TORCH.hoverEdgeWidth]]);
   // Next turn's, dashed: his readout names it.
   if (view.hoverEnemyNextArea) {
@@ -441,6 +510,7 @@ function along(path, share) {
 function step(layers, first = true) {
   cancelAnimationFrame(layers.frame);
   const now = performance.now();
+  if (layers.night) keepUp(layers, now);
   const passing = layers.moving.some((m) => m.ms < Infinity);
   // The faint aircraft before the drop never stop: they cast nothing, and are drawn half as often.
   if (first || passing || now - layers.drawn > 30) {
@@ -451,7 +521,7 @@ function step(layers, first = true) {
     draw(layers, first || passing);
     layers.drawn = now;
   }
-  if (layers.moving.length && layers.svg.isConnected) layers.frame = requestAnimationFrame(() => step(layers, false));
+  if ((layers.moving.length || layers.night) && layers.svg.isConnected) layers.frame = requestAnimationFrame(() => step(layers, false));
 }
 
 /** Where a piece's counter stands on the sheet, and its size there: a fixed share of the hex, so the far rows' are a little smaller. */
@@ -497,10 +567,12 @@ function car(id) {
 
 /** The train, a car to a hex, running on between turns as the paper board times it (I6 gives it steam). */
 function drawTrain(layers, train, now) {
+  layers.night?.train(null);
   recallTrain(layers, train, now);
   const { shown, since, from } = layers.train;
   if (!shown) return;
   const journey = trainJourney({ ...layers.map, hexSize: HEX }, shown, from);
+  const steaming = shown.status !== 'wrecked';
   const running = journey.ms > 0 && now - since < journey.ms;
   if (!running && !train) {
     layers.train = { last: null, shown: null };
@@ -512,6 +584,7 @@ function drawTrain(layers, train, now) {
     if (!end.on && !(running && path.some((p) => p.on))) return;
     const model = car(index === shown.head ? 'engine' : 'wagon');
     layers.cars.add(model);
+    if (index === shown.head && steaming) layers.night?.train(model);
     const put = (share) => {
       const at = Math.min(path.length - 1, share * (path.length - 1)), i = Math.floor(at), t = at - i;
       const a = path[i], b = path[Math.min(path.length - 1, i + 1)];

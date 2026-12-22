@@ -9,7 +9,7 @@ import { hexKey, inBounds, isInPlay, terrainIdAt } from '../map.js';
 import { createRng } from '../rng.js';
 import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
-import { Baker, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
+import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, terrainLook, waterLevel } from './kit.js';
 
 const APOTHEM = (HEX * Math.sqrt(3)) / 2;
 const DEEP = -4.5; // how far down a prism's sides go
@@ -65,7 +65,7 @@ export function groundHeight(map) {
 /**
  * The land, its cover and its buildings, and one group for each objective, so
  * a target can change on its own: { land, targets: Map(id -> { whole, wreck }),
- * tall }. `tall` is each hex's trees or house, apart, so they can fade when
+ * tall, water, spills }. `tall` is each hex's trees or house, apart, so they can fade when
  * they stand before something: [{ q, r, high, mesh }].
  */
 export function buildGround(map, view) {
@@ -80,6 +80,8 @@ export function buildGround(map, view) {
     tall.high = Math.max(tall.high, high);
     return tall.baker;
   };
+  // The lit look's water is a surface of its own (water.js): its tiles by their height, and where lit windows throw light.
+  const water = new Map(), spills = [];
   const rng = createRng(1941); // the scatter of trees is the map's, never the game's seed
   const some = (lo, hi) => lo + (hi - lo) * rng.next();
   const idAt = (q, r) => (inBounds(map, q, r) ? terrainIdAt(map, q, r) : null);
@@ -119,6 +121,7 @@ export function buildGround(map, view) {
       }
     }
   };
+  const waterAt = new Map();
   for (let r = -PAST.rows; r < map.height + PAST.foot; r++) {
     for (let i = -PAST.columns; i < map.width + PAST.columns; i++) {
       const q = rowQStart(r) + i;
@@ -140,11 +143,20 @@ export function buildGround(map, view) {
       const top = wet ? level : terrain.h;
       const colour = wet ? new THREE.Color(WATER) : new THREE.Color(terrain.a).lerp(new THREE.Color(terrain.b), some(0, 1));
       if (!onBoard) p.y = top;
+      if (wet) {
+        waterAt.set(hexKey(q, r), level);
+        if (!water.has(level)) water.set(level, []);
+        water.get(level).push({ q, r, x: p.x, z: p.z });
+      }
       if (wet) baker.add(FLAT, lift(p.x, top - 0.5, p.z), colour, { shade });
       else baker.add(TILE, lift(p.x, top, p.z), colour, { shade });
       if (out <= 3) grown(q, r, id, terrain, shade);
     }
   }
+
+  // Which of a water tile's sides meet land. TILE's side i runs from corner i to i + 1, and its corner 0 is at the south-east.
+  const SIDES = [[0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1], [1, 0]];
+  for (const tiles of water.values()) for (const t of tiles) t.dry = SIDES.map(([dq, dr]) => !waterAt.has(hexKey(t.q + dq, t.r + dr)));
 
   // --- lines: hedges, roads, the railway
   /** A strip from (x0, z0) to (x1, z1), `wide` across and `high` deep, standing on `y`. */
@@ -208,6 +220,7 @@ export function buildGround(map, view) {
       const turn = [-9, 14, 4, -18, 9, -4][house % 6];
       // At the back of its hex, so a man there stands before it (ART-ISO.md, what the proportions showed).
       tallAt(cell.q, cell.r, HOUSE).model(houses[house % houses.length], { x: cell.x, y: cell.y, z: cell.z - 0.5 }, (turn * Math.PI) / 180);
+      if (houses[house % houses.length] !== 'barn') spills.push({ x: cell.x, y: cell.y + 1, z: cell.z + 1.2, id: null });
       house++;
     } else if (id === 'emplacement') {
       const man = map.enemies.find((e) => e.at?.[0] === cell.q && e.at?.[1] === cell.r);
@@ -224,12 +237,16 @@ export function buildGround(map, view) {
   for (const o of map.objectives) {
     const whole = lampsOf(buildTarget(map, view, o)), wreck = buildWreck(view, o, some);
     const deck = decks.find((d) => d.id === o.id);
+    if (o.kind === 'exchange') {
+      const at = o.hexes.map(([q, r]) => view.ground(q, r));
+      spills.unshift({ x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y + 1.2, z: at.reduce((s, p) => s + p.z, 0) / at.length + 2.4, id: o.id });
+    }
     if (deck) whole.add(deck.baker.mesh());
     wreck.visible = false;
     targets.set(o.id, { whole, wreck });
   }
   const tall = [...talls.values()].map(({ baker: own, ...at }) => ({ ...at, mesh: fades(own.mesh()) }));
-  return { land: baker.mesh(), targets, tall };
+  return { land: baker.mesh(), targets, tall, water: PLAIN ? null : water, spills };
 }
 
 /** A target, whole, as its own group. */

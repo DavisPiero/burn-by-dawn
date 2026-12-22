@@ -632,7 +632,8 @@ function stampPoint(layers, state, objective) {
   const mapObjective = map.objectives?.find((o) => o.id === objective.id);
   // `stampShift` (M35, art only) moves it always: the Rail Bridge's is
   // printed below the bridge, clear of the wreck and the train on it.
-  const [sx, sy] = mapObjective?.stampShift ?? [0, 0];
+  // A board may say its own place for it (the iso board's buildings stand up behind it).
+  const [sx, sy] = layers.stampShift?.(objective.id) ?? mapObjective?.stampShift ?? [0, 0];
   const middle = labelPoint(layers, objective.hexes);
   const at = { ...middle, x: middle.x + sx * map.hexSize, y: middle.y + sy * map.hexSize };
   const nudge = mapObjective?.stampNudge;
@@ -1791,13 +1792,15 @@ export function drawShot(layers, shot, now) {
   const a = standingAt(layers, shot.from);
   const b = standingAt(layers, shot.to);
   const burst = shot.kind === 'suppress';
+  // A board that shows more ground at once says it louder (render-iso/board.js).
+  const loud = layers.loud ?? 1, flashSize = SHOT.flashSize * loud, tracerWidth = SHOT.tracerWidth * loud;
   const rounds = burst ? SHOT.burstRounds : 1;
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const muzzle = { x: a.x + ((b.x - a.x) / len) * SHOT.muzzleOffset, y: a.y + ((b.y - a.y) / len) * SHOT.muzzleOffset };
   for (let i = 0; i < rounds; i++) {
     const delay = i * SHOT.roundMs;
     const tracer = el('line', {
-      x1: muzzle.x, y1: muzzle.y, x2: b.x, y2: b.y, stroke: SHOT.tracer, 'stroke-width': burst ? SHOT.tracerWidth : SHOT.tracerWidth * 0.6,
+      x1: muzzle.x, y1: muzzle.y, x2: b.x, y2: b.y, stroke: SHOT.tracer, 'stroke-width': burst ? tracerWidth : tracerWidth * 0.6,
       'stroke-linecap': 'round', 'stroke-dasharray': `${SHOT.dash} ${len}`, opacity: 0,
     });
     layers.effects.appendChild(tracer);
@@ -1807,8 +1810,8 @@ export function drawShot(layers, shot, now) {
       { strokeDashoffset: -(len - SHOT.dash), opacity: 0 },
     ], { delay, duration: SHOT.travelMs }, elapsed);
     const flash = el('use', {
-      href: '#marker-blast', x: muzzle.x - SHOT.flashSize / 2, y: muzzle.y - SHOT.flashSize / 2,
-      width: SHOT.flashSize, height: SHOT.flashSize, opacity: 0,
+      href: '#marker-blast', x: muzzle.x - flashSize / 2, y: muzzle.y - flashSize / 2,
+      width: flashSize, height: flashSize, opacity: 0,
     });
     layers.effects.appendChild(flash);
     playFrom(flash, [{ opacity: burst ? 1 : 0.5 }, { opacity: 0 }], { delay, duration: SHOT.roundMs * 0.8, easing: 'steps(2, end)' }, elapsed);
@@ -2018,7 +2021,8 @@ export function drawBlasts(layers, state, now) {
   const flash = el('rect', {
     x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
   });
-  playFrom(flash, [{ opacity: BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
+  // A lit board (render-iso/light.js) throws its own light and smoke.
+  playFrom(flash, [{ opacity: layers.lit ? BLAST.flashOpacity * 0.3 : BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
   layers.effects.appendChild(flash);
 
   list.forEach((blast, n) => {
@@ -2032,7 +2036,7 @@ export function drawBlasts(layers, state, now) {
     ], { duration: BLAST.ringMs, easing: 'ease-out' }, elapsed);
     layers.effects.appendChild(ring);
 
-    for (let i = 0; i < BLAST.smokePuffs; i++) {
+    for (let i = 0; i < (layers.lit ? 0 : BLAST.smokePuffs); i++) {
       // Spread round the blast by index, not rolled: display never uses the game's dice.
       const a = ((i * 137.5 + n * 53) % 360) * (Math.PI / 180);
       const spread = map.hexSize * (0.25 + (i % 3) * 0.22);
@@ -2049,8 +2053,9 @@ export function drawBlasts(layers, state, now) {
     }
 
     if (elapsed >= MOTION.blastMs) return;
-    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1);
-    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size / 2})` });
+    // Over a lit board's own fire it stands smaller and higher, so the fire is seen under it.
+    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1) * (layers.lit ? BLAST.litScale : 1);
+    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size * (layers.lit ? 1.05 : 0.5)})` });
     const inner = el('g', { class: 'nd-blast' });
     inner.style.animationDelay = `${-Math.round(elapsed)}ms`;
     inner.appendChild(el('use', { href: '#marker-blast', width: size, height: size }));

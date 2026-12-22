@@ -1142,6 +1142,7 @@ export const BLAST = {
   // half as big again when it brings the target down.
   artSize: 150,
   destroyedScale: 1.5,
+  litScale: 0.58,
   // Around it (M11, to make a bang land): the page flashes, the board jolts,
   // a shock ring runs out to the edge of the blast, and smoke rolls up and
   // thins. The turn's card waits `holdMs` so all of it is seen.

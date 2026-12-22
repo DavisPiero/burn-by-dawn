@@ -198,6 +198,11 @@ export function lastTurn(state, rules) {
   return lands === null || stays === null ? rules.turnLimit : Math.min(rules.turnLimit, lands + stays - 1);
 }
 
+/** How much of the night has gone, 0 on the first turn to 1 on the last: what the board's light runs on. No rule reads it. */
+export function nightGone(state, rules) {
+  return Math.min(1, Math.max(0, (state.turn - 1) / Math.max(1, lastTurn(state, rules) - 1)));
+}
+
 /**
  * Signal the boat (SPEC.md §10, M41b): a man beside an exfil hex calls it in
  * early. Not where the mission has no call, once it has been called or is in,
