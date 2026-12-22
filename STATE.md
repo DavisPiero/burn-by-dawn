@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 22 Dec 2026: I5 part 2 begun on `i5-france-pieces`; the bridge is waiting for the operator's look.
+Last updated: 23 Dec 2026: I5 part 2 is built on `i5-france-pieces` but for the DESTROYED card; the operator is to look.
 
 ## Where we are
 
@@ -28,11 +28,11 @@ Last updated: 22 Dec 2026: I5 part 2 begun on `i5-france-pieces`; the bridge is 
 
 ## Next
 
-1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). The bridge and its wreck are in the game and
-   **the operator approved their style** (23 Dec 2026). Then: exchange and dump with wrecks, farms, lock, sandbags,
-   poles, train, Dakota, parachutes, charges. Then part 3, the men and the bodies. How it is made: `ART-ISO.md`, The France kit.
-   Owed before part 2's sign-off: a mission played to its end in iso, a blast by a hedge, paper and the bot's numbers against main's.
-   **The operator has played it: 13 notes in `docs/I5-PLAYTEST-NOTES.md`**, sorted and waiting for their go-ahead.
+1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). **Built:** every model for France, with wrecks; the
+   operator's notes on look, handling, page and switch; the train stops short of a damaged bridge. Checked together: a night to
+   its win screen (men moved by hand, no enemies), the plain look and the bot's numbers against the old code, same.
+   **Left:** the operator's yes on `docs/I5-PAPER-GRAPHICS.md`, what it puts in this part (scorch marks, the exchange's wires and
+   poles, the blast's page flash), and the DESTROYED card (note 10). Then sign-off, then part 3, the men and the bodies.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
@@ -40,6 +40,10 @@ Last updated: 22 Dec 2026: I5 part 2 begun on `i5-france-pieces`; the bridge is 
 
 ## Open with the operator
 
+0. **Questions from I5 part 2:** "destroyed" to "line cut" in the readout and score too? Sparks from blasts and shots have never
+   shown (cards face away; one line): mend it? The cut line's flicker is fast: a gentler one?
+0. **Guesses in I5 part 2:** the west pier is the one that breaks; a set charge shows a satchel; the board no wider than 1.92 to 1;
+   the words by the switch's boxes; the orders' buttons set closer; all the light's numbers.
 0. **Guesses in I5 part 2, the bridge:** no braces over the line; planks either side of the rails; a pier down to its stump and a
    length of truss in the canal when it is blown; steel warmed against the blue moon.
 0. **Guesses in I5 part 1:** roads and stones warmed so the moon does not turn them mauve; a low lip of ground where the marsh

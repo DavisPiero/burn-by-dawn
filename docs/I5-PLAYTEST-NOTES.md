@@ -31,3 +31,8 @@ Seen by Claude in the same picture: a cut exchange still stands but is stamped D
 - **Step 3, models:** 13 (the train stops short of a bridge damaged by one charge and pays nothing, with a sagging, damaged bridge to show why), then the rest of
   part 2's models, with 11 and 12.
 - **Later:** 10 (a DESTROYED card standing in the ground) after those; 7 with the men, in part 3.
+
+## Built (23 Dec 2026, on `i5-france-pieces`)
+
+1, 2, 3, 4, 5, 6, 8, 9, 11, 12 and 13, and the LINE CUT stamp. The list of paper graphics is `docs/I5-PAPER-GRAPHICS.md`, waiting for the
+operator's yes. Still to do: 10 (the DESTROYED card), next; 7 (high counters), with the men in part 3.

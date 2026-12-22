@@ -267,6 +267,12 @@ function paintedBridge(view, o, state = '') {
 
 const DUMP = ['drums', 'tarpaulin', 'fueltank']; // what stands on each hex of the fuel dump
 
+/** The painted pieces in `group`, with whatever plain ones were baked beside them. */
+function joined(group, baker) {
+  for (const mesh of [...baker.mesh().children]) group.add(mesh);
+  return group;
+}
+
 /** A target, whole, as its own group. */
 function buildTarget(map, view, o) {
   const model = paintedBridge(view, o);
@@ -279,7 +285,7 @@ function buildTarget(map, view, o) {
   else if (hasModel(o.art ?? o.kind)) stand(o.art ?? o.kind, mid, 0, group, baker);
   // What has no iso art yet is a plain block on each of its hexes.
   else for (const p of at) baker.part('box', 'concrete', [[0, 0, 0], [3, 3, 1.4]], p);
-  return group.children.length ? group.add(...baker.mesh().children) : baker.mesh();
+  return joined(group, baker);
 }
 
 /** What is left of it: a bridge with its middle in the water, anything else a burnt heap on each of its hexes. */
@@ -320,7 +326,7 @@ function buildWreck(view, o, some) {
       baker.add(BOX, lift(p.x + some(-1.6, 1.6), p.y + h / 2, p.z + some(-1.4, 1.2), w, h, some(0.3, 0.9), some(0, 3)), i % 3 ? '#3A342E' : '#5E554A');
     }
   }
-  return group.children.length ? group.add(...baker.mesh().children) : baker.mesh();
+  return joined(group, baker);
 }
 
 /** The Rail Bridge: a steel girder deck on stone piers, along its hexes (as the stills have it). */
