@@ -3341,8 +3341,9 @@ export function boardPixelBounds(map) {
 // --- where things are on screen (I1: the board contract) ----------------------
 
 /**
- * The board's width over its height, for sizing the spread round it. The iso
- * board keeps the paper board's box (ART-ISO.md), so both give this one.
+ * The board's width over its height, for sizing the spread round it. The page
+ * asks twice (ui.js spreadSizes): for the shape the right page is sized beside,
+ * then with the `room` there is, which the iso board may fill. Paper has one shape.
  */
 export function boardAspect(map) {
   const b = boardPixelBounds(map);

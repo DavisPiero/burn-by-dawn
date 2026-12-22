@@ -32,6 +32,9 @@ Made 17 Oct 2026 (build M53); section O, the heavy water plant, added 19 Oct 202
 - A8 | IN THIS ANNUAL
 - A9 | Each mission stands alone: one night behind the lines, out by dawn.
 - A10 | NEXT YEAR’S ANNUAL
+- A28 | Isometric board (France only)
+- A29 | Isometric board (not in this browser)
+- A30 | ISOMETRIC BOARD — The board as a model on a table, in place of the printed map. France has it so far; the other missions are on paper.
 
 ### Its line: The Practice Ground
 
@@ -113,6 +116,9 @@ The card you see before each mission. ‹Words in angle brackets› are filled i
 - B25 | ◀ CONTENTS
 - B26 | Music off
 - B27 | Play tips
+- B43 | Isometric
+- B44 | ISOMETRIC BOARD — The board as a model on a table, in place of the printed map.
+- B45 | ISOMETRIC BOARD — This mission is on paper only, so far. / This browser cannot draw the isometric board.
 - B28 | HOW TO PLAY [?]
 - B29 | START GAME
 - B30 | click, or Enter

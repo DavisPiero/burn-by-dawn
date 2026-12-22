@@ -32,6 +32,29 @@ export default [
     }
   }],
 
+  // The window is resized, or the view switched, in the middle of a game.
+  ['framed again in another shape, it is as if it had been made in it, and a wider frame shows a bigger map', async () => {
+    const one = await views(), { widest } = await loadJson('data/iso/camera.json');
+    for (const [i, { id, sheet, view }] of (await views()).entries()) {
+      const own = { ...sheet }, was = view.hexOnSheet(4, 6).width;
+      view.reframe({ width: own.height * widest, height: own.height });
+      must(sheet.width === own.height * widest, `${id}: the sheet kept its shape`);
+      const at = view.cells.map((c) => view.hexOnSheet(c.q, c.r));
+      must(at.every((p) => p.x - p.width / 2 >= 0 && p.x + p.width / 2 <= sheet.width && p.y > 0 && p.y < sheet.height), `${id}: a hex is out of the wider frame`);
+      must(view.hexOnSheet(4, 6).width > was * 1.15, `${id}: the map is no bigger in a wider frame`);
+      for (const c of view.cells) {
+        const p = view.hexOnSheet(c.q, c.r), hit = view.hexAt(p.x, p.y);
+        must(hit?.q === c.q && hit?.r === c.r, `${id}: ${c.q},${c.r} is clicked as ${JSON.stringify(hit)} in the wider frame`);
+      }
+      view.look(2, sheet.width / 2, sheet.height / 2);
+      view.reframe(own);
+      must(Math.abs(view.zoom - 2) < 0.001 && Math.abs(view.window.x + view.window.width / 2 - own.width / 2) < 0.5, `${id}: resized, it looks elsewhere`);
+      view.look(1, 0, 0);
+      const back = view.hexOnSheet(4, 6), first = one[i].view.hexOnSheet(4, 6);
+      must(back.x === first.x && back.y === first.y && back.width === first.width, `${id}: framed again in its own shape, it is not as it was`);
+    }
+  }],
+
   // At 38 degrees Gunnerside's crags hid a low hex whole (I2), so the angle is not free: this holds it.
   ['a click on a hex\'s middle is that hex, on every map', async () => {
     for (const projection of ['perspective', 'orthographic']) {

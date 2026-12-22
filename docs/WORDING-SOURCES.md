@@ -23,6 +23,9 @@ fixed words. The operator does not need this file.
 - A8 | src/main.js, the contents card kicker
 - A9 | src/main.js, the contents card
 - A10 | src/render/ui.js, the stamp on a mission not yet out
+- A28 | src/main.js `skinToggle`, contents page tick box
+- A29 | src/main.js `skinToggle`, the same where the browser has no WebGL
+- A30 | src/main.js `skinToggle`, its rollover
 
 ### Its line: The Practice Ground
 
@@ -103,6 +106,9 @@ fixed words. The operator does not need this file.
 - B25 | src/main.js, orders back button
 - B26 | src/main.js, orders tick box
 - B27 | src/main.js, orders tick box
+- B43 | src/main.js `skinToggle`, orders tick box
+- B44 | src/main.js `skinToggle`, its rollover
+- B45 | src/main.js `skinChoice`, its rollover greyed, and the menu's BOARD button's
 - B28 | src/main.js, orders button
 - B29 | src/main.js, orders go button
 - B30 | src/main.js, under START GAME

@@ -1877,6 +1877,7 @@ function render() {
   // On the contents page there is no game to restart or to leave.
   restartButton.disabled = briefing?.kind === 'contents';
   contentsBackButton.disabled = briefing?.kind === 'contents';
+  renderSkinToggle();
   const pointed = briefing ? null : lessonStep()?.point ?? null;
   // What a step done shows lights up too (M49b), but the card stays put.
   const lit = !briefing && course?.progress?.met ? lessonStep()?.show ?? null : null;
@@ -2847,11 +2848,17 @@ function layBoard(seed) {
   ];
 }
 
+/** The board takes all the room the window gives it (SPEC.md §11 layout), and the page is sized round it. */
+function fitPage() {
+  fitSpread((room) => board.boardAspect(map, room));
+}
+
 /**
  * The board drawn afresh in its frame by whichever board is chosen (I1), with
  * the page's handlers. Drawing memory only: the game's state is not touched.
  */
 function buildBoard() {
+  fitPage();
   layers = board.createBoard(boardFrame, map, {
     onHexClick: handleHexClick,
     onHexHover: handleHexHover,
@@ -2882,42 +2889,68 @@ function buildBoard() {
  */
 async function switchSkin(next) {
   skinAsked = next;
+  const asker = mission;
+  // Asked for on the contents page over a mission of paper only: loaded all the
+  // same, so a browser that cannot draw it says so now and not at France.
+  if (next === 'iso') await loadIsoBoard();
   const chosen = await boardForSkin(next, mission);
-  renderSkinToggle();
-  if (chosen.module === board) return skin;
-  clearShows();
-  board.resetBoardMemory(layers);
-  board = chosen.module;
-  skin = chosen.skin;
-  buildBoard();
-  render();
-  renderSkinToggle();
+  // Asked again, or another mission opened (which chose its own board), meanwhile.
+  if (skinAsked !== next || mission !== asker) return skin;
+  if (chosen.module !== board) {
+    clearShows();
+    board.resetBoardMemory(layers);
+    board = chosen.module;
+    skin = chosen.skin;
+    buildBoard();
+  }
   // Carried in the address, as the tips are, so Play again and a reload keep it.
   const query = new URLSearchParams(window.location.search);
-  if (skin === 'iso') query.set('skin', 'iso');
+  if (next === 'iso' && !isoFailed) query.set('skin', 'iso');
   else query.delete('skin');
   window.history.replaceState(null, '', `${window.location.pathname}${query.size ? `?${query}` : ''}`);
+  // The card open, if there is one, has the choice on it too.
+  render();
   return skin;
+}
+
+/**
+ * The one choice of board, as every switch shows it (the menu's, and the boxes
+ * on the contents page and the orders): whether it is the isometric one, and
+ * why it can only be paper, or null. The contents page is no mission's, so
+ * there it is what the next one that can will be played on.
+ */
+function skinChoice() {
+  const anyMission = briefing?.kind === 'contents';
+  return {
+    iso: anyMission ? skinAsked === 'iso' && !isoFailed : skin === 'iso',
+    why: layoutFromQuery(window.location.search) ? 'The layout tool works on the paper board only'
+      : isoFailed ? 'This browser cannot draw the isometric board'
+        : mission && !mission.iso && !anyMission ? 'This mission is on paper only, so far' : null,
+  };
 }
 
 /** The menu's BOARD button, or why it can only be paper. */
 function renderSkinToggle() {
-  const why = layoutFromQuery(window.location.search) ? 'The layout tool works on the paper board only'
-    : isoFailed ? 'This browser cannot draw the isometric board'
-      : mission && !mission.iso ? 'This mission is on paper only, so far' : null;
-  renderViewToggle(viewToggleButton, skin === 'iso', why);
+  const { iso, why } = skinChoice();
+  renderViewToggle(viewToggleButton, iso, why);
+}
+
+/** The iso board's module, or null and why in `isoFailed`. */
+async function loadIsoBoard() {
+  if (isoFailed) return null;
+  try {
+    return await import('./render-iso/board.js');
+  } catch (error) {
+    isoFailed = error;
+    console.error('The isometric board would not load; staying on paper.', error);
+    return null;
+  }
 }
 
 /** The board module for a view: iso loaded on first asking; paper if it will not load, or the mission is not drawn in it yet. */
 async function boardForSkin(name, forMission) {
-  if (name !== 'iso' || !forMission.iso || isoFailed) return { module: paperBoard, skin: 'paper' };
-  try {
-    return { module: await import('./render-iso/board.js'), skin: 'iso' };
-  } catch (error) {
-    isoFailed = error;
-    console.error('The isometric board would not load; staying on paper.', error);
-    return { module: paperBoard, skin: 'paper' };
-  }
+  const iso = name === 'iso' && forMission.iso ? await loadIsoBoard() : null;
+  return iso ? { module: iso, skin: 'iso' } : { module: paperBoard, skin: 'paper' };
 }
 
 /**
@@ -3035,7 +3068,7 @@ function describeBriefing(which, view) {
       onTable: true,
       go: false,
       // Bottom left, as on the orders (M29b, the operator's).
-      toggles: [musicToggle(), tipsToggle()],
+      toggles: [musicToggle(), tipsToggle(), skinToggle()],
     };
   }
   if (which.kind === 'signal') {
@@ -3320,7 +3353,7 @@ function describeBriefing(which, view) {
       // Bottom left (M21, the operator's): the music plays only before the jump.
       // Play tips beside it (M46, the operator's), in play too: they can be
       // turned on or off at any time.
-      toggles: before ? [musicToggle(), tipsToggle()] : [tipsToggle()],
+      toggles: before ? [musicToggle(), tipsToggle(), skinToggle()] : [tipsToggle(), skinToggle()],
       // Before the drop, the way back to the missions (M49b, the operator's); in
       // play it is the gear's, which asks twice.
       ...(before ? { back: { label: '◀ CONTENTS', onClick: contentsFromCourse } } : {}),
@@ -3633,6 +3666,24 @@ function tipsToggle() {
     label: ' Play tips',
     help: titled('PLAY TIPS', 'The red pen on the map says what to do next: how to move, where a charge goes, when to break contact, get clear or get out. For a first game.'),
     onChange: setTips,
+  };
+}
+
+/**
+ * The board's view (I5, the operator's: it could only be chosen once a mission
+ * was open), beside them: the menu's BOARD button, as a box to tick. Where
+ * another mission may be picked it says which can have it.
+ */
+function skinToggle() {
+  const { iso, why } = skinChoice();
+  const some = briefing.kind === 'contents' && missions.missions.some((m) => m.map && !m.iso);
+  return {
+    on: iso,
+    // The orders' foot has the room for one word.
+    label: briefing.kind !== 'contents' ? ' Isometric' : ` Isometric board${isoFailed ? ' (not in this browser)' : some ? ' (France only)' : ''}`,
+    help: titled('ISOMETRIC BOARD', why ? `${why}.` : `The board as a model on a table, in place of the printed map.${some ? ' France has it so far; the other missions are on paper.' : ''}`),
+    disabled: Boolean(why),
+    onChange: (on) => switchSkin(on ? 'iso' : 'paper'),
   };
 }
 
@@ -4227,11 +4278,11 @@ try {
   if (!layoutFromQuery(window.location.search) && new URLSearchParams(window.location.search).get('skin') === 'iso') skinAsked = 'iso';
   const missionPictures = await loadMission(missionFromQuery(window.location.search, missions), seed);
 
-  // The board takes all the room the window gives it (SPEC.md §11 layout).
-  // Every mission's board is the same 18×13 (§10), so this is done once.
-  const aspect = board.boardAspect(map);
-  fitSpread(aspect);
-  window.addEventListener('resize', () => fitSpread(aspect));
+  window.addEventListener('resize', () => {
+    fitPage();
+    // What is placed over the board by where a hex is (the tin) goes with it.
+    if (currentView) render();
+  });
 
   syncReportScroll = attachReportScroll(reportList, reportScroll, document.getElementById('report-up'), document.getElementById('report-down'));
   endTurnButton.addEventListener('click', handleEndTurn);
@@ -4275,7 +4326,7 @@ try {
   renderTipsToggle(tipsToggleButton, tipsOn);
   viewToggleButton.addEventListener('click', () => {
     viewToggleButton.blur();
-    switchSkin(skin === 'iso' ? 'paper' : 'iso');
+    switchSkin(skinChoice().iso ? 'paper' : 'iso');
   });
   renderSkinToggle();
   musicToggleButton.addEventListener('click', () => {

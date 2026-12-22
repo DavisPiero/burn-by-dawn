@@ -18,7 +18,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { hexCorners } from '../hex.js';
 import {
-  appear, boardPixelBounds, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
+  appear, boardAspect as paperAspect, boardPixelBounds, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
   drawGetClear, drawGhost, drawHeard, drawHighlight, drawHintRings, drawManNote, drawNoise, drawOnGround, drawParachute, drawPlaces, drawPlan, drawPowerCut, drawReachEdges,
   drawRisk, drawRoute, drawScorches, drawSelectCue, drawShot, drawSites, drawSpeech, drawTargetRings, drawTargets, drawThrow, drawWatch, dropTimeline, markEnemy, markMan,
   recallTrain, recallTravel, trainJourney,
@@ -35,7 +35,7 @@ import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
 import { buildWater } from './water.js';
 
-export { boardAspect, canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
+export { canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
 
 // No WebGL, no iso board: said here, as the module loads, so the game stays on
 // paper (main.js, boardForSkin) rather than finding out with a board half made.
@@ -50,8 +50,7 @@ let last = null; // the board before, to be cleared away when another is made
 const SHEET = ['places', 'scorch', 'sites', 'reachable', 'routes', 'path', 'chutes', 'highlight', 'counters', 'tokens', 'risk', 'effects', 'speech'];
 
 export function createBoard(container, map, handlers) {
-  const bounds = boardPixelBounds(map); // the paper board's box, in its own units (ART-ISO.md, The camera)
-  const sheet = { width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY };
+  const sheet = sheetIn(map, container.clientWidth, container.clientHeight);
   const shape = landOf(map);
   const view = createView(map, cameraSetting, sheet, groundHeight(map), shape && ((x, z) => shape.surface(x, z)));
   view.shown.layers.enable(GRASS_LAYER);
@@ -98,7 +97,7 @@ export function createBoard(container, map, handlers) {
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
     corner: (q, r, i, inset = 1) => view.onSheet(q, r, corners[i].x * inset, corners[i].y * inset),
-    edges: { left: 0, right: sheet.width, top: 0, bottom: sheet.height },
+    get edges() { return { left: 0, right: sheet.width, top: 0, bottom: sheet.height }; },
     fill: (area, opacity, colour) => decals.fill(area.values(), colour, opacity * FILL),
     // A ring on the ground, seen from this height: its height over its width.
     flat: Math.sin((cameraSetting.elevation * Math.PI) / 180),
@@ -118,6 +117,7 @@ export function createBoard(container, map, handlers) {
 
   layers.resize = new ResizeObserver(() => {
     if (!svg.isConnected) return layers.resize.disconnect(); // another board has the frame now
+    if (reframe(layers) && layers.lastDrawn) renderPieces(layers, ...layers.lastDrawn);
     fit(layers);
     draw(layers);
   });
@@ -125,6 +125,31 @@ export function createBoard(container, map, handlers) {
   fit(layers);
   last = layers;
   return layers;
+}
+
+/**
+ * The sheet for a frame of this many pixels, in the paper board's own units
+ * (ART-ISO.md, The camera): as tall as the paper board's, so the lettering is
+ * the size it is on paper, and as wide as the frame is for its height. The
+ * paper board's own box where the frame is that shape, but for a pixel's rounding.
+ */
+function sheetIn(map, across, down) {
+  const b = boardPixelBounds(map), width = b.maxX - b.minX, height = b.maxY - b.minY;
+  return across > (down * width) / height + 2 ? { width: (height * across) / down, height } : { width, height };
+}
+
+/** If the frame has changed its shape, the map is framed again in it. What is on the sheet must then be drawn again: says whether. */
+function reframe(layers) {
+  const { stage, sheet, board, svg } = layers;
+  if (!stage.clientWidth || !stage.clientHeight) return false;
+  const now = sheetIn(layers.map, stage.clientWidth, stage.clientHeight);
+  if (Math.abs(now.width - sheet.width) < 0.01) return false;
+  board.reframe(now);
+  const w = board.window;
+  svg.setAttribute('viewBox', `${w.x} ${w.y} ${w.width} ${w.height}`);
+  layers.places.replaceChildren();
+  paintPlaces(layers);
+  return true;
 }
 
 const DRAG = 5; // pixels the mouse moves before a press is a drag
@@ -279,6 +304,8 @@ function keepUp(layers, now) {
 // --- drawing the state ------------------------------------------------------------
 
 export function renderPieces(layers, state, view) {
+  reframe(layers); // the page may have been resized since, and its observer not have said so yet
+  layers.lastDrawn = [state, view];
   for (const name of SHEET) if (name !== 'places') layers[name].replaceChildren();
   layers.decals.clear();
   layers.pieces.clear();
@@ -639,6 +666,15 @@ export function resetBoardMemory(layers) {
   layers.train = undefined;
   layers.cueSince = {};
   layers.runRingsSince = null;
+}
+
+/**
+ * The board's width over its height: the paper board's, or as much wider as
+ * the room it is given lets it be, up to `widest` in data/iso/camera.json.
+ */
+export function boardAspect(map, room = null) {
+  const paper = paperAspect(map);
+  return room ? Math.max(paper, Math.min(cameraSetting.widest, room.width / room.height)) : paper;
 }
 
 /** Back to the whole board, if it was zoomed. */

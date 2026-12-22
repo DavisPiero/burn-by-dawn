@@ -50,9 +50,16 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - Pips, notes and markers on the overlay sheet are one size all over the board, whatever the
   hex under them.
 - **The whole board is always in frame** at the default zoom, at 1280x800, with no pan.
-- **It keeps the paper board's box (proposed)**, so the spread never moves when the view is
-  switched. At 50° the board is about 77% as deep as on paper, so it fills most of
-  the box's height. The rest is land running on past the map, into haze at the top. The angle is one number, in `data/iso/camera.json`.
+- **It takes the width the window has** (the operator's, 23 Dec 2026: the gutters each side, and the land above and
+  below the map, were wasted). At 50° the board is about 77% as deep as on paper, so a wider frame of the
+  same height shows a bigger map. The right page is the same beside either board; the two boxes under the
+  board widen with it. No wider than `widest` (1.92 to 1) in `data/iso/camera.json`: from there the map is as
+  tall as the frame takes, and more would be empty land, so an ultrawide window keeps its table either side. A window whose
+  width is all used (1280x800, 1440x900, 1920x1080) gives it the paper board's own box.
+- The sheet is as tall as the paper board's, in the paper board's units, and as wide as the frame is for its
+  height: so lettering is the size it is on paper, and counters keep their share of a hex. When the frame changes
+  its shape the map is framed again and all on the sheet drawn again (`reframe`), a zoomed board staying where it was.
+  The angle is one number, in the same file.
 - **Counters still overlap a little when men bunch.** The man picked is drawn over the rest, and
   the one under the mouse over him, so a hidden name can always be read.
 - **Zoom** (I3): the wheel, or two fingers, toward the mouse, up to `zoom` times in
@@ -245,13 +252,18 @@ paintings, all sound.
 
 ## The switch
 
-- ISOMETRIC / PAPER on the BOARD button in the gear menu, and `?skin=iso` / `?skin=paper`. PAPER is the default
-  until the operator says otherwise **(proposed)**. The choice lasts for the session (rule 9).
+- ISOMETRIC / PAPER on the BOARD button in the gear menu; a box to tick, **Isometric**, at the foot of the contents page and of the
+  orders, beside Music off and Play tips (the operator's, 23 Dec 2026: it could only be reached once a mission was open);
+  and `?skin=iso` / `?skin=paper`. All show and set the one choice (`skinChoice` in `main.js`). Not on the opening screen, nor on
+  the course's list of lessons. PAPER is the default until the operator says otherwise **(proposed)**. The choice lasts for the session (rule 9).
+- **On the contents page it is no mission's**: it says what the next mission that can will be played on, whichever was open
+  before, and that France alone can so far. Ticked there, France opens straight on the iso board.
+- The page widens or narrows round the board as the view is switched (The camera).
 - Switching mid-game rebuilds the board from the same state: same turn, selection and undo.
   A show in progress (the drop, the garrison's walk) is ended, not replayed.
-- If the browser cannot draw 3D (no WebGL), the game stays on paper and the menu says so.
+- If the browser cannot draw 3D (no WebGL), the game stays on paper and the menu and the boxes say so.
 - **France only until I7** (`"iso": true` in missions.json). Another mission is played on paper,
-  the button greyed with its reason, and the view asked for comes back with France.
+  the button and its orders' box greyed with the reason, and the view asked for comes back with France.
 
 ## The board contract
 
@@ -266,12 +278,13 @@ The game asks a board for everything through one list of calls, and **closed in 
   the board (the alert pips, the time-pencil tin) places itself by this.
 - `hexAtEvent(layers, event)`: the board's hex under the mouse, as `{ q, r }`, or null.
 - `showWholeBoard(layers)`: undo any zoom (`F`). The paper board is always whole, and does nothing.
-- `boardAspect(map)`: the board's width over its height, for sizing the spread. The iso board
-  gives the paper board's, as it keeps its box.
+- `boardAspect(map, room)`: the board's width over its height, for sizing the spread. Asked without `room`
+  both give the paper board's, which the right page is sized beside; asked again with the
+  `{ width, height }` left for the board, the iso board may be wider, and the paper board gives the same answer.
 
 `main.js` holds the board in force as `board` and calls only these. The iso board's module is
 loaded only when it is chosen, so the paper view never loads 3D. `tests/board-contract.test.js`
-checks both boards export the whole list and give the same shape, and that nothing outside the
+checks both boards export the whole list, that the right page is the same beside either and the paper board's page never moves, and that nothing outside the
 boards and `?layout` reads the board's drawing. **A call added to one board is added to that
 test's list and to both boards.** The counter key and the ? pages' scenes stay paper in both
 views and are asked of the paper board by name.
@@ -283,8 +296,8 @@ drawn by the paper board's own functions, which ask the board where a hex is; th
 The ten places that assumed a flat SVG board, all closed in I1 (the first five were the plan's,
 the last five were found while writing this file):
 
-6. **The spread is sized from the board's shape**: `main.js` gives `fitSpread` the aspect of
-   `boardPixelBounds`. Both boards must give the same shape, or switching moves the page.
+6. **The spread is sized from the board's shape**: `main.js` (`fitPage`) gives `fitSpread` the
+   board's own `boardAspect`, each time a board is made and each time the window is resized.
 7. **The sprites live inside the paper board**: `createBoard` puts `theme.js`'s symbols in the
    board's own SVG, and the right page's pictures use them. They must move to a holder of
    their own, or taking the paper board away blanks the page.

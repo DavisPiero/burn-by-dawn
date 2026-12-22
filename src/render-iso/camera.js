@@ -31,7 +31,7 @@ export function insideHex(dx, dz, size = HEX) {
  *
  * @param {object} map
  * @param {object} setting data/iso/camera.json
- * @param {{width:number, height:number}} sheet the sheet's size, in its own units
+ * @param {{width:number, height:number}} sheet the sheet's size, in its own units; `reframe` changes it in place
  * @param {(q:number, r:number) => number} heightAt a hex's ground, in metres
  * @param {(x:number, z:number) => number} surface the ground anywhere, where it rolls; left out, each hex is level
  */
@@ -46,11 +46,10 @@ export function createView(map, setting, sheet, heightAt, surface = null) {
     c.y = surface ? surface(c.x, c.z) : heightAt(c.q, c.r);
   }
 
-  const aspect = sheet.width / sheet.height;
   const ortho = setting.projection === 'orthographic';
   const camera = ortho
-    ? new THREE.OrthographicCamera(-1, 1, 1 / aspect, -1 / aspect, 1, 900)
-    : new THREE.PerspectiveCamera((2 * Math.atan(18 / setting.lens / aspect) * 180) / Math.PI, aspect, 1, 900);
+    ? new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900)
+    : new THREE.PerspectiveCamera(20, 1, 1, 900);
   const tilt = (setting.elevation * Math.PI) / 180;
   const place = (distance, aimZ) => {
     if (ortho) camera.zoom = 1 / distance;
@@ -76,15 +75,21 @@ export function createView(map, setting, sheet, heightAt, surface = null) {
   // the room kept at the head and at the foot.
   const middle = setting.foot - setting.head; // in -1 to 1, up
   const tall = 2 - 2 * (setting.head + setting.foot);
-  let distance = 100, aimZ = 0;
-  for (let i = 0; i < 60; i++) {
+  const frame = () => {
+    const aspect = sheet.width / sheet.height;
+    if (ortho) Object.assign(camera, { top: 1 / aspect, bottom: -1 / aspect });
+    else Object.assign(camera, { aspect, fov: (2 * Math.atan(18 / setting.lens / aspect) * 180) / Math.PI });
+    let distance = 100, aimZ = 0;
+    for (let i = 0; i < 60; i++) {
+      place(distance, aimZ);
+      const box = extent();
+      distance *= Math.max(box.side / setting.fill, (box.top - box.bottom) / tall);
+      const up = (box.top + box.bottom) / 2 - middle;
+      aimZ -= up * distance * (ortho ? 1 / aspect : 18 / setting.lens / aspect) / Math.sin(tilt);
+    }
     place(distance, aimZ);
-    const box = extent();
-    distance *= Math.max(box.side / setting.fill, (box.top - box.bottom) / tall);
-    const up = (box.top + box.bottom) / 2 - middle;
-    aimZ -= up * distance * (ortho ? 1 / aspect : 18 / setting.lens / aspect) / Math.sin(tilt);
-  }
-  place(distance, aimZ);
+  };
+  frame();
 
   const toSheet = (x, y, z) => {
     point.set(x, y, z).project(camera);
@@ -118,6 +123,16 @@ export function createView(map, setting, sheet, heightAt, surface = null) {
       if (z === 1) shown.clearViewOffset();
       else shown.setViewOffset(sheet.width, sheet.height, window.x, window.y, width, height);
       shown.updateProjectionMatrix();
+    },
+    /** The sheet has another shape: the map framed again in it, as near as it was looked at, about the same part. */
+    reframe({ width, height }) {
+      const { zoom } = this, x = (window.x + window.width / 2) / sheet.width, y = (window.y + window.height / 2) / sheet.height;
+      Object.assign(sheet, { width, height });
+      frame();
+      const layers = shown.layers.mask; // what it is let see is not the camera's to copy
+      shown.copy(camera);
+      shown.layers.mask = layers;
+      this.look(zoom, x * width, y * height);
     },
     /** Which hexes something `high` metres tall in hex (q, r) stands before, itself among them: what is seen past it, from the camera. */
     hiddenBy(q, r, high) {

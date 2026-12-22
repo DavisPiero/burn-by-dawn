@@ -1464,6 +1464,8 @@
     /* The box sits on the line's middle, so the label's words line up with
        CARRY ON beside it rather than dropping below it. */
     #briefing .brief-foot label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    /* A choice this mission has not got: grey, as the menu's button is. */
+    #briefing .brief-foot label.off { opacity: 0.45; cursor: default; }
     /* Two boxes side by side (M46: play tips beside the music). */
     #briefing .brief-toggles { display: inline-flex; align-items: center; gap: 14px; }
     /* The palette's army green, not the browser's blue. */
@@ -1473,6 +1475,9 @@
        padded out so the click lands on it. */
     #briefing-backdrop.orders #briefing .brief-foot label { padding: 4px 14px 4px 0; font-size: 14px; font-weight: bold; }
     #briefing-backdrop.orders #briefing .brief-foot input { width: 20px; height: 20px; }
+    /* Three boxes and two buttons on START GAME's row at 1280 across (I5): closer together. */
+    #briefing-backdrop.orders #briefing .brief-toggles:has(.brief-back) { gap: 8px; }
+    #briefing-backdrop.orders #briefing .brief-toggles:has(.brief-back) label { padding-right: 6px; }
     #briefing .brief-foot.confirming { flex-direction: column; align-items: center; gap: 10px; }
     /* The way on, as a button (M48, the operator's): filled in army green,
        what it does in bold and how beside it, smaller. */
@@ -1498,6 +1503,9 @@
     #briefing .brief-go.big { flex-direction: column; align-items: center; gap: 0; padding: 4px 18px; }
     #briefing .brief-go.big .go-note { font-size: 11px; line-height: 1.1; }
     #briefing .brief-good { color: var(--green); }
+    /* And their paddings, so that all five fit (I5). */
+    #briefing-backdrop.orders #briefing .brief-foot:has(.brief-back) .brief-link { padding-left: 8px; padding-right: 8px; }
+    #briefing-backdrop.orders #briefing .brief-foot:has(.brief-back) .brief-go.big { padding-left: 10px; padding-right: 10px; }
     /* The contents page (M27): the annual's contents, one line a mission,
        its title run to its page number with a dotted leader. A mission not
        yet written is printed faint and stamped in red rubber, askew. */
