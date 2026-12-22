@@ -209,8 +209,8 @@ to be casual while still being strategic.
   does not ask again that turn; the boat's own card counts as the asking.
 - **Right-click**: deselect / cancel.
 - **Zoom** (the isometric board only; I3): the wheel, or two fingers on a trackpad, zooms
-  toward the mouse, up to `zoom` in `data/iso/camera.json`; dragging moves a zoomed board,
-  and a drag is never a click. `F` shows the whole board again, and so does the start of
+  toward the mouse, up to `zoom` in `data/iso/camera.json`; dragging with the left or the
+  middle button moves a zoomed board, over counters and markers too, and a drag is never a click. `F` shows the whole board again, and so does the start of
   the garrison's turn or an aircraft, so nothing happens out of frame. Everything grows
   together, lettering too. The paper board does not zoom.
 - **Undo**: the button beside End turn, `Z`, or `Cmd`/`Ctrl`-`Z` takes back the last move

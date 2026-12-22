@@ -1,14 +1,16 @@
 // The isometric board's sprite registry (CLAUDE.md rule 8): every model,
 // material and colour is asked for here by id, and only this file knows the
 // tables in data/iso/. In I2 every model is the plain one the look-dev stills
-// were made of, built from the parts listed in terrain-art.json; from I5 the
-// same calls hand back the painted ones.
+// were made of, built from the parts listed in terrain-art.json; since I5 there
+// are also the painted ones, from Blender (data/iso/kit.json, surface.js). A
+// piece with no painted model, or whose file will not load, is the plain one.
 //
 // Loaded only with the iso board, so the paper view never fetches any of it.
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { loadJson } from '../map.js';
 import { nightly } from './shade.js';
+import { dress, surface } from './surface.js';
 
 const [ART, CAMERA, LIGHT] = await Promise.all(['terrain-art', 'camera', 'light'].map((name) => loadJson(`data/iso/${name}.json`)));
 
@@ -21,6 +23,56 @@ export { LIGHT };
  * the "Euro game" view). For the page's life.
  */
 export const PLAIN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('light') === 'plain';
+
+// --- the painted models (data/iso/kit.json) ----------------------------------------
+
+/** Every painted model by its id, or empty for the plain look, which fetches none. */
+const PAINTED = PLAIN || typeof document === 'undefined' ? new Map() : await loadPainted();
+
+async function loadPainted() {
+  const [{ theatres }, { GLTFLoader }] = await Promise.all([loadJson('data/iso/kit.json'), import('../../vendor/three-addons/GLTFLoader.js')]);
+  const loader = new GLTFLoader();
+  // France's alone until the other maps have theirs (I7).
+  const got = await Promise.all(Object.entries(theatres.france).map(async ([id, { file }]) => {
+    try {
+      return [id, dress((await loader.loadAsync(file)).scene, ART.materials)];
+    } catch (error) {
+      console.warn(`${file} did not load: the plain ${id} stands in for it.`, error);
+      return null;
+    }
+  }));
+  return new Map(got.filter(Boolean));
+}
+
+/** A painted model at (x, y, z), turned `turn` radians anticlockwise from facing east, or null where there is none. */
+export function painted(id, { x, y, z }, turn = 0) {
+  if (!PAINTED.has(id)) return null;
+  const { body, lamps } = PAINTED.get(id), group = new THREE.Group();
+  const solid = new THREE.Mesh(body, SURFACE);
+  solid.castShadow = solid.receiveShadow = true;
+  group.add(solid);
+  if (lamps) group.add(new THREE.Mesh(lamps, GLOW));
+  // Each part is set down by itself, so that several pieces can be put in one group.
+  for (const mesh of group.children) {
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = turn;
+  }
+  return group;
+}
+
+/** Something small lying on the ground, `size` times its own, or null where it has no painted model: then its printed marker does alone. */
+export function lying(id, at, turn, size = 1) {
+  const model = painted(id, at, turn);
+  if (model) for (const mesh of model.children) mesh.scale.setScalar(size);
+  return model;
+}
+
+/** Stand a piece there: the painted model in `group`, or the plain one in `baker` where there is none. */
+export function stand(id, at, turn, group, baker) {
+  const model = painted(id, at, turn);
+  if (model) group.add(...model.children);
+  else baker.model(id, at, turn);
+}
 
 /** The camera's setting (camera.js). */
 export const cameraSetting = CAMERA;
@@ -38,6 +90,9 @@ export const TORCH = { colour: PLAIN ? '#FFD98A' : LIGHT.torch.edge, opacity: 0.
 export function mapLook(map) {
   return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};
 }
+
+/** The wires, burnt ground and cards of marks.js. */
+export const MARKS = ART.marks;
 
 /** Where a target's note before the drop is moved to on this map, by its id or `exfil`, in hexes; or null. */
 export function noteAt(map, id) {
@@ -158,6 +213,7 @@ export class Baker {
 const inHour = (material) => (PLAIN ? material : nightly(material));
 const LIT = inHour(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+const SURFACE = surface(LIGHT.kit);
 
 /** How brightly windows and lamps burn, over the page's own white: past 1 they glow (finish.js). */
 export function lampStrength(k) {
@@ -174,7 +230,7 @@ const thin = (material) => {
   return material === LIT ? inHour(copy) : copy;
 };
 const UNLIT = inHour(new THREE.MeshLambertMaterial({ color: '#1B2128' }));
-const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)]]);
+const THIN = new Map([[LIT, thin(LIT)], [GLOW, thin(GLOW)], [SURFACE, surface(LIGHT.kit, { transparent: true, opacity: FADED, depthWrite: false })]]);
 
 /** Give what was baked a `lamps(on)`: its windows and lamps lit, or dark. */
 export function lampsOf(group) {
@@ -199,18 +255,26 @@ const PLANE = { size: 1.35, ghost: 0.34 };
 
 /** The Dakota, facing east, with a `strength(0 to 1)` for coming out of the dark; `ghost` for the faint grey one. */
 export function aircraft({ ghost = false } = {}) {
-  const baker = new Baker();
-  baker.model('dakota', { x: 0, y: 0, z: 0 }, 0, PLANE.size);
-  const plane = baker.mesh({ shadows: !ghost });
+  let plane = painted('dakota', { x: 0, y: 0, z: 0 });
+  const own = !plane; // its geometry is its own, or the kit's
+  if (plane) for (const mesh of plane.children) {
+    mesh.scale.setScalar(PLANE.size);
+    mesh.castShadow = !ghost;
+  } else {
+    const baker = new Baker();
+    baker.model('dakota', { x: 0, y: 0, z: 0 }, 0, PLANE.size);
+    plane = baker.mesh({ shadows: !ghost });
+  }
   const materials = plane.children.map((mesh) => (mesh.material = ghost
-    ? new THREE.MeshLambertMaterial({ color: '#AEB6BE', transparent: true }) : Object.assign(mesh.material.clone(), { transparent: true })));
+    ? new THREE.MeshLambertMaterial({ color: '#AEB6BE', transparent: true })
+    : mesh.material === SURFACE ? surface(LIGHT.kit, { transparent: true }) : Object.assign(mesh.material.clone(), { transparent: true })));
   plane.children.forEach((mesh) => { mesh.renderOrder = 2000; });
   plane.strength = (share) => {
     for (const m of materials) m.opacity = share * (ghost ? PLANE.ghost : 1);
     plane.visible = share > 0;
   };
   plane.discard = () => {
-    for (const mesh of plane.children) mesh.geometry.dispose();
+    if (own) for (const mesh of plane.children) mesh.geometry.dispose();
     for (const m of materials) m.dispose();
   };
   return plane;
@@ -231,7 +295,7 @@ export function canopy() {
   }
   const group = new THREE.Group();
   const man = hanging.clone();
-  const dome = new THREE.Mesh(SILK_DOME, silk);
+  const dome = painted('canopy', { x: 0, y: 0, z: 0 }) ?? new THREE.Mesh(SILK_DOME, silk);
   dome.castShadow = true;
   dome.position.y = 1.8 + CANOPY.lines;
   group.add(man, dome);

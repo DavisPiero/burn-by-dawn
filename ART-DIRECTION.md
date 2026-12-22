@@ -37,7 +37,8 @@ board must read at a glance.
   visible**, six compact slots that fit at 1280x800 without scrolling, greying out as men
   are lost.
 - Under the map, two boxes: the **hover readout** (always visible — it is the risk
-  display, not detail) and the **turn log**. Both are 140–210 px tall.
+  display, not detail) and the **turn log**. Both are 140–210 px tall, and as wide as the board,
+  which on a wide window is wider in the isometric view (`ART-ISO.md`, The camera).
 - The right page carries only what the player needs every turn. Detail goes into
   rollovers: the drop runs' descriptions (on the run's button and its flight line), the
   keyboard list, the alert thresholds (on the dial), the terrain (in the readout). No
@@ -53,7 +54,7 @@ board must read at a glance.
 - **The menu** (the operator's, M48: the margin had gathered a row of loose switches)
   is a small card beside the gear, over the map and over any other card, the contents
   page among them: SOUND [M], MUSIC and PLAY TIPS, each a button with ON or OFF at its
-  right (ON in green); then RESTART (a first click arms it, in red, CLICK AGAIN TO
+  right (ON in green), and BOARD, with PAPER or ISOMETRIC (`ART-ISO.md`, The switch); then RESTART (a first click arms it, in red, CLICK AGAIN TO
   RESTART; a second starts a new game on a fresh seed at the same level, without a
   reload) and ← BACK TO CONTENTS (at once before the jump; armed the same way once the
   stick has jumped); then CLOSE. Esc, CLOSE, the gear or a click anywhere else shuts

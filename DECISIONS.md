@@ -3,40 +3,14 @@
 Append-only. One line per non-obvious choice, newest at the bottom. Never rewrite or
 reorder existing entries.
 
-Entries before M60 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
+Entries before M61 are in `DECISIONS-ARCHIVE.md`, moved there unchanged (M0 to M39 at M48c,
 M40 to M43 at M48l, M44 to M48l at M49b's sign-off, M49 to M49e at M58e's sign-off, M50 to M55c at M60, M56 and M57 at I0b, M58 to M58e at I3b's sign-off, M59 to M59d at I3). When this file passes about 200 lines again, the oldest phase goes the
-same way.
+same way. M60 to M60c followed on 23 Dec 2026, in I5.
 
 Format: `YYYY-MM-DD | M<n> | decision — reason`
 
 ---
 
-2026-10-19 | m60 | MISSION-GUNNERSIDE.md (517 lines) split before the work: "Telling the player", "Comic panels", "Its pictures" and "Its sounds" to MISSION-GUNNERSIDE-WORDS.md, one file for everything the player reads, sees and hears (401 and 132 lines)
-2026-10-19 | m60 | The operator's calls: Gunnerside playable at the end of M60 (from the contents page, its panel wired before it is painted); its art prompts written first (Priority 31: contents panel, title card, Halifax, landing), as they were painting at once; the title painting (Priority 29) marked done
-2026-10-19 | m60 | Every new piece is a mission word or keyed to a rule only Gunnerside has (`confirmShot`, `scoring.cleanNoShot`), never a check of which mission is on, so the other three read and sound as they did (tests say so): `words.ordersLine`, `firstTurn`, `firstShotHeard`, `diversionDevice`, `diversionVerb`, `diversionWorked`, `diversionSpent`, and the mission's `cues`
-2026-10-19 | m60 | The first turn's line goes under the hint, not in its place: as a hint it would have pushed out the parachutes' (pack them before a patrol finds them), which matters as much on the snow
-2026-10-19 | m60 | The hint before the first shot (a gunner who could fire now, and what it costs) shows on any turn until the first shot, not only on turn 1, next after a charge about to blow, as the spec orders the hints
-2026-10-19 | m60 | The gun's cost in red: "2 AP +6" under Suppress or Fire back (the man's own, through his onFire: Speers's +5), the rollover's last line in red, the enemy's hover row in red; "heard everywhere" worked out as gunfire heard as far as the board is wide. No line of Speers's own on Cool Head: his particulars already say gunfire alert 6 → 5, and a line for one named man is rule 6's business
-2026-10-19 | m60 | Speers's line is "Bren stays slung", not the spec's "Sten": his gun is a Bren in his portrait and every line he has. Barrow's tracks line is one of his onLand three: no dialogue moment for laying prints, and making one would be engine work for a line
-2026-10-19 | m60 | The leader's "radio" was in code in four places (his particulars, his rollover label, the diversion card's line and heading); now the mission's device and verb, defaulting to the radio and "call", so France and the rest are unchanged
-2026-10-19 | m60 | Its sounds made in code: the echo (the burst coming back three times, duller, over a low roll), the flare (pop, rising hiss, fizz) and wind; a mission's `cues` map puts its own in place of the usual (suppress → shotEcho, drop → dropWind). The kill's silenced shot has no echo. No music of its own: the title music, as the course; a track asked for in Priority 32
-2026-10-19 | m60 | echo, flare and wind are fetched at load like every sound and 404 until recordings come (three quiet misses in the network log, as the winter portraits'); harmless, left
-2026-10-19 | m60 | A five-mission contents card ran 103 px off its foot at 1280 x 800 (hidden while the fifth was a stamped draft, measured on main too): the panels 150 x 100 to 120 x 80 and the lines' padding 7/8 to 4 px, and it fits with the Gunnerside panel in. The operator's look, to be checked by them
-2026-10-19 | m60 | A picture that will not load (a panel not painted yet) no longer puts up the "A script failed to load" box; only a script does. Found because Gunnerside's contents panel is wired before it is painted
-2026-10-19 | m60 | The wording sheet's Gunnerside lines are one new section, O, 99 lines, rather than threaded into A to N, so the new mission can be reworded in one sitting; its sources are listed the same way
-2026-10-19 | m60 | Measured unchanged: Gunnerside naive Normal 200 seeds 87/92/79, as M59b (words and sound only); 282 headless tests, 285 in tests.html
-2026-10-19 | m60 | The operator's contents panel and title card for Gunnerside in (BURN BY DAWN painted in, so no lettering flag); the game's copies 480 x 320 and 1600 x 400 at quality 85, the originals kept as `_full`; five missions still fit the contents card with the panel in
-2026-10-19 | m60 | ART-PROMPTS.md cut to what is still to make (the operator's: it took too long to scroll to the open ones): the 27 items done, set aside or supplied (Priority 11's sounds, all in since M21c) moved unchanged to ART-PROMPTS-ARCHIVE.md; the open ones first (31c, 31d, 30, 32), then the optional (21, 17, 18), then how to use it, the style block, Later and what Claude draws; 1,200 lines to 432
-2026-10-19 | m60 | M60 signed off by the operator ("sign off, merge and push") and merged
-2026-10-19 | m60b | The operator's rewording of Gunnerside carried back from the wording sheet's section O: the runs' descriptions, the panels' captions, the men's lines; "tread,lads" given its space, and their "MORKGJELET GORGE" kept as MØRKGJELET, as the map spells it
-2026-10-19 | m60b | The operator swapped two ratings (O59, O60): 30 is NOT A SHOT FIRED and the top, 35, LIKE GHOSTS; the lowest band HEARD FOR MILES
-2026-10-19 | m60b | START HERE taken off the contents page (the operator's: The Practice Ground's name says it): the whole feature went, not only its word, so no drawing, layout entry or check is left for something nothing uses: missions.json `flag`, layout.json `contents.flag`, the stamp's style, its tests
-2026-10-19 | m60b | The operator's shared Dakota panel in: a 900 x 600 copy at quality 80, the original kept as `_full`; it shows in every mission at START GAME, Gunnerside too until its Halifax is painted; ART-PROMPTS.md Priority 30 to the archive
-2026-10-19 | m60b | M60b signed off by the operator ("merge it and push") and merged
-2026-10-25 | m60c | The operator's Halifax and landing panels for Gunnerside in (900 x 600 copies at quality 80, the originals kept as `_full`); Priority 31 done and moved to the archive
-2026-10-25 | m60c | The operator's flare recording held two takes; the first, longer one (1.71 s) cut, faded 0.4 s out and levelled to RMS 0.15 as their other recordings were, AAC 64 kbps: it is shorter than the 2.5 s made flare, but the whole of one flare
-2026-10-25 | m60c | The operator moved the style block to the top of ART-PROMPTS.md as the "core prompt"; the copy under "How to use this" now points to it, so there is one copy to keep true
-2026-10-25 | m60c | M60c signed off by the operator ("signed off", at the session's wrap) and merged
 2026-10-25 | m61 | Comic panel triggers are a `when` on a `comicPanels` entry, one of four (firstEnter, firstShot, objectiveDestroyed, outcome) in src/panels.js, pure and tested; the Dakota, landing and success keep their own moments, so nothing that was there changes
 2026-10-25 | m61 | firstEnter reads each man's trail (every hex entered this turn), checked after every action: passing through counts, landing on the ground does not (the operator agreed)
 2026-10-25 | m61 | The first-shot panel waits 1.6 s, the burst and its three echoes; a panel for a bang or an ending waits the blast's hold, as success already did (the operator agreed)
@@ -183,3 +157,33 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-22 | i5 | A low lip of ground stands where open water begins: the marsh lies lower than the canal, whose water ended in the air
 2026-12-22 | i5 | The turn heading is smaller on the last turn, on paper too: with DAWN added it pushed the ? off the page at 1280 wide
 2026-12-22 | i5 | Part 1, the land, signed off by the operator; each part of I5 merges on its own, so main always has the latest agreed look
+2026-12-22 | i5 | Part 2 agreed: bodies wait for part 3 so they match the men, the exchange and dump get wrecks of their own, and the bridge is shown before the rest is made
+2026-12-22 | i5 | `assets/Source/iso/` is kept in git though the rest of `assets/Source/` is not: the master .blend holds the operator's own edits
+2026-12-22 | i5 | Models are made and exported in Blender 5.2, not 5.3, so both of the operator's Blenders open the master
+2026-12-22 | i5 | The painted bridge has no braces over the line: the plain one's cut through the train, and would hide a man on the deck
+2026-12-22 | i5 | Painted pieces share one material, each point carrying its own colours: a piece is one draw, and no picture files are needed
+2026-12-23 | i5 | The operator's 13 notes on playing France in iso (`docs/I5-PLAYTEST-NOTES.md`): all of Claude's recommendations approved, and the bridge's style
+2026-12-23 | i5 | The iso board may be wider than the paper one, so it fills the window: the rule that both give the same shape is dropped, and the page moves when the view is switched
+2026-12-23 | i5 | With one of the bridge's two charges gone off the train stops short of it and pays nothing; the whole bridge down within a turn of it still pays 5
+2026-12-23 | i5 | Paper graphics laid over the 3D board are listed once, each to be kept, replaced or removed, for the operator to approve as a list: BOOM!, the exchange's flash and DESTROYED were one problem in three places
+2026-12-23 | i5 | The iso board may be wider than paper's, to 1.92 to 1 (`widest`, camera.json); `boardAspect(map, room)` is asked twice, so the right page is the same beside either board. Replaces I1's "both boards give the same shape"
+2026-12-23 | i5 | The iso sheet keeps the paper board's height in units and widens with the frame, so lettering stays its paper size while the hexes grow
+2026-12-23 | i5 | The board switch is also a box on the contents page and the orders; on the contents it belongs to no mission, and iso is loaded when ticked, so a browser without WebGL says so there
+2026-12-23 | i5 | The paper fibre is not laid over the iso board, and the ground is sharpened in the shader, not by a finer STEP: the fibre was most of the softness, and growing the land already takes about a second
+2026-12-23 | i5 | Torchlight falls away from the man and eases inside the yellow line, with a floor on every seen hex: light must never lie
+2026-12-23 | i5 | Water highlights gather in drifting patches: even glitter was distracting
+2026-12-23 | i5 | The cut line's flicker borrows the blast's shadow lamp and a fixed list: no extra shadow lamp, no dice
+2026-12-23 | i5 | No starburst or BOOM! on the lit iso board: its fire says it
+2026-12-23 | i5 | A target whose line was only cut is stamped LINE CUT on both boards: it still stands
+2026-12-23 | i5 | Middle-drag moves a zoomed board beside left-drag: the operator's request
+2026-12-23 | i5 | A bridge damaged before the train reaches it halts the train and pays nothing; the whole bridge down on turns 9 to 11 still pays 5: the operator's, as it crossed a half-blown bridge unharmed
+2026-12-23 | i5 | `damagedTurn` is kept on an objective when its first charge goes off: the train's place is worked out from the turn, so the turn must be known
+2026-12-23 | i5 | The damaged bridge always breaks at its west pier, whichever charge went: one model, and the train comes from that side
+2026-12-23 | i5 | Lit windows and lamps are split off by material into their own mesh, so they can go dark with the line
+2026-12-23 | i5 | Seen in testing: a browser window that is hidden is slowed by the browser, and trips the slow-machine step (mirror off, leaves halved); old and new code alike, so not a cost of the models
+2026-12-23 | i5 | The paper graphics list is approved whole, and the cut line's fast flicker stays as it is: the operator's
+2026-12-23 | i5 | A target whose line was only cut is "line cut" in the readout and the score too, never "destroyed": the operator's, to match the stamp
+2026-12-23 | i5 | The moon on the water is drawn as short dashes, not worked out from the ripples' slopes, and reflections are smeared, not pushed: the slopes made curved bright seams the operator saw as a lens
+2026-12-23 | i5 | Sparks had never shown, as a card drawn along its flight turns its back; mended, then made finer, as at their written size they were white sticks
+2026-12-23 | i5 | The cards are painted from theme.js's colours and letter onto a canvas, not from the stamp's sprite: a sprite in an image cannot use the page's font
+2026-12-23 | i5 | I5 part 2, what stands on France's land, signed off by the operator; its guesses stay listed in STATE.md until confirmed

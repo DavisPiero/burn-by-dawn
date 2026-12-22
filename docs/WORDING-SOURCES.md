@@ -23,6 +23,9 @@ fixed words. The operator does not need this file.
 - A8 | src/main.js, the contents card kicker
 - A9 | src/main.js, the contents card
 - A10 | src/render/ui.js, the stamp on a mission not yet out
+- A28 | src/main.js `skinToggle`, contents page tick box
+- A29 | src/main.js `skinToggle`, the same where the browser has no WebGL
+- A30 | src/main.js `skinToggle`, its rollover
 
 ### Its line: The Practice Ground
 
@@ -103,6 +106,9 @@ fixed words. The operator does not need this file.
 - B25 | src/main.js, orders back button
 - B26 | src/main.js, orders tick box
 - B27 | src/main.js, orders tick box
+- B43 | src/main.js `skinToggle`, orders tick box
+- B44 | src/main.js `skinToggle`, its rollover
+- B45 | src/main.js `skinChoice`, its rollover greyed, and the menu's BOARD button's
 - B28 | src/main.js, orders button
 - B29 | src/main.js, orders go button
 - B30 | src/main.js, under START GAME
@@ -436,6 +442,7 @@ fixed words. The operator does not need this file.
 - E89 | src/main.js, the exfil’s label where it is a boat
 - E90 | src/render/board.js, the primary target’s name
 - E91 | src/render/theme.js
+- E91b | src/render/theme.js
 - E92 | src/render/theme.js
 - E93 | src/render/theme.js, the silenced shot
 - E94 | src/render/theme.js
@@ -829,6 +836,7 @@ fixed words. The operator does not need this file.
 - G33 | src/main.js, a count’s rollover
 - G34 | src/main.js, the train’s line
 - G35 | src/main.js
+- G35b | src/main.js, the train’s line
 - G36 | src/main.js, the boat’s rollover
 - G37 | src/main.js
 
@@ -1150,10 +1158,12 @@ fixed words. The operator does not need this file.
 - I127 | src/main.js payoffWords
 - I128 | src/main.js setsOffWords
 - I129 | src/main.js
+- I129b | src/main.js trainDue
 
 ### The goods train
 
 - I130 | src/main.js
+- I130b | src/main.js trainRows
 - I131 | src/main.js
 
 ### An enemy
@@ -1249,7 +1259,9 @@ fixed words. The operator does not need this file.
 - J30 | src/hints.js
 - J31 | src/hints.js
 - J32 | src/hints.js
+- J32b | src/hints.js
 - J33 | src/hints.js
+- J33b | src/hints.js
 - J34 | src/hints.js
 
 ### Status cards
@@ -1356,9 +1368,12 @@ fixed words. The operator does not need this file.
 - K14 | src/render/ui.js describeEvent
 - K15 | src/render/ui.js describeEvent
 - K16 | src/render/ui.js describeEvent
+- K16b | src/render/ui.js describeEvent
 - K17 | src/render/ui.js describeEvent
 - K18 | src/render/ui.js describeEvent
+- K18b | src/render/ui.js describeEvent
 - K19 | src/render/ui.js describeEvent
+- K19b | src/render/ui.js describeEvent
 - K20 | src/render/ui.js describeEvent
 - K21 | src/render/ui.js describeEvent
 - K22 | src/render/ui.js describeEvent

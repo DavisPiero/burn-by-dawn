@@ -1,6 +1,8 @@
 .DS_Store
 .claude/settings.local.json
-assets/Source/
+assets/Source/*
+!assets/Source/iso/
+*.blend1
 assets/audio/Src/
 assets/audio/SRC_Select/
 Claude outputs/

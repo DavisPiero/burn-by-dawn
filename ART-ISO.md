@@ -13,7 +13,7 @@ numbers (§4, §6) are SPEC.md's.
 **Status: signed off with I0 (20 Dec 2026). I0b (every terrain and object in plain form, the
 cinematic look, the land past the edge) signed off in stills (21 Dec 2026). France plays on it
 in plain blocks: I2 and I3 (everything paper shows) signed off
-22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's, whose first part, France's land, is signed off too.** Lines marked **(proposed)** are
+22 Dec 2026. The light, water, glow and fire are in the game since I4, signed off the same day; the real models are I5's, whose first two parts, France's land and what stands on it, are signed off too (22 and 23 Dec 2026).** Lines marked **(proposed)** are
 Claude's guesses until the operator confirms them, at the latest in the phase that builds them.
 
 ---
@@ -50,13 +50,20 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - Pips, notes and markers on the overlay sheet are one size all over the board, whatever the
   hex under them.
 - **The whole board is always in frame** at the default zoom, at 1280x800, with no pan.
-- **It keeps the paper board's box (proposed)**, so the spread never moves when the view is
-  switched. At 50° the board is about 77% as deep as on paper, so it fills most of
-  the box's height. The rest is land running on past the map, into haze at the top. The angle is one number, in `data/iso/camera.json`.
+- **It takes the width the window has** (the operator's, 23 Dec 2026: the gutters each side, and the land above and
+  below the map, were wasted). At 50° the board is about 77% as deep as on paper, so a wider frame of the
+  same height shows a bigger map. The right page is the same beside either board; the two boxes under the
+  board widen with it. No wider than `widest` (1.92 to 1) in `data/iso/camera.json`: from there the map is as
+  tall as the frame takes, and more would be empty land, so an ultrawide window keeps its table either side. A window whose
+  width is all used (1280x800, 1440x900, 1920x1080) gives it the paper board's own box.
+- The sheet is as tall as the paper board's, in the paper board's units, and as wide as the frame is for its
+  height: so lettering is the size it is on paper, and counters keep their share of a hex. When the frame changes
+  its shape the map is framed again and all on the sheet drawn again (`reframe`), a zoomed board staying where it was.
+  The angle is one number, in the same file.
 - **Counters still overlap a little when men bunch.** The man picked is drawn over the rest, and
   the one under the mouse over him, so a hidden name can always be read.
 - **Zoom** (I3): the wheel, or two fingers, toward the mouse, up to `zoom` times in
-  `data/iso/camera.json`; dragging moves a zoomed board; `F` shows it whole again. **Everything
+  `data/iso/camera.json`; dragging, with the left button or the middle, moves a zoomed board; `F` shows it whole again. **Everything
   grows together**, the sheet's lettering too, so a note never drifts from what it points at. The
   board goes back to whole by itself when the turn passes or an aircraft comes over, so nothing
   happens out of frame. Zooming only takes a window on the same picture (`look`, `camera.js`):
@@ -115,6 +122,8 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
   muted under it, since a strong key on saturated ground is what turned the greens garish.
 - **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
   low in contrast. The shapes stay big and plain, and read at a glance.
+- **The ground is velvety, not furry** (the operator's, 23 Dec 2026): the page's paper fibre is not laid over this board,
+  and `land.crisp` in `light.json` sharpens the ground's paint, hex grooves and road edges in the shader. Growing the land finer would cost loading time.
 - **Leaves are leaves**: trees, hedges and reeds are clouds of small leaves with light caught on
   their tops, in place of smooth lumps.
 - **The picture is finished like film**: a soft glow round lamps and fire, cool shadows and warm
@@ -164,7 +173,10 @@ it as a **new view field** (`night`, below).
 - **As built (I4).** The numbers are `data/iso/light.json`'s; `light.js` turns the lamps up and down, `shade.js` is what
   the night does to every surface, `water.js`, `blaze.js` (fire, sparks, smoke) and `finish.js` (glow, grade, grain) the rest.
   The hour moves over about a second and a half when the turn passes. The moon and the sun never slide round to be one
-  another: the light dips and changes over. The moon, and a blast's lamp over it, cast shadows; nothing else does.
+  another: the light dips and changes over. The moon and one lamp over it cast shadows; nothing else does.
+  That lamp is a blast's, or the cut line's: they never go off at once, and a blast takes it over.
+- **A telephone line cut** (the operator's, 23 Dec 2026): hard, uneven blue-white flickers from the target for about a second,
+  sparks where the wires part, its windows stuttering and then dark. The flicker is a fixed list, `arc` in `light.json`.
 - **What is laid on the ground is drawn after the film finish** (`decals.js`, a scene of its own), so its colours never change
   with the hour or glow. The torches are light in the world, so they do.
 - **Until I5 the counters are on the sheet and catch no light**, and the torch's lamp lights no figure.
@@ -172,18 +184,24 @@ it as a **new view field** (`night`, below).
   water's mirror first, then the finest detail (`slow` in `light.json`).
 - **The plain look is kept**: `?light=plain` is I2's board in its one even light, beside this one and never through it.
 - **Torchlight is the garrison's sight** (the operator's). Each man carries a torch. Its pool lies on
-  exactly the hexes he sees, brightest near him, with a thin bright edge where his sight ends.
+  exactly the hexes he sees, bright near him, falling away to the limit of his sight and easing off just inside
+  the thin yellow edge, which stays exact (the operator's, 23 Dec 2026). Every hex he sees keeps at least `torch.least` of the light.
   It swings with his facing, stops at a hedge or a wall as his sight does, grows with the alert's
   bonus, and goes out when he is suppressed. At dawn the glow is weaker and the edge keeps it
   readable. Hovering him makes his pool strong. The lamp itself also lights what stands in it.
-- **Explosions and sparks are light sources** (the operator's): a blast throws orange light across the
-  land, with sparks as streaks, smoke lit from beneath, and shadows thrown outward. Then its
+- **Explosions and sparks are light sources** (the operator's), so the comic starburst and BOOM! are not drawn here, only on paper and in the plain look: a blast throws orange light across the
+  land, with sparks as fine orange streaks, smoke lit from beneath, and shadows thrown outward. Then its
   wreck burns, flickering, for the rest of the night. A shot lights the ground round it for an instant.
+- **What the paper graphics became** (the operator's, 23 Dec 2026; `marks.js`, its numbers `marks` in `terrain-art.json`): DESTROYED
+  and LINE CUT are printed cards on stakes, lit by the fires and casting shadows, placed by each map's `cards`; a charge burns the
+  ground it went off on; the exchange's wires run to its poles and hang parted once cut, or from the poles alone once it is blown.
+  No pale flash over the page. The plain look keeps paper's. The whole list is `docs/I5-PAPER-GRAPHICS.md`.
 - **Headlights** (the operator's): the goods train's lamp runs along the rails ahead of it, and the
   airfield's perimeter car has a pair. The car's follow its sight, as a torch does. **The train
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
-- **Water shimmers in the moonlight** (the operator's): ripples catching the moon, drifting slowly,
-  coming and going, thickest under the moon.
+- **Water shimmers in the moonlight** (the operator's): mostly dark water, the light in short level dashes, gathered in a
+  few slowly drifting patches (23 Dec 2026; `water` in `light.json`). **Never bent**: highlights worked out from the ripples'
+  slopes, and a reflection pushed about by them, both looked like a lens, so the reflection is drawn out up and down instead.
 - **The pieces have a soft light of their own**, on men, enemies and the objectives (the operator's,
   21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
 - **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
@@ -195,7 +213,7 @@ it as a **new view field** (`night`, below).
 - Windows glow, small and warm.
 - **The glow, grade and grain** are in the stills. In the game they need either Three.js's
   post-processing add-ons or shaders of our own. **The add-ons, from I4** (the operator's, 21 Dec
-  2026; CLAUDE.md rule 1): `vendor/three-addons/`, of which only the glow, its three helpers and the reflector are used.
+  2026; CLAUDE.md rule 1): `vendor/three-addons/`, of which only the glow, its three helpers, the reflector and (I5) the model loader with its one helper are used.
 - The dawn strip on the right page still tells the time. The light agrees with it and
   never replaces it.
 
@@ -245,13 +263,18 @@ paintings, all sound.
 
 ## The switch
 
-- ISOMETRIC / PAPER on the BOARD button in the gear menu, and `?skin=iso` / `?skin=paper`. PAPER is the default
-  until the operator says otherwise **(proposed)**. The choice lasts for the session (rule 9).
+- ISOMETRIC / PAPER on the BOARD button in the gear menu; a box to tick, **Isometric**, at the foot of the contents page and of the
+  orders, beside Music off and Play tips (the operator's, 23 Dec 2026: it could only be reached once a mission was open);
+  and `?skin=iso` / `?skin=paper`. All show and set the one choice (`skinChoice` in `main.js`). Not on the opening screen, nor on
+  the course's list of lessons. PAPER is the default until the operator says otherwise **(proposed)**. The choice lasts for the session (rule 9).
+- **On the contents page it is no mission's**: it says what the next mission that can will be played on, whichever was open
+  before, and that France alone can so far. Ticked there, France opens straight on the iso board.
+- The page widens or narrows round the board as the view is switched (The camera).
 - Switching mid-game rebuilds the board from the same state: same turn, selection and undo.
   A show in progress (the drop, the garrison's walk) is ended, not replayed.
-- If the browser cannot draw 3D (no WebGL), the game stays on paper and the menu says so.
+- If the browser cannot draw 3D (no WebGL), the game stays on paper and the menu and the boxes say so.
 - **France only until I7** (`"iso": true` in missions.json). Another mission is played on paper,
-  the button greyed with its reason, and the view asked for comes back with France.
+  the button and its orders' box greyed with the reason, and the view asked for comes back with France.
 
 ## The board contract
 
@@ -266,12 +289,13 @@ The game asks a board for everything through one list of calls, and **closed in 
   the board (the alert pips, the time-pencil tin) places itself by this.
 - `hexAtEvent(layers, event)`: the board's hex under the mouse, as `{ q, r }`, or null.
 - `showWholeBoard(layers)`: undo any zoom (`F`). The paper board is always whole, and does nothing.
-- `boardAspect(map)`: the board's width over its height, for sizing the spread. The iso board
-  gives the paper board's, as it keeps its box.
+- `boardAspect(map, room)`: the board's width over its height, for sizing the spread. Asked without `room`
+  both give the paper board's, which the right page is sized beside; asked again with the
+  `{ width, height }` left for the board, the iso board may be wider, and the paper board gives the same answer.
 
 `main.js` holds the board in force as `board` and calls only these. The iso board's module is
 loaded only when it is chosen, so the paper view never loads 3D. `tests/board-contract.test.js`
-checks both boards export the whole list and give the same shape, and that nothing outside the
+checks both boards export the whole list, that the right page is the same beside either and the paper board's page never moves, and that nothing outside the
 boards and `?layout` reads the board's drawing. **A call added to one board is added to that
 test's list and to both boards.** The counter key and the ? pages' scenes stay paper in both
 views and are asked of the paper board by name.
@@ -283,8 +307,8 @@ drawn by the paper board's own functions, which ask the board where a hex is; th
 The ten places that assumed a flat SVG board, all closed in I1 (the first five were the plan's,
 the last five were found while writing this file):
 
-6. **The spread is sized from the board's shape**: `main.js` gives `fitSpread` the aspect of
-   `boardPixelBounds`. Both boards must give the same shape, or switching moves the page.
+6. **The spread is sized from the board's shape**: `main.js` (`fitPage`) gives `fitSpread` the
+   board's own `boardAspect`, each time a board is made and each time the window is resized.
 7. **The sprites live inside the paper board**: `createBoard` puts `theme.js`'s symbols in the
    board's own SVG, and the right page's pictures use them. They must move to a holder of
    their own, or taking the paper board away blanks the page.
@@ -309,7 +333,7 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
    `models.py`, not brought from Blender as a tile to a terrain: hedges, banks and roads flow
    across hexes, and tiles would show seams. So a map can be edited, and I7 gets its ground cheaply.
 2. **What stands on it**, from Blender: the bridge whole and wrecked, the exchange, the dump, the farms,
-   lock, sandbags, poles, train, Dakota, parachutes, charges, bodies. No canisters: France has none (I7).
+   lock, sandbags, poles, train, Dakota, parachutes, charges, and wrecks of the exchange and the dump. Bodies are made with the men, in part 3. No canisters: France has none (I7).
 3. **The men**, from Blender: six told apart by role and kit, sentries, two-man patrols, on their
    bases, facing as they look; still poses for standing, hidden, suppressed; a plate under each of
    ours; silhouettes behind cover. **It starts with stills of two versions for the operator to choose
@@ -319,7 +343,26 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
 pictures; the hex lines and the fine grain are the shader's. Clicks, outlines and coloured hexes follow the
 slopes. The map alone decides it, so it is the same every game. Leaves thin at the second slow step. It takes about a second to grow, once a map.
 
-- **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master.** The
+**As built, part 2**. A piece is a collection in the
+master, named by its id. `tools/iso/build_france.py` adds the pieces the master lacks and never touches one that is there
+(`--remake <id>` does, on purpose); `tools/iso/export.py` writes `assets/iso/france/<id>.glb` and `data/iso/kit.json`. Both run in Blender 5.2,
+headless; their first lines say how. A part's material is named as in `terrain-art.json`, and `<name>.edge` is that material worn bright, which the Bevel modifier puts on edges.
+`kit.js` loads them (`painted`), and `surface.js` gives them grit, rust and worn edges. A file that will not load leaves the plain piece in its place.
+The plain look fetches none. **The bridge has no braces over the line**: the train is taller than its trusses, and a man on it must be seen.
+It carries its own rails, which end where the land's begin, and a test says so if the map's bridge changes length.
+
+What there is besides the bridge, all of it on the lit look only:
+
+- **`bridge-damaged`**, shown when one of two charges has gone off: the west pier is always the broken one, whichever charge it was.
+- **`engine` and `wagon`**. A wrecked car is the same model tipped over, its lamp out.
+- **`dakota`**, for the drop, the ghost runs (grey) and the diversion, with the paper one's stripes.
+- **`exchange`, `drums`, `tarpaulin`, `fueltank`**, each with its `-wreck`. A window is lit by its material, `lampglow`: `surface.js`
+  splits those faces into a mesh of their own, which goes dark with the line (`lamps`).
+- **`farmhouse`, `barn`, `cottage`**, which thin out near the mouse (`fades`), and **`lock`, `emplacement`, `pole`**. The exchange's wires are the game's (`marks.js`), not the model's.
+- **`canopy`**, open, over the plain man; **`parachute`**, the silk lying toward the corner of the hex its printed marker had, in that marker's place;
+  **`charge`**, on the ground under its marker, both one dropped and one set.
+
+- **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master, and is kept in git.** The
   operator may change anything in it; the exporter only reads it.
 - **Surfaces do not come from Blender**: grass, grit and rust are made again in the game's shaders.
 - **On a slow machine** the leaves thin out after the water's mirror goes.
@@ -351,7 +394,7 @@ on it. All 34 enemies matched on 20 Dec 2026.
 | Trucks look blocky beside the aircraft | first to be remodelled on the airfield | I7 |
 | Desert scrub is too slight to look like cover | half as big again, and thicker | I7 |
 | Off the map, scrub and orchards run in columns | thrown wider the further out, in clumps that follow the wandering ground | done (I3b) |
-| Ripples cover all the water alike | gather them under the moon | France pass |
+| Ripples cover all the water alike | gather them under the moon | done (I5) |
 
 ## The look-dev stills (I0)
 

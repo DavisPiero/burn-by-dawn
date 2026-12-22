@@ -18,7 +18,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { hexCorners } from '../hex.js';
 import {
-  appear, boardPixelBounds, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
+  appear, boardAspect as paperAspect, boardPixelBounds, chuteCorner, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
   drawGetClear, drawGhost, drawHeard, drawHighlight, drawHintRings, drawManNote, drawNoise, drawOnGround, drawParachute, drawPlaces, drawPlan, drawPowerCut, drawReachEdges,
   drawRisk, drawRoute, drawScorches, drawSelectCue, drawShot, drawSites, drawSpeech, drawTargetRings, drawTargets, drawThrow, drawWatch, dropTimeline, markEnemy, markMan,
   recallTrain, recallTravel, trainJourney,
@@ -29,13 +29,14 @@ import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
 import { buildGround, groundHeight, landOf } from './ground.js';
 import { GRASS_LAYER, thinLeaves } from './leaves.js';
-import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, materialColour, noteAt, stampAt } from './kit.js';
+import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, lampsOf, lying, materialColour, noteAt, painted, stampAt } from './kit.js';
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
+import { buildMarks } from './marks.js';
 import { buildWater } from './water.js';
 
-export { boardAspect, canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
+export { canisterPopAt, diversionTimeline, dropTimeline, pickDiversionLine } from '../render/board.js';
 
 // No WebGL, no iso board: said here, as the module loads, so the game stays on
 // paper (main.js, boardForSkin) rather than finding out with a board half made.
@@ -50,8 +51,7 @@ let last = null; // the board before, to be cleared away when another is made
 const SHEET = ['places', 'scorch', 'sites', 'reachable', 'routes', 'path', 'chutes', 'highlight', 'counters', 'tokens', 'risk', 'effects', 'speech'];
 
 export function createBoard(container, map, handlers) {
-  const bounds = boardPixelBounds(map); // the paper board's box, in its own units (ART-ISO.md, The camera)
-  const sheet = { width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY };
+  const sheet = sheetIn(map, container.clientWidth, container.clientHeight);
   const shape = landOf(map);
   const view = createView(map, cameraSetting, sheet, groundHeight(map), shape && ((x, z) => shape.surface(x, z)));
   view.shown.layers.enable(GRASS_LAYER);
@@ -72,6 +72,8 @@ export function createBoard(container, map, handlers) {
   } else scene.add(night.group, water.group);
   const pieces = new THREE.Group(), cars = new THREE.Group(), sky = new THREE.Group();
   const decals = new Decals(view);
+  const marks = PLAIN ? null : buildMarks(map, view, targets);
+  if (marks) scene.add(marks.group);
   scene.add(land, pieces, cars, sky);
   // In the lit look the colour laid on the ground is drawn after the film finish, which must not change it.
   const overlay = PLAIN ? scene : new THREE.Scene();
@@ -80,7 +82,7 @@ export function createBoard(container, map, handlers) {
     t.before = view.hiddenBy(t.q, t.r, t.high);
     scene.add(t.mesh);
   }
-  for (const { whole, wreck } of targets.values()) scene.add(whole, wreck);
+  for (const { whole, wreck, hurt } of targets.values()) scene.add(whole, wreck, ...(hurt ? [hurt] : []));
 
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%';
@@ -93,12 +95,12 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, decals, svg, stage, board: view,
+    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, marks, decals, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
     corner: (q, r, i, inset = 1) => view.onSheet(q, r, corners[i].x * inset, corners[i].y * inset),
-    edges: { left: 0, right: sheet.width, top: 0, bottom: sheet.height },
+    get edges() { return { left: 0, right: sheet.width, top: 0, bottom: sheet.height }; },
     fill: (area, opacity, colour) => decals.fill(area.values(), colour, opacity * FILL),
     // A ring on the ground, seen from this height: its height over its width.
     flat: Math.sin((cameraSetting.elevation * Math.PI) / 180),
@@ -118,6 +120,7 @@ export function createBoard(container, map, handlers) {
 
   layers.resize = new ResizeObserver(() => {
     if (!svg.isConnected) return layers.resize.disconnect(); // another board has the frame now
+    if (reframe(layers) && layers.lastDrawn) renderPieces(layers, ...layers.lastDrawn);
     fit(layers);
     draw(layers);
   });
@@ -125,6 +128,31 @@ export function createBoard(container, map, handlers) {
   fit(layers);
   last = layers;
   return layers;
+}
+
+/**
+ * The sheet for a frame of this many pixels, in the paper board's own units
+ * (ART-ISO.md, The camera): as tall as the paper board's, so the lettering is
+ * the size it is on paper, and as wide as the frame is for its height. The
+ * paper board's own box where the frame is that shape, but for a pixel's rounding.
+ */
+function sheetIn(map, across, down) {
+  const b = boardPixelBounds(map), width = b.maxX - b.minX, height = b.maxY - b.minY;
+  return across > (down * width) / height + 2 ? { width: (height * across) / down, height } : { width, height };
+}
+
+/** If the frame has changed its shape, the map is framed again in it. What is on the sheet must then be drawn again: says whether. */
+function reframe(layers) {
+  const { stage, sheet, board, svg } = layers;
+  if (!stage.clientWidth || !stage.clientHeight) return false;
+  const now = sheetIn(layers.map, stage.clientWidth, stage.clientHeight);
+  if (Math.abs(now.width - sheet.width) < 0.01) return false;
+  board.reframe(now);
+  const w = board.window;
+  svg.setAttribute('viewBox', `${w.x} ${w.y} ${w.width} ${w.height}`);
+  layers.places.replaceChildren();
+  paintPlaces(layers);
+  return true;
 }
 
 const DRAG = 5; // pixels the mouse moves before a press is a drag
@@ -177,7 +205,10 @@ function listen(layers) {
   // Nearer, the board is dragged about; a press that hardly moves is a click still.
   svg.addEventListener('mousedown', (event) => {
     layers.dragged = false;
-    if (event.button !== 0 || layers.board.zoom === 1) return;
+    // The middle button drags as the left does, wherever it is pressed, and is never a click; the browser's own scrolling by it is stopped.
+    const { button } = event;
+    if (button === 1) event.preventDefault();
+    if (button > 1 || layers.drag || layers.board.zoom === 1) return;
     const p = sheetPoint(layers, event);
     layers.drag = { x: p.x, y: p.y, from: { x: event.clientX, y: event.clientY }, moved: false };
     const move = (now) => {
@@ -188,10 +219,11 @@ function listen(layers) {
       const at = sheetPoint(layers, now);
       look(layers, layers.board.zoom, drag.x, drag.y, at.across, at.down);
     };
-    const up = () => {
+    const up = (now) => {
+      if (now.button !== button) return;
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
-      layers.dragged = layers.drag.moved;
+      layers.dragged = button === 0 && layers.drag.moved;
       layers.drag = null;
       svg.style.cursor = 'pointer';
     };
@@ -255,6 +287,7 @@ function discard(layers) {
   layers.night?.discard();
   layers.water?.discard();
   layers.clearLand();
+  layers.marks?.discard();
   for (const scene of new Set([layers.scene, layers.overlay])) scene.traverse((node) => {
     node.geometry?.dispose();
     if (node.isDirectionalLight) node.dispose();
@@ -279,6 +312,8 @@ function keepUp(layers, now) {
 // --- drawing the state ------------------------------------------------------------
 
 export function renderPieces(layers, state, view) {
+  reframe(layers); // the page may have been resized since, and its observer not have said so yet
+  layers.lastDrawn = [state, view];
   for (const name of SHEET) if (name !== 'places') layers[name].replaceChildren();
   layers.decals.clear();
   layers.pieces.clear();
@@ -300,7 +335,10 @@ export function renderPieces(layers, state, view) {
     if (!target) continue;
     // Its line cut, not blown: it stands, with its windows dark.
     const stands = !objective.destroyed || Boolean(objective.cut);
-    target.whole.visible = stands;
+    // One of the charges it takes has gone off: damaged, where there is a model of that.
+    const hurt = Boolean(target.hurt) && stands && objective.detonated > 0;
+    target.whole.visible = stands && !hurt;
+    if (target.hurt) target.hurt.visible = hurt;
     target.whole.lamps(!objective.cut);
     target.wreck.visible = !stands;
   }
@@ -311,9 +349,8 @@ export function renderPieces(layers, state, view) {
   drawSites(layers, state, { ...view, labels: null });
   const runNames = view.drop ? drawDrop(layers, view.drop) : [];
   if (view.drop && !view.drop.runs.some((r) => r.selected)) flyGhosts(layers, view.drop.runs);
-  // Where a wreck burns the fire says it, and the printed soot would lie over the flames.
-  const alight = new Set(layers.night ? burning(state).map((h) => `${h.q},${h.r}`) : []);
-  drawScorches(layers, { ...state, scorched: (state.scorched ?? []).filter((h) => !alight.has(`${h.q},${h.r}`)) }, layers.scorch);
+  if (layers.marks) layers.marks.show(state);
+  else drawScorches(layers, state, layers.scorch);
   if (view.reachable) drawRange(layers, view.reachable, view.dangerWash);
   drawReachEdges(layers, view);
   for (const route of view.routes) drawRoute(layers, route);
@@ -328,14 +365,31 @@ export function renderPieces(layers, state, view) {
 
   for (const hex of view.searchHexes) drawContact(layers, hex);
   for (const noise of state.noises) drawNoise(layers, noise);
-  for (const chute of state.parachutes) appear(drawParachute(layers, chute), show?.byUnit.get(chute.unitId), elapsed);
+  for (const chute of state.parachutes) {
+    const landing = show?.byUnit.get(chute.unitId), corner = chuteCorner(chute);
+    const silk = layDown(layers, 'parachute', chute, Math.cos(corner) * SILK.out, Math.sin(corner) * SILK.out, -corner, SILK.size);
+    if (!silk) appear(drawParachute(layers, chute), landing, elapsed);
+    else if (landing) layers.moving.push({ since: view.dropShow.since, ms: landing.landAt, put: (gone) => { silk.visible = gone >= landing.landAt; } });
+  }
   const knife = view.strikeShow?.kind === 'knife' ? view.strikeShow : null;
   for (const body of state.bodies) {
     if (body.knifed && knife?.at.q === body.q && knife.at.r === body.r) drawBloodSpreading(layers, body, now - knife.since);
     else if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
     drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, -1, MARKER.bodySize, MARKER.bodyOffset);
   }
-  for (const charge of state.droppedCharges) drawOnGround(layers, 'marker-charge', charge, 1, undefined, undefined, layers.lit ? { style: `filter:${LYING}` } : {});
+  for (const charge of state.droppedCharges) {
+    // Its marker stands over the satchel itself, where there is one.
+    const satchel = layDown(layers, 'charge', charge, SATCHEL.x, SATCHEL.z, 0.35, SATCHEL.size);
+    drawOnGround(layers, 'marker-charge', charge, 1, undefined, satchel ? { x: MARKER.groundOffset.x, y: MARKER.groundOffset.y - SATCHEL.lift } : undefined, layers.lit ? { style: `filter:${LYING}` } : {});
+  }
+  for (const charge of state.charges) {
+    const target = state.objectives.find((o) => o.id === charge.objectiveId);
+    if (!target) continue;
+    // Laid toward what it is to blow up.
+    const g = layers.board.ground(charge.q, charge.r), near = target.hexes.map((h) => layers.board.ground(h.q, h.r)).reduce((a, b) => (Math.hypot(b.x - g.x, b.z - g.z) < Math.hypot(a.x - g.x, a.z - g.z) ? b : a));
+    const far = Math.hypot(near.x - g.x, near.z - g.z) || 1;
+    layDown(layers, 'charge', charge, ((near.x - g.x) / far) * SATCHEL.set, ((near.z - g.z) / far) * SATCHEL.set, 0.35, SATCHEL.size);
+  }
   for (const enemy of state.enemies) if (enemy.watching) drawWatch(layers, enemy);
   if (state.selectedHex) {
     const { q, r } = state.selectedHex;
@@ -373,7 +427,7 @@ export function renderPieces(layers, state, view) {
   if (view.shotShow) drawShot(layers, view.shotShow, now);
   if (view.strikeShow?.kind === 'cut') {
     const objective = state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
-    if (objective) drawPowerCut(layers, objective, now - view.strikeShow.since);
+    if (objective && !layers.night) drawPowerCut(layers, objective, now - view.strikeShow.since);
   }
   if (view.flyShow) flyPast(layers, diversionTimeline(layers.map, view.flyShow), view.flyShow.since);
   if (show) flyDrop(layers, view.dropShow, show);
@@ -382,6 +436,17 @@ export function renderPieces(layers, state, view) {
   if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
 
   step(layers);
+}
+
+const SILK = { out: 2.05, size: 0.9 }; // metres toward its corner of the hex, clear of most of a man's base
+const SATCHEL = { x: 1.6, z: 1.55, set: 1.5, size: 1.35, lift: 17 }; // where one lies from its hex's middle; how far its marker is raised, on the sheet
+
+/** Something lying in a hex, (x, z) metres from its middle, on the ground there; null where it has no model. */
+function layDown(layers, id, hex, x, z, turn, size) {
+  const g = layers.board.ground(hex.q, hex.r);
+  const model = lying(id, { x: g.x + x, y: layers.board.lie(g, x, z), z: g.z + z }, turn, size);
+  if (model) layers.pieces.add(model);
+  return model;
 }
 
 /** Trees and houses thin out where they stand before the hex under the mouse, the path planned, or the man picked. */
@@ -406,6 +471,11 @@ function lightNight(layers, state, view, now) {
   night.night(view.night ?? 0, now);
   night.torches(state.enemies.filter((e) => view.visionById.has(e.id)).map((e) => [board.ground(e.q, e.r), view.visionById.get(e.id).values(), e.id === view.hoverEnemy?.id]));
   night.targets(new Set(state.objectives.filter((o) => o.cut || o.destroyed).map((o) => o.id)), burning(state).map((h) => board.ground(h.q, h.r)));
+  const cut = view.strikeShow?.kind === 'cut' && state.objectives.find((o) => o.id === view.strikeShow.objectiveId);
+  if (cut) {
+    const at = cut.hexes.map((h) => board.ground(h.q, h.r)), mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
+    night.cut({ since: view.strikeShow.since, at: mid, wires: layers.marks.breaks(cut.id), id: cut.id, lamps: (on) => layers.targets.get(cut.id)?.whole.lamps(on) });
+  } else night.cut(null);
   if (view.shotShow) {
     const { from, to, kind, since } = view.shotShow;
     night.shot(board.ground(from.q, from.r), board.ground(to.q, to.r), kind === 'suppress' ? SHOT.burstRounds : 1, SHOT.roundMs, since);
@@ -526,7 +596,7 @@ function step(layers, first = true) {
   if (layers.night) keepUp(layers, now);
   const passing = layers.moving.some((m) => m.ms < Infinity);
   // The faint aircraft before the drop never stop: they cast nothing, and are drawn half as often.
-  if (first || passing || now - layers.drawn > 30) {
+  if (first || passing || layers.night?.quick || now - layers.drawn > 30) {
     layers.moving = layers.moving.filter((m) => {
       m.put(Math.min(m.ms, now - m.since));
       return now - m.since < m.ms;
@@ -568,8 +638,10 @@ function base(rim) {
 const RAILHEAD = 0.36; // metres, the top of the rails
 const stock = new Map();
 
-/** An engine or a wagon, baked once: every car is a copy of it. */
+/** An engine or a wagon: the painted one, or the plain one baked once and copied. */
 function car(id) {
+  const model = painted(id, { x: 0, y: 0, z: 0 });
+  if (model) return lampsOf(model);
   if (!stock.has(id)) {
     const baker = new Baker();
     baker.model(id, { x: 0, y: 0, z: 0 });
@@ -611,6 +683,7 @@ function drawTrain(layers, train, now) {
         model.rotation.y += (TRAIN.wreckAngles[k % TRAIN.wreckAngles.length] * Math.PI) / 180;
         model.rotation.x = k % 2 ? 0.5 : -0.4;
         model.position.y = sunk ? -1.5 : 0.1;
+        model.lamps?.(false);
       }
     };
     put(running ? 0 : 1);
@@ -639,6 +712,15 @@ export function resetBoardMemory(layers) {
   layers.train = undefined;
   layers.cueSince = {};
   layers.runRingsSince = null;
+}
+
+/**
+ * The board's width over its height: the paper board's, or as much wider as
+ * the room it is given lets it be, up to `widest` in data/iso/camera.json.
+ */
+export function boardAspect(map, room = null) {
+  const paper = paperAspect(map);
+  return room ? Math.max(paper, Math.min(cameraSetting.widest, room.width / room.height)) : paper;
 }
 
 /** Back to the whole board, if it was zoomed. */

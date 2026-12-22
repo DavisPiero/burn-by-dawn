@@ -24,7 +24,7 @@ import { pixelsToAxial } from '../layout.js';
 import {
   BLAST, BOAT, CANISTER, HELP, CRY, COMMAND, CONTACT, COUNTER, CUE, DEATH, DROP, DROP_GHOST, DROP_SHOW, ENEMY, KNIFE_SPLAT, POWER_CUT, GARRISON_SHOW, HEDGE, HEDGE_CLUMP, RINGS, EXFIL, GRID, HIGHLIGHT, MARKER, MOTION, NOISE, OBJECTIVE, PATH, PRINTS, RAIL, RISK, ROAD, ROUTE,
   DRIVE_BY, DRIVE_BY_ART, HOSE, TRAIN, SELECTION, SHOT, SPEECH, SUPPRESSED, TARGET, THROW, TYPE, VISION, WATCH, WIRE, WIRES, exfilArtId, ordersMarkerId, fuseMarkerId,
-  AREA, PALETTE, PLACE, PRINT_WATCH, WALL, baseFill, dropCueColour, objectiveArt, speechBubble, terrainArt, terrainMotifId, toneClass, wobbleAt,
+  AREA, PALETTE, PLACE, PRINT_WATCH, WALL, baseFill, dropCueColour, objectiveArt, speechBubble, stampId, terrainArt, terrainMotifId, toneClass, wobbleAt,
 } from './theme.js';
 import { counterPlace, drawCounter, drawEnemy, el, hoverRing, marker, targetRing, text } from './counters.js';
 
@@ -622,7 +622,7 @@ export function hedgeTree(map, flag = 'hedge') {
 }
 
 /**
- * Where an objective's DESTROYED stamp goes: its middle, moved by its
+ * Where an objective's stamp, DESTROYED or LINE CUT, goes: its middle, moved by its
  * `stampShift` in map.json (M35, art only), and by its
  * `stampNudge` in map.json (M31d, art only) while an objective beside it is
  * destroyed too, so two stamps side by side do not print over each other.
@@ -2018,12 +2018,14 @@ export function drawBlasts(layers, state, now) {
   const { map } = layers;
 
   const edge = edgesOf(layers);
-  const flash = el('rect', {
-    x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
-  });
   // A lit board (render-iso/light.js) throws its own light and smoke.
-  playFrom(flash, [{ opacity: layers.lit ? BLAST.flashOpacity * 0.3 : BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
-  layers.effects.appendChild(flash);
+  if (!layers.lit) {
+    const flash = el('rect', {
+      x: edge.left, y: edge.top, width: edge.right - edge.left, height: edge.bottom - edge.top, fill: BLAST.flash,
+    });
+    playFrom(flash, [{ opacity: BLAST.flashOpacity }, { opacity: 0 }], { duration: BLAST.flashMs }, elapsed);
+    layers.effects.appendChild(flash);
+  }
 
   list.forEach((blast, n) => {
     const p = spot(layers, blast);
@@ -2052,10 +2054,10 @@ export function drawBlasts(layers, state, now) {
       layers.effects.appendChild(puff);
     }
 
-    if (elapsed >= MOTION.blastMs) return;
-    // Over a lit board's own fire it stands smaller and higher, so the fire is seen under it.
-    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1) * (layers.lit ? BLAST.litScale : 1);
-    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size * (layers.lit ? 1.05 : 0.5)})` });
+    // A lit board's own fire says it, and has no need of the starburst.
+    if (layers.lit || elapsed >= MOTION.blastMs) return;
+    const size = BLAST.artSize * (blast.destroyed ? BLAST.destroyedScale : 1);
+    const outer = el('g', { transform: `translate(${p.x - size / 2} ${p.y - size / 2})` });
     const inner = el('g', { class: 'nd-blast' });
     inner.style.animationDelay = `${-Math.round(elapsed)}ms`;
     inner.appendChild(el('use', { href: '#marker-blast', width: size, height: size }));
@@ -2446,11 +2448,13 @@ export function drawSites(layers, state, view) {
     });
     // The exchange's telephone lines run out to a pole on each of its charge
     // points (M12), so "cut the line" has a line to cut; cut or blown, they hang snapped.
-    if (objectiveArt(objective)?.wires) drawWires(layers, objective);
+    // (The lit iso board has its own of both, render-iso/marks.js.)
+    if (objectiveArt(objective)?.wires && !layers.marks?.wired.has(objective.id)) drawWires(layers, objective);
+    if (objective.destroyed && layers.marks) continue;
     if (objective.destroyed) {
       const at = stampPoint(layers, state, objective);
       layers.highlight.appendChild(el('use', {
-        href: '#stamp-destroyed',
+        href: `#${stampId(objective)}`,
         x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
         width: OBJECTIVE.stampWidth, height: OBJECTIVE.stampHeight,
         transform: `rotate(${OBJECTIVE.stampRotate} ${at.x} ${at.y})`,
@@ -2736,15 +2740,19 @@ function drawCanisterDots(layers, canister, count) {
 // A parachute (SPEC.md §9) sits toward a corner of its hex, on the ground under
 // the counters and the targets' words (M49d); the corner keeps most of it clear
 // of a man standing on it.
+/** The way to a parachute's corner of its hex, in radians: fixed by the man's id, so it never moves about between frames; display only, no dice. */
+export function chuteCorner(chute) {
+  let hash = 0;
+  for (const ch of String(chute.unitId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return ((30 + 60 * (hash % 6)) * Math.PI) / 180;
+}
+
 export function drawParachute(layers, chute) {
   const p = spot(layers, chute);
   const size = MARKER.size;
   // Inside its hex, toward one of its corners (M13: on the left edge it sat on
-  // the hex lines). Which corner is fixed by the man's id, so it never moves
-  // about between frames; display only, no dice.
-  let hash = 0;
-  for (const ch of String(chute.unitId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  const angle = ((30 + 60 * (hash % 6)) * Math.PI) / 180;
+  // the hex lines).
+  const angle = chuteCorner(chute);
   const reach = layers.map.hexSize * MARKER.chuteReach;
   const marker = el('use', {
     href: '#marker-parachute', x: p.x + Math.cos(angle) * reach - size / 2, y: p.y + Math.sin(angle) * reach - size / 2, width: size, height: size,
@@ -3341,8 +3349,9 @@ export function boardPixelBounds(map) {
 // --- where things are on screen (I1: the board contract) ----------------------
 
 /**
- * The board's width over its height, for sizing the spread round it. The iso
- * board keeps the paper board's box (ART-ISO.md), so both give this one.
+ * The board's width over its height, for sizing the spread round it. The page
+ * asks twice (ui.js spreadSizes): for the shape the right page is sized beside,
+ * then with the `room` there is, which the iso board may fill. Paper has one shape.
  */
 export function boardAspect(map) {
   const b = boardPixelBounds(map);
@@ -3559,7 +3568,7 @@ export function drawHelpScene(svg, map, frame, cast) {
     layers.effects.appendChild(casedText(objective.label, at.x, at.top - map.hexSize * OBJECTIVE.labelLift, OBJECTIVE.primaryLabel));
     if (objective.destroyed) {
       layers.highlight.appendChild(el('use', {
-        href: '#stamp-destroyed', x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
+        href: `#${stampId(objective)}`, x: at.x - OBJECTIVE.stampWidth / 2, y: at.y - OBJECTIVE.stampHeight / 2,
         width: OBJECTIVE.stampWidth, height: OBJECTIVE.stampHeight, transform: `rotate(${OBJECTIVE.stampRotate} ${at.x} ${at.y})`,
       }));
     }
