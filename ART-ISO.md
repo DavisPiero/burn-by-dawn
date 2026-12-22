@@ -56,7 +56,7 @@ Only the board's drawing changes, and the player can switch at any moment in a g
 - **Counters still overlap a little when men bunch.** The man picked is drawn over the rest, and
   the one under the mouse over him, so a hidden name can always be read.
 - **Zoom** (I3): the wheel, or two fingers, toward the mouse, up to `zoom` times in
-  `data/iso/camera.json`; dragging moves a zoomed board; `F` shows it whole again. **Everything
+  `data/iso/camera.json`; dragging, with the left button or the middle, moves a zoomed board; `F` shows it whole again. **Everything
   grows together**, the sheet's lettering too, so a note never drifts from what it points at. The
   board goes back to whole by itself when the turn passes or an aircraft comes over, so nothing
   happens out of frame. Zooming only takes a window on the same picture (`look`, `camera.js`):
@@ -115,6 +115,8 @@ the world**. What I0 settled about colour holds: quiet first. When in doubt, the
   muted under it, since a strong key on saturated ground is what turned the greens garish.
 - **Fine texture, simple shapes**: grass, grit, ripples, plank and rust are in the surface, small and
   low in contrast. The shapes stay big and plain, and read at a glance.
+- **The ground is velvety, not furry** (the operator's, 23 Dec 2026): the page's paper fibre is not laid over this board,
+  and `land.crisp` in `light.json` sharpens the ground's paint, hex grooves and road edges in the shader. Growing the land finer would cost loading time.
 - **Leaves are leaves**: trees, hedges and reeds are clouds of small leaves with light caught on
   their tops, in place of smooth lumps.
 - **The picture is finished like film**: a soft glow round lamps and fire, cool shadows and warm
@@ -164,7 +166,10 @@ it as a **new view field** (`night`, below).
 - **As built (I4).** The numbers are `data/iso/light.json`'s; `light.js` turns the lamps up and down, `shade.js` is what
   the night does to every surface, `water.js`, `blaze.js` (fire, sparks, smoke) and `finish.js` (glow, grade, grain) the rest.
   The hour moves over about a second and a half when the turn passes. The moon and the sun never slide round to be one
-  another: the light dips and changes over. The moon, and a blast's lamp over it, cast shadows; nothing else does.
+  another: the light dips and changes over. The moon and one lamp over it cast shadows; nothing else does.
+  That lamp is a blast's, or the cut line's: they never go off at once, and a blast takes it over.
+- **A telephone line cut** (the operator's, 23 Dec 2026): hard, uneven blue-white flickers from the target for about a second,
+  sparks where the wires part, its windows stuttering and then dark. The flicker is a fixed list, `arc` in `light.json`.
 - **What is laid on the ground is drawn after the film finish** (`decals.js`, a scene of its own), so its colours never change
   with the hour or glow. The torches are light in the world, so they do.
 - **Until I5 the counters are on the sheet and catch no light**, and the torch's lamp lights no figure.
@@ -172,18 +177,19 @@ it as a **new view field** (`night`, below).
   water's mirror first, then the finest detail (`slow` in `light.json`).
 - **The plain look is kept**: `?light=plain` is I2's board in its one even light, beside this one and never through it.
 - **Torchlight is the garrison's sight** (the operator's). Each man carries a torch. Its pool lies on
-  exactly the hexes he sees, brightest near him, with a thin bright edge where his sight ends.
+  exactly the hexes he sees, bright near him, falling away to the limit of his sight and easing off just inside
+  the thin yellow edge, which stays exact (the operator's, 23 Dec 2026). Every hex he sees keeps at least `torch.least` of the light.
   It swings with his facing, stops at a hedge or a wall as his sight does, grows with the alert's
   bonus, and goes out when he is suppressed. At dawn the glow is weaker and the edge keeps it
   readable. Hovering him makes his pool strong. The lamp itself also lights what stands in it.
-- **Explosions and sparks are light sources** (the operator's): a blast throws orange light across the
+- **Explosions and sparks are light sources** (the operator's), so the comic starburst and BOOM! are not drawn here, only on paper and in the plain look: a blast throws orange light across the
   land, with sparks as streaks, smoke lit from beneath, and shadows thrown outward. Then its
   wreck burns, flickering, for the rest of the night. A shot lights the ground round it for an instant.
 - **Headlights** (the operator's): the goods train's lamp runs along the rails ahead of it, and the
   airfield's perimeter car has a pair. The car's follow its sight, as a torch does. **The train
   sees nobody, so its beam is white and has no edge**, and is never taken for a torch.
-- **Water shimmers in the moonlight** (the operator's): ripples catching the moon, drifting slowly,
-  coming and going, thickest under the moon.
+- **Water shimmers in the moonlight** (the operator's): broad, calm ripples on mostly dark water, the light
+  gathered in a few slowly drifting patches under the moon (23 Dec 2026; `water` in `light.json`).
 - **The pieces have a soft light of their own**, on men, enemies and the objectives (the operator's,
   21 Dec 2026), so they stand out from the ground at any hour. Highlights on everything else are softer.
 - **Shadows are light and cool**, never dark enough to cost a man or a hedge its reading.
@@ -359,7 +365,7 @@ on it. All 34 enemies matched on 20 Dec 2026.
 | Trucks look blocky beside the aircraft | first to be remodelled on the airfield | I7 |
 | Desert scrub is too slight to look like cover | half as big again, and thicker | I7 |
 | Off the map, scrub and orchards run in columns | thrown wider the further out, in clumps that follow the wandering ground | done (I3b) |
-| Ripples cover all the water alike | gather them under the moon | France pass |
+| Ripples cover all the water alike | gather them under the moon | done (I5) |
 
 ## The look-dev stills (I0)
 
