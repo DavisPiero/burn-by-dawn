@@ -30,7 +30,8 @@ SPEC.md; it says how things are **now** and keeps no history (DECISIONS.md has i
   alone). The card is 980 wide, across the whole table rather than the left page, its
   masthead a slimmer 8:1 strip of the title card (M61, the operator's: bigger; 150 × 100
   ran the fifth mission off the card's foot at 1280 × 800, 120 × 80 looked mean). A mission to come is printed faint and stamped NEXT YEAR'S ANNUAL in red rubber,
-  askew; a click on it does nothing. The course is first, and nothing more marks it
+  askew; a click on it does nothing. At its foot **Music off**, **Play tips** and **Isometric board (France only)**
+  (the board's view for the missions that can, `ART-ISO.md`, The switch). The course is first, and nothing more marks it
   out (M60b, the operator's: START HERE was taken out, as The Practice Ground says it).
   **Where the operator places things by hand** is `data/layout.json` (M48k): the
   clipboard, each mission's drop cue and its rings' notes. `?layout` in the address
@@ -55,7 +56,8 @@ SPEC.md; it says how things are **now** and keeps no history (DECISIONS.md has i
   words, `words.cleanBonus`, first and in capitals where the clean run is not a shot
   fired, M60); a bonus target that would leave too few charges for the job,
   as the road bridge on Hard's aqueduct, is marked "(no charge to spare)"). At its foot: **Music off** and beside it **Play tips**
-  (ticked; in play, Play tips alone), a **HOW TO PLAY [?]** button, and CARRY ON.
+  (ticked) and **Isometric** (the board's view, `ART-ISO.md`, The switch; greyed, its reason in its rollover, on a
+  mission that is on paper only; in play, these two alone), a **HOW TO PLAY [?]** button, and CARRY ON, all on one row at 1280 across.
   **Play tips are also in the menu** (ART-DIRECTION.md, the spread), to be turned on or off at any time. A card too tall for the window is set tighter a step at a time (less
   air, then 14 px, then 13) before anything is cut.
 - **How to play is a card of its own**, at any time: a **?** button beside KEYBOARD, the
