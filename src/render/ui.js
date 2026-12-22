@@ -157,25 +157,41 @@ export const SPREAD = {
   panelShare: 0.27,
 };
 
-/** Size the board, captions and right page to the window. `aspect` is the board's width over height. */
-export function fitSpread(aspect, root = document.documentElement) {
+/**
+ * The sizes of the spread's parts in a window of this many pixels.
+ * `boardAspect(room)` is the board's width over its height (the board contract,
+ * ART-ISO.md): without `room`, the shape the right page is sized beside, so
+ * that page is the same whichever board is chosen; then the board's own, given
+ * the room that is left. The paper board gives one answer to both.
+ */
+export function spreadSizes(innerWidth, innerHeight, boardAspect) {
   // A window smaller than the spread's minimum (a Chromebook's 1200 across,
   // M12b) shows the same spread zoomed down to fit, never a different layout;
   // below SPREAD.minScale it stops shrinking and the page scrolls instead.
-  const scale = Math.max(SPREAD.minScale, Math.min(1, window.innerWidth / SPREAD.minWidth, window.innerHeight / SPREAD.minHeight));
-  const width = Math.max(window.innerWidth / scale, SPREAD.minWidth);
-  const height = Math.max(window.innerHeight / scale, SPREAD.minHeight);
+  const scale = Math.max(SPREAD.minScale, Math.min(1, innerWidth / SPREAD.minWidth, innerHeight / SPREAD.minHeight));
+  const width = Math.max(innerWidth / scale, SPREAD.minWidth);
+  const height = Math.max(innerHeight / scale, SPREAD.minHeight);
+  const across = width - SPREAD.marginX - SPREAD.leftChromeX;
+  const down = height - SPREAD.marginY - SPREAD.leftChromeY;
+  const panelWanted = Math.min(SPREAD.panelMax, Math.max(SPREAD.panelMin, width * SPREAD.panelShare));
+  const least = boardAspect();
+  const leastW = Math.floor(Math.min((down - SPREAD.captionMin) * least, across - panelWanted));
+  const panelW = Math.min(SPREAD.panelMax, across - leastW);
+  const room = { width: across - panelW, height: down - SPREAD.captionMin };
+  const aspect = boardAspect(room);
+  const boardW = Math.max(leastW, Math.floor(Math.min(room.height * aspect, room.width)));
+  const boardH = Math.floor(boardW / aspect);
+  const captionH = Math.min(SPREAD.captionMax, down - boardH);
+  return { scale, width, height, boardW, boardH, panelW, captionH };
+}
+
+/** Size the board, captions and right page to the window. */
+export function fitSpread(boardAspect, root = document.documentElement) {
+  const { scale, width, height, boardW, boardH, panelW, captionH } = spreadSizes(window.innerWidth, window.innerHeight, boardAspect);
   root.classList.toggle('scaled', scale < 1);
   root.style.setProperty('--spread-zoom', String(scale));
   root.style.setProperty('--spread-w', `${Math.floor(width)}px`);
   root.style.setProperty('--spread-h', `${Math.floor(height)}px`);
-  const across = width - SPREAD.marginX - SPREAD.leftChromeX;
-  const down = height - SPREAD.marginY - SPREAD.leftChromeY;
-  const panelWanted = Math.min(SPREAD.panelMax, Math.max(SPREAD.panelMin, width * SPREAD.panelShare));
-  const boardW = Math.floor(Math.min((down - SPREAD.captionMin) * aspect, across - panelWanted));
-  const boardH = Math.floor(boardW / aspect);
-  const panelW = Math.min(SPREAD.panelMax, across - boardW);
-  const captionH = Math.min(SPREAD.captionMax, down - boardH);
   root.style.setProperty('--left-w', `${boardW + SPREAD.leftChromeX}px`);
   root.style.setProperty('--panel-w', `${panelW}px`);
   root.style.setProperty('--board-h', `${boardH}px`);
@@ -428,9 +444,10 @@ export function renderBriefing(backdrop, card, briefing, onToggle) {
       const box = html('input');
       box.type = 'checkbox';
       box.checked = toggle.on;
+      box.disabled = Boolean(toggle.disabled);
       box.addEventListener('click', (event) => event.stopPropagation());
       box.addEventListener('change', () => (toggle.onChange ?? onToggle)(box.checked));
-      const label = html('label', null, [box, toggle.label ?? ' Brief me at the start of every turn']);
+      const label = html('label', toggle.disabled ? 'off' : null, [box, toggle.label ?? ' Brief me at the start of every turn']);
       label.addEventListener('click', (event) => event.stopPropagation());
       if (toggle.help) attachPopup(label, toggle.help);
       return label;

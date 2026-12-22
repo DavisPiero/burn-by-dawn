@@ -1464,6 +1464,8 @@
     /* The box sits on the line's middle, so the label's words line up with
        CARRY ON beside it rather than dropping below it. */
     #briefing .brief-foot label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    /* A choice this mission has not got: grey, as the menu's button is. */
+    #briefing .brief-foot label.off { opacity: 0.45; cursor: default; }
     /* Two boxes side by side (M46: play tips beside the music). */
     #briefing .brief-toggles { display: inline-flex; align-items: center; gap: 14px; }
     /* The palette's army green, not the browser's blue. */
