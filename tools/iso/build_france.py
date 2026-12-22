@@ -473,9 +473,9 @@ class Parts:
 
 def scorched(bm, radius, rng, high=0.09, at=(0, 0), stretch=(1, 1)):
     """Burnt ground, thrown up a little in the middle, its edge ragged and sunk so that rolling land swallows it."""
-    n = 40
+    n = 48
     f = [rng.uniform(0, 6) for _ in range(3)]
-    reach = [radius * (0.9 + 0.05 * math.sin(3 * a + f[0]) + 0.05 * math.sin(8 * a + f[1]) + 0.07 * math.sin(17 * a + f[2])) for a in [2 * math.pi * i / n for i in range(n)]]
+    reach = [radius * (0.9 + 0.05 * math.sin(3 * a + f[0]) + 0.05 * math.sin(8 * a + f[1]) + 0.025 * math.sin(14 * a + f[2])) for a in [2 * math.pi * i / n for i in range(n)]]
 
     def point(ring, i):
         a = 2 * math.pi * i / n
@@ -838,16 +838,6 @@ def door(p, x, y, z, wide, high, of="wood", stone="stone", step=True):
     block(p[stone, "dressed"], (x, y - 0.04, z + high + 0.01), (wide + 0.34, 0.15, 0.17))
     if step:
         block(p[stone, "dressed"], (x, y - 0.22, z - 0.42), (wide + 0.24, 0.42, 0.42))
-
-
-def quoins(bm, x, y, z0, z1, rng, tall=0.3):
-    """Corner stones up a wall's front edge, long and short by turns; x's sign says which way they lie."""
-    s = 1 if x > 0 else -1
-    z, k = z0, 0
-    while z < z1 - 0.1:
-        long = (0.42, 0.26)[k % 2]
-        block(bm, (abs(x) * s - s * (long / 2 - 0.03), y - 0.01, z), (long, 0.12, min(tall, z1 - z) - 0.02))
-        z, k = z + tall, k + 1
 
 
 def dressed(bm, x0, x1, y, z0, z1, share, rng, course=0.27, clear=()):
