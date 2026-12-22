@@ -186,3 +186,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | The moon on the water is drawn as short dashes, not worked out from the ripples' slopes, and reflections are smeared, not pushed: the slopes made curved bright seams the operator saw as a lens
 2026-12-23 | i5 | Sparks had never shown, as a card drawn along its flight turns its back; mended, then made finer, as at their written size they were white sticks
 2026-12-23 | i5 | The cards are painted from theme.js's colours and letter onto a canvas, not from the stamp's sprite: a sprite in an image cannot use the page's font
+2026-12-23 | i5 | I5 part 2, what stands on France's land, signed off by the operator; its guesses stay listed in STATE.md until confirmed

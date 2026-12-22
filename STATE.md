@@ -4,11 +4,11 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 23 Dec 2026: I5 part 2 is finished on `i5-france-pieces` and waits for the operator's sign-off.
+Last updated: 23 Dec 2026: I5 part 2 is signed off and merged.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3, I4 and I5 part 1.** On paper the game looks and plays as M62; the finished iso look
+- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3, I4 and I5 parts 1 and 2.** On paper the game looks and plays as M62; the finished iso look
   is still only stills (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
 - **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
@@ -23,16 +23,15 @@ Last updated: 23 Dec 2026: I5 part 2 is finished on `i5-france-pieces` and waits
   shots, blasts and burning wrecks light the ground; the water moves and reflects; glow, grade and grain over it all. The plain
   look is `?light=plain`. Paper changes only in the last turn's log heading; the bot's numbers are main's. Before and after: `Claude outputs/i4_light/`.
 - **I5 part 1, the land** (merged): France's ground rolls, with banks, worn roads, field patches, leafy
-  trees, flowing hedges, grass and reeds, grown from the map. Bridge, buildings, train and counters are still the plain ones.
+  trees, flowing hedges, grass and reeds, grown from the map.
   Paper (at the drop), `?light=plain` (after the landing) and the bot's numbers match main's. Before and after: `Claude outputs/i5_land/`.
+- **I5 part 2, what stands on it** (merged): every piece for France is a Blender model, with wrecks; only the men are still
+  counters. The iso board fills the window's width and is chosen from the cards; the train stops short of a damaged bridge.
 
 ## Next
 
-1. **I5 part 2**, what stands on the land, on `i5-france-pieces` (not merged). **Built:** every model for France, with wrecks; the
-   operator's notes on look, handling, page and switch; the train stops short of a damaged bridge. Checked together: a night to
-   its win screen (men moved by hand, no enemies), the plain look and the bot's numbers against the old code, same.
-   The paper graphics list is approved and its rows for this part built: standing cards, burnt ground, the exchange's wires; sparks
-   show; the water's highlights no longer bend. **Left:** sign-off, then part 3, the men and the bodies.
+1. **I5 part 3, the men and the bodies** (`ART-ISO.md`, The France kit), on a new branch. Plan it and wait for the go-ahead. It starts
+   with stills of two plate versions for the operator to choose from: the plate alone, and the plate with his small portrait.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
@@ -40,7 +39,7 @@ Last updated: 23 Dec 2026: I5 part 2 is finished on `i5-france-pieces` and waits
 
 ## Open with the operator
 
-0. **Guesses in I5 part 2, its finish:** where the three cards stand and their size (7 m by 2.15); sparks finer and more orange than
+0. **Guesses in I5 part 2, its finish**, kept unless changed: where the three cards stand and their size (7 m by 2.15); sparks finer and more orange than
    first drawn; all three of the exchange's lines part at one cut, as on paper; the score reads "Telephone Exchange: line cut".
 0. **Guesses in I5 part 2:** the west pier is the one that breaks; a set charge shows a satchel; the board no wider than 1.92 to 1;
    the words by the switch's boxes; the orders' buttons set closer; all the light's numbers.
