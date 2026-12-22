@@ -8,11 +8,18 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { GRAIN, nightly } from './shade.js';
 
-/** A loaded model as one geometry, each point carrying what it is made of. A material nobody knows is grey. */
+/** A loaded model as { body, lamps }: one geometry each, its points carrying what they are made of. `lamps`, what lights itself (windows, a headlamp), is null where there is none. */
 export function dress(scene, materials) {
   scene.updateMatrixWorld(true);
   const parts = [];
   scene.traverse((node) => { if (node.isMesh) parts.push(node); });
+  const burns = ({ material }) => (materials[material.name.split('.')[0]]?.glow ?? 0) > 1;
+  const lamps = parts.filter(burns);
+  return { body: whole(parts.filter((part) => !burns(part)), materials), lamps: lamps.length ? whole(lamps, materials) : null };
+}
+
+/** Parts of a model joined into one. A material nobody knows is grey. */
+function whole(parts, materials) {
   const count = parts.reduce((n, { geometry }) => n + (geometry.index ?? geometry.attributes.position).count, 0);
   const position = new Float32Array(count * 3), normal = new Float32Array(count * 3);
   const colour = new Float32Array(count * 3), worn = new Float32Array(count * 3), skin = new Float32Array(count * 3);
@@ -34,14 +41,14 @@ export function dress(scene, materials) {
       skin.set([is.grain ?? 1, is.bump ?? 0.1, edge ? 1 : 0], 3 * k);
     }
   }
-  const whole = new THREE.BufferGeometry();
-  for (const [name, array] of Object.entries({ position, normal, color: colour, aWorn: worn, aSkin: skin })) whole.setAttribute(name, new THREE.BufferAttribute(array, 3));
-  return whole;
+  const joined = new THREE.BufferGeometry();
+  for (const [name, array] of Object.entries({ position, normal, color: colour, aWorn: worn, aSkin: skin })) joined.setAttribute(name, new THREE.BufferAttribute(array, 3));
+  return joined;
 }
 
-/** The material all of them wear. `warm` is the paint's answer to blue moonlight, `edge` how bright a worn edge is. */
-export function surface({ warm, edge }) {
-  return nightly(new THREE.MeshLambertMaterial({ vertexColors: true }), {
+/** The material all of them wear. `warm` is the paint's answer to blue moonlight, `edge` how bright a worn edge is; `more` is for one that thins out. */
+export function surface({ warm, edge }, more = {}) {
+  return nightly(new THREE.MeshLambertMaterial({ vertexColors: true, ...more }), {
     key: 'surface',
     uniforms: { uGrain: { value: GRAIN }, uWarm: { value: new THREE.Vector3(...warm) }, uEdge: { value: edge } },
     vertexHead: 'attribute vec3 aWorn, aSkin; varying vec3 vWorn, vSkin, vSpot, vFace;',

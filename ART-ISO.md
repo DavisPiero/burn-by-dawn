@@ -338,13 +338,24 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
 pictures; the hex lines and the fine grain are the shader's. Clicks, outlines and coloured hexes follow the
 slopes. The map alone decides it, so it is the same every game. Leaves thin at the second slow step. It takes about a second to grow, once a map.
 
-**As built, part 2** (so far the bridge, whole and wrecked, shown to the operator before the rest). A piece is a collection in the
+**As built, part 2**. A piece is a collection in the
 master, named by its id. `tools/iso/build_france.py` adds the pieces the master lacks and never touches one that is there
 (`--remake <id>` does, on purpose); `tools/iso/export.py` writes `assets/iso/france/<id>.glb` and `data/iso/kit.json`. Both run in Blender 5.2,
 headless; their first lines say how. A part's material is named as in `terrain-art.json`, and `<name>.edge` is that material worn bright, which the Bevel modifier puts on edges.
 `kit.js` loads them (`painted`), and `surface.js` gives them grit, rust and worn edges. A file that will not load leaves the plain piece in its place.
 The plain look fetches none. **The bridge has no braces over the line**: the train is taller than its trusses, and a man on it must be seen.
 It carries its own rails, which end where the land's begin, and a test says so if the map's bridge changes length.
+
+What there is besides the bridge, all of it on the lit look only:
+
+- **`bridge-damaged`**, shown when one of two charges has gone off: the west pier is always the broken one, whichever charge it was.
+- **`engine` and `wagon`**. A wrecked car is the same model tipped over, its lamp out.
+- **`dakota`**, for the drop, the ghost runs (grey) and the diversion, with the paper one's stripes.
+- **`exchange`, `drums`, `tarpaulin`, `fueltank`**, each with its `-wreck`. A window is lit by its material, `lampglow`: `surface.js`
+  splits those faces into a mesh of their own, which goes dark with the line (`lamps`).
+- **`farmhouse`, `barn`, `cottage`**, which thin out near the mouse (`fades`), and **`lock`, `emplacement`, `pole`**. The poles have no wires.
+- **`canopy`**, open, over the plain man; **`parachute`**, the silk lying toward the corner of the hex its printed marker had, in that marker's place;
+  **`charge`**, on the ground under its marker, both one dropped and one set.
 
 - **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master, and is kept in git.** The
   operator may change anything in it; the exporter only reads it.

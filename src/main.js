@@ -1189,9 +1189,10 @@ function missionPanelObjectives() {
   if (crossed) {
     const caught = trainCaught(state, rules);
     const missed = !caught && (crossed.destroyed || state.turn > rules.train.turn + rules.train.window + 1);
+    const stoppedShort = missed && !crossed.destroyed && trainStopsShort();
     lines.push({
       label: rules.train.label, win: false, destroyed: caught, cut: false, points: rules.train.score,
-      detail: caught ? `Wrecked with the ${crossed.label}` : missed ? `Not caught: the ${crossed.label} went ${crossed.destroyed ? 'at the wrong time' : 'on standing'}` : capitalise(trainDue()),
+      detail: caught ? `Wrecked with the ${crossed.label}` : stoppedShort ? `Not caught: it stopped short of the damaged ${crossed.label}` : missed ? `Not caught: the ${crossed.label} went ${crossed.destroyed ? 'at the wrong time' : 'on standing'}` : capitalise(trainDue()),
       progress: caught ? 'done' : missed ? 'missed' : `turn ${rules.train.turn}`,
     });
   }
@@ -1205,10 +1206,17 @@ function trainSetTurns() {
   return { from: turn - window - burn, to: turn + window - burn, downFrom: turn - window, downTo: turn + window };
 }
 
+/** Whether the bridge is damaged, not down, and the train will not cross it (I5). */
+function trainStopsShort() {
+  const crossed = trainObjective(state, rules);
+  return !crossed.destroyed && crossed.damagedTurn != null && trainAt(state, rules, baseMap, rules.train.turn)?.status === 'halted';
+}
+
 /** "crosses on turn 14: the Rail Bridge down on turns 13 to 15 wrecks it, +5 (charges set on turns 11 to 13)". */
 function trainDue() {
   const t = trainSetTurns();
   const crossed = trainObjective(state, rules);
+  if (trainStopsShort()) return `will stop short of the damaged ${crossed.label}: the rest of it down on turns ${t.downFrom} to ${t.downTo} still wrecks it, +${rules.train.score} (charges set on turns ${t.from} to ${t.to})`;
   return `crosses on turn ${rules.train.turn}: the ${crossed.label} down on turns ${t.downFrom} to ${t.downTo} wrecks it, +${rules.train.score} (charges set on turns ${t.from} to ${t.to})`;
 }
 
@@ -1216,7 +1224,10 @@ function trainDue() {
 function trainRows(train) {
   const doing = {
     running: train.head >= train.objective.hexes.length && state.turn > rules.train.turn ? 'crossing' : `on its way: ${trainDue()}`,
-    halted: train.head >= train.stopAt ? `stopped short: the ${train.objective.label} went before it got near` : `slowing: the ${train.objective.label} is gone, and it will stop short of it`,
+    halted: train.objective.destroyed ? (train.head < train.stopAt ? `slowing: the ${train.objective.label} is gone, and it will stop short of it`
+      : `stopped short: the ${train.objective.label} went ${train.damaged ? 'at the wrong time' : 'before it got near'}`)
+      : state.turn > rules.train.turn + rules.train.window ? `stopped short: the ${train.objective.label} is damaged, and it will not cross`
+        : `${train.head < train.stopAt ? 'slowing' : 'stopped short'}: it ${trainDue().replace(/^will stop short of the damaged/, 'will not cross the damaged')}`,
     wrecked: `wrecked with the ${train.objective.label}: +${rules.train.score}`,
   }[train.status];
   return [

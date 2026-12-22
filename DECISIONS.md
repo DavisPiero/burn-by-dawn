@@ -202,3 +202,7 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | No starburst or BOOM! on the lit iso board: its fire says it
 2026-12-23 | i5 | A target whose line was only cut is stamped LINE CUT on both boards: it still stands
 2026-12-23 | i5 | Middle-drag moves a zoomed board beside left-drag: the operator's request
+2026-12-23 | i5 | A bridge damaged before the train reaches it halts the train and pays nothing; the whole bridge down on turns 9 to 11 still pays 5: the operator's, as it crossed a half-blown bridge unharmed
+2026-12-23 | i5 | `damagedTurn` is kept on an objective when its first charge goes off: the train's place is worked out from the turn, so the turn must be known
+2026-12-23 | i5 | The damaged bridge always breaks at its west pier, whichever charge went: one model, and the train comes from that side
+2026-12-23 | i5 | Lit windows and lamps are split off by material into their own mesh, so they can go dark with the line

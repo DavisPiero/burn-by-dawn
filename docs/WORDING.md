@@ -843,6 +843,7 @@ The card you see before each mission. ‹Words in angle brackets› are filled i
 - G33 | ‹2› of ‹5› needed destroyed, of the ‹8› on the field; ‹1› charge burning. Each takes ‹one charge›.
 - G34 | Wrecked with the ‹Rail Bridge›
 - G35 | Not caught: the ‹Rail Bridge› went ‹at the wrong time› (or ‹on standing›)
+- G35b | Not caught: it stopped short of the damaged ‹Rail Bridge›
 - G36 | The boat is in on turn ‹15› and leaves at the end of turn ‹17›. No way out before it.
 - G37 | The boat is in. It leaves at the end of turn ‹17›
 
@@ -1166,10 +1167,12 @@ The panel under the right page that says what the mouse is over. Headings are in
 - I127 | calls up ‹a squad› of reinforcements to guard the way to the exfil, unless ‹the telephones are already down›
 - I128 | sets off ‹the 2 Ju 52s› beside it, ‹which count toward the job›: one explosion, alert +‹3›
 - I129 | TRAIN — crosses on turn ‹10›: the ‹Rail Bridge› down on turns ‹10› to ‹11› wrecks it, +‹4› (charges set on turns ‹7› to ‹9›)
+- I129b | TRAIN — will stop short of the damaged ‹Rail Bridge›: the rest of it down on turns ‹9› to ‹11› still wrecks it, +‹5› (charges set on turns ‹7› to ‹9›)
 
 ### The goods train
 
 - I130 | DOING — on its way: ‹…› / stopped short: the ‹Rail Bridge› went before it got near / slowing: the ‹Rail Bridge› is gone, and it will stop short of it / wrecked with the ‹Rail Bridge›: +‹4›
+- I130b | DOING — slowing (or: stopped short): it will not cross the damaged ‹Rail Bridge›: the rest of it down on turns ‹9› to ‹11› still wrecks it, +‹5› (charges set on turns ‹7› to ‹9›) / stopped short: the ‹Rail Bridge› is damaged, and it will not cross / stopped short: the ‹Rail Bridge› went at the wrong time
 - I131 | HERE — only scenery: it sees nobody, and a man may stand on the line
 
 ### An enemy
@@ -1266,7 +1269,9 @@ The cards that come up over the board between turns and at moments in the game.
 - J30 | ‹DUTCH and FITCH› carry the charges: stand one on a red dashed hex beside a target and press [C], then pick a timer.
 - J31 | The ‹Bowser› sets off the ‹2 Ju 52s› beside it: ‹3› for one charge.
 - J32 | A charge set on the ‹Rail Bridge› this turn goes off on turn ‹10›: under the ‹goods train›, +‹4›.
+- J32b | A charge set on the ‹Rail Bridge› this turn goes off on turn ‹10›, and still wrecks the ‹goods train›: +‹5›.
 - J33 | The ‹goods train› crosses the ‹Rail Bridge› on turn ‹10›. Charges set on turns ‹7› to ‹9› wreck it: +‹4›.
+- J33b | The ‹goods train› will stop short of the damaged ‹Rail Bridge›. Charges set on turns ‹7› to ‹9› still wreck it: +‹5›.
 - J34 | Hover an enemy to see what it sees and where it walks.
 
 ### Status cards
@@ -1373,9 +1378,12 @@ The cards that come up over the board between turns and at moments in the game.
 - K14 | Alert eases: ‹Suspicious› → ‹Calm›.
 - K15 | The ‹goods train› comes on from the west: on the ‹Rail Bridge› in the garrison’s turn ‹10›.
 - K16 | The ‹goods train› comes on from the west, but the ‹Rail Bridge› is gone: it will stop short.
+- K16b | The ‹goods train› comes on from the west, but the ‹Rail Bridge› is damaged: it will stop short.
 - K17 | The ‹goods train› is on the ‹Rail Bridge›.
 - K18 | The ‹goods train› stops short: the ‹Rail Bridge› is gone.
+- K18b | The ‹goods train› stops short: the ‹Rail Bridge› is damaged, and it will not cross.
 - K19 | The ‹goods train› goes down with the ‹Rail Bridge›!
+- K19b | The ‹goods train›, standing short of the ‹Rail Bridge›, is wrecked as it goes!
 - K20 | ‹Reserve squad› arrives on the road, ‹…›.
 - K21 | ‹Reinforcements› come on down the road, ‹…›, making for ‹the way to the exfil› (or: where the body was found).
 - K22 | The garrison calls up ‹a squad› of reinforcements ‹after the Rail Bridge› (or: for the body it found): on next turn.

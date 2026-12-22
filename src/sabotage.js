@@ -631,8 +631,10 @@ export function runFusePhase(state, rules) {
   next = {
     ...next,
     fusePhases: phase,
-    // And the turn (M34): the goods train asks whether the bridge went under it.
-    objectives: next.objectives.map((o) => (o.destroyed && stood.has(o.id) ? { ...o, wentUp: phase, downTurn: state.turn } : o)),
+    // And the turn (M34): the goods train asks whether the bridge went under it,
+    // and since I5 when it was first damaged, a charge gone off and more wanted.
+    objectives: next.objectives.map((o) => (o.destroyed && stood.has(o.id) ? { ...o, wentUp: phase, downTurn: state.turn }
+      : o.detonated > 0 && !o.destroyed && o.damagedTurn == null ? { ...o, damagedTurn: state.turn } : o)),
   };
   return { state: next, events };
 }

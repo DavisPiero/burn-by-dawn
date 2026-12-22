@@ -14,7 +14,7 @@ import { hedgeTree, railTrack } from '../render/board.js';
 import { HEX } from './camera.js';
 import { buildLand, shapeLand } from './land.js';
 import { growLand } from './leaves.js';
-import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, painted, terrainLook, waterLevel } from './kit.js';
+import { Baker, PLAIN, WATER, fades, growth, hasModel, lampsOf, mapLook, materialColour, painted, stand, terrainLook, waterLevel } from './kit.js';
 
 const APOTHEM = (HEX * Math.sqrt(3)) / 2;
 const DEEP = -4.5; // how far down a prism's sides go
@@ -72,7 +72,7 @@ export function groundHeight(map) {
 
 /**
  * The land, its cover and its buildings, and one group for each objective, so
- * a target can change on its own: { land, targets: Map(id -> { whole, wreck }),
+ * a target can change on its own: { land, targets: Map(id -> { whole, wreck, hurt }), `hurt` null where it has no damaged look,
  * tall, water, spills, discard }. `shape` is the painted land's (landOf). `tall` is each hex's trees or house, apart, so they can fade when
  * they stand before something: [{ q, r, high, mesh }].
  */
@@ -212,6 +212,7 @@ export function buildGround(map, view, shape) {
   }
 
   // --- what stands on the land and is nobody's target
+  const standing = new THREE.Group(), houseTalls = [];
   const houses = look.farmhouse ?? ['farmhouse'];
   let house = 0;
   for (const cell of view.cells) {
@@ -219,18 +220,20 @@ export function buildGround(map, view, shape) {
     if (id === 'farmhouse' && !targetHexes.has(hexKey(cell.q, cell.r))) {
       const turn = [-9, 14, 4, -18, 9, -4][house % 6];
       // At the back of its hex, so a man there stands before it (ART-ISO.md, what the proportions showed).
-      tallAt(cell.q, cell.r, HOUSE).model(houses[house % houses.length], { x: cell.x, y: cell.y, z: cell.z - 0.5 }, (turn * Math.PI) / 180);
+      const at = { x: cell.x, y: cell.y, z: cell.z - 0.5 }, model = painted(houses[house % houses.length], at, (turn * Math.PI) / 180);
+      if (model) houseTalls.push({ q: cell.q, r: cell.r, high: HOUSE, mesh: fades(model) });
+      else tallAt(cell.q, cell.r, HOUSE).model(houses[house % houses.length], at, (turn * Math.PI) / 180);
       if (houses[house % houses.length] !== 'barn') spills.push({ x: cell.x, y: cell.y + 1, z: cell.z + 1.2, id: null });
       house++;
     } else if (id === 'emplacement') {
       const man = map.enemies.find((e) => e.at?.[0] === cell.q && e.at?.[1] === cell.r);
       const d = NEIGHBOR_DIRS[{ NW: 0, NE: 1, E: 2, SE: 3, SW: 4, W: 5 }[man?.facing ?? 'SW']];
-      baker.model(id, cell, -Math.atan2(1.5 * d.r, Math.sqrt(3) * (d.q + d.r / 2)));
-    } else if (id === 'lock') baker.model(id, { x: cell.x, y: 0, z: cell.z });
+      stand(id, cell, -Math.atan2(1.5 * d.r, Math.sqrt(3) * (d.q + d.r / 2)), standing, baker);
+    } else if (id === 'lock') stand(id, { x: cell.x, y: 0, z: cell.z }, 0, standing, baker);
   }
   for (const [q, r] of look.poles ?? []) {
     const g = view.ground(q, r);
-    baker.model('pole', { x: g.x + 1.9, y: g.y, z: g.z - 1.2 }, 0.2);
+    stand('pole', { x: g.x + 1.9, y: g.y, z: g.z - 1.2 }, 0.2, standing, baker);
   }
 
   const targets = new Map();
@@ -242,37 +245,41 @@ export function buildGround(map, view, shape) {
       spills.unshift({ x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y + 1.2, z: at.reduce((s, p) => s + p.z, 0) / at.length + 2.4, id: o.id });
     }
     if (deck && !deck.painted) whole.add(deck.baker.mesh());
+    const hurt = paintedBridge(view, o, '-damaged');
     wreck.visible = false;
-    targets.set(o.id, { whole, wreck });
+    if (hurt) hurt.visible = false;
+    targets.set(o.id, { whole, wreck, hurt });
   }
   const tall = [...talls.values()].map(({ baker: own, ...at }) => ({ ...at, mesh: fades(own.mesh()) }));
   const land = new THREE.Group();
   if (!shape) return { land: land.add(baker.mesh()), targets, tall, water: null, spills, discard() {} };
-  const painted = buildLand(shape), grown_ = growLand(map, shape, look, baker);
-  land.add(painted.group, grown_.group, baker.mesh());
-  return { land, targets, tall: [...tall, ...grown_.talls], water: painted.water, spills, discard: painted.discard };
+  const sheets = buildLand(shape), grown_ = growLand(map, shape, look, baker);
+  land.add(sheets.group, grown_.group, baker.mesh(), standing);
+  return { land, targets, tall: [...tall, ...houseTalls, ...grown_.talls], water: sheets.water, spills, discard: sheets.discard };
 }
 
-/** A bridge's painted model, `''` whole or `-wreck`, along its hexes; null for the plain look. */
+/** A bridge's painted model, `''` whole, `-damaged` or `-wreck`, along its hexes; null for the plain look. */
 function paintedBridge(view, o, state = '') {
   if (o.kind !== 'bridge') return null;
   const a = view.ground(...o.hexes[0]), b = view.ground(...o.hexes.at(-1));
   return painted(`${o.art ?? o.kind}${state}`, { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 }, -Math.atan2(b.z - a.z, b.x - a.x));
 }
 
+const DUMP = ['drums', 'tarpaulin', 'fueltank']; // what stands on each hex of the fuel dump
+
 /** A target, whole, as its own group. */
 function buildTarget(map, view, o) {
   const model = paintedBridge(view, o);
   if (model) return model;
-  const baker = new Baker();
+  const baker = new Baker(), group = new THREE.Group();
   const at = o.hexes.map(([q, r]) => view.ground(q, r));
   const mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length };
   if (o.kind === 'bridge') bridge(baker, at[0], at.at(-1), mid);
-  else if (o.kind === 'fuelDump') o.hexes.forEach((h, i) => baker.model(['drums', 'tarpaulin', 'fueltank'][i % 3], at[i], 0.08));
-  else if (hasModel(o.art ?? o.kind)) baker.model(o.art ?? o.kind, mid);
+  else if (o.kind === 'fuelDump') o.hexes.forEach((h, i) => stand(DUMP[i % 3], at[i], 0.08, group, baker));
+  else if (hasModel(o.art ?? o.kind)) stand(o.art ?? o.kind, mid, 0, group, baker);
   // What has no iso art yet is a plain block on each of its hexes.
   else for (const p of at) baker.part('box', 'concrete', [[0, 0, 0], [3, 3, 1.4]], p);
-  return baker.mesh();
+  return group.children.length ? group.add(...baker.mesh().children) : baker.mesh();
 }
 
 /** What is left of it: a bridge with its middle in the water, anything else a burnt heap on each of its hexes. */
@@ -299,14 +306,21 @@ function buildWreck(view, o, some) {
     }
     return baker.mesh();
   }
+  const group = new THREE.Group();
+  if (o.kind === 'fuelDump') at.forEach((p, i) => { const left = painted(`${DUMP[i % 3]}-wreck`, p, 0.08); if (left) { p.done = true; group.add(...left.children); } });
+  else if (hasModel(o.art ?? o.kind)) {
+    const left = painted(`${o.art ?? o.kind}-wreck`, { x: at.reduce((s, p) => s + p.x, 0) / at.length, y: at[0].y, z: at.reduce((s, p) => s + p.z, 0) / at.length });
+    if (left) return left;
+  }
   for (const p of at) {
+    if (p.done) continue;
     baker.add(POST, lift(p.x, p.y + 0.03, p.z, 2.2, 0.05, 2.2), '#2A2622');
     for (let i = 0; i < 9; i++) {
       const [w, h] = [some(0.4, 1.3), some(0.2, 0.7)];
       baker.add(BOX, lift(p.x + some(-1.6, 1.6), p.y + h / 2, p.z + some(-1.4, 1.2), w, h, some(0.3, 0.9), some(0, 3)), i % 3 ? '#3A342E' : '#5E554A');
     }
   }
-  return baker.mesh();
+  return group.children.length ? group.add(...baker.mesh().children) : baker.mesh();
 }
 
 /** The Rail Bridge: a steel girder deck on stone piers, along its hexes (as the stills have it). */

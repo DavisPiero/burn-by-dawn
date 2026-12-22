@@ -836,6 +836,7 @@ fixed words. The operator does not need this file.
 - G33 | src/main.js, a count’s rollover
 - G34 | src/main.js, the train’s line
 - G35 | src/main.js
+- G35b | src/main.js, the train’s line
 - G36 | src/main.js, the boat’s rollover
 - G37 | src/main.js
 
@@ -1157,10 +1158,12 @@ fixed words. The operator does not need this file.
 - I127 | src/main.js payoffWords
 - I128 | src/main.js setsOffWords
 - I129 | src/main.js
+- I129b | src/main.js trainDue
 
 ### The goods train
 
 - I130 | src/main.js
+- I130b | src/main.js trainRows
 - I131 | src/main.js
 
 ### An enemy
@@ -1256,7 +1259,9 @@ fixed words. The operator does not need this file.
 - J30 | src/hints.js
 - J31 | src/hints.js
 - J32 | src/hints.js
+- J32b | src/hints.js
 - J33 | src/hints.js
+- J33b | src/hints.js
 - J34 | src/hints.js
 
 ### Status cards
@@ -1363,9 +1368,12 @@ fixed words. The operator does not need this file.
 - K14 | src/render/ui.js describeEvent
 - K15 | src/render/ui.js describeEvent
 - K16 | src/render/ui.js describeEvent
+- K16b | src/render/ui.js describeEvent
 - K17 | src/render/ui.js describeEvent
 - K18 | src/render/ui.js describeEvent
+- K18b | src/render/ui.js describeEvent
 - K19 | src/render/ui.js describeEvent
+- K19b | src/render/ui.js describeEvent
 - K20 | src/render/ui.js describeEvent
 - K21 | src/render/ui.js describeEvent
 - K22 | src/render/ui.js describeEvent

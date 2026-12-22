@@ -18,7 +18,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { hexCorners } from '../hex.js';
 import {
-  appear, boardAspect as paperAspect, boardPixelBounds, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
+  appear, boardAspect as paperAspect, boardPixelBounds, chuteCorner, diversionTimeline, drawAreaEdge, drawBlasts, drawBloodSpreading, drawChargeCue, drawChargeNote, drawContact, drawDeath, drawDrop, drawDropCue,
   drawGetClear, drawGhost, drawHeard, drawHighlight, drawHintRings, drawManNote, drawNoise, drawOnGround, drawParachute, drawPlaces, drawPlan, drawPowerCut, drawReachEdges,
   drawRisk, drawRoute, drawScorches, drawSelectCue, drawShot, drawSites, drawSpeech, drawTargetRings, drawTargets, drawThrow, drawWatch, dropTimeline, markEnemy, markMan,
   recallTrain, recallTravel, trainJourney,
@@ -29,7 +29,7 @@ import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
 import { buildGround, groundHeight, landOf } from './ground.js';
 import { GRASS_LAYER, thinLeaves } from './leaves.js';
-import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, materialColour, noteAt, stampAt } from './kit.js';
+import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, lampsOf, lying, materialColour, noteAt, painted, stampAt } from './kit.js';
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
@@ -79,7 +79,7 @@ export function createBoard(container, map, handlers) {
     t.before = view.hiddenBy(t.q, t.r, t.high);
     scene.add(t.mesh);
   }
-  for (const { whole, wreck } of targets.values()) scene.add(whole, wreck);
+  for (const { whole, wreck, hurt } of targets.values()) scene.add(whole, wreck, ...(hurt ? [hurt] : []));
 
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%';
@@ -331,7 +331,10 @@ export function renderPieces(layers, state, view) {
     if (!target) continue;
     // Its line cut, not blown: it stands, with its windows dark.
     const stands = !objective.destroyed || Boolean(objective.cut);
-    target.whole.visible = stands;
+    // One of the charges it takes has gone off: damaged, where there is a model of that.
+    const hurt = Boolean(target.hurt) && stands && objective.detonated > 0;
+    target.whole.visible = stands && !hurt;
+    if (target.hurt) target.hurt.visible = hurt;
     target.whole.lamps(!objective.cut);
     target.wreck.visible = !stands;
   }
@@ -359,14 +362,31 @@ export function renderPieces(layers, state, view) {
 
   for (const hex of view.searchHexes) drawContact(layers, hex);
   for (const noise of state.noises) drawNoise(layers, noise);
-  for (const chute of state.parachutes) appear(drawParachute(layers, chute), show?.byUnit.get(chute.unitId), elapsed);
+  for (const chute of state.parachutes) {
+    const landing = show?.byUnit.get(chute.unitId), corner = chuteCorner(chute);
+    const silk = layDown(layers, 'parachute', chute, Math.cos(corner) * SILK.out, Math.sin(corner) * SILK.out, -corner, SILK.size);
+    if (!silk) appear(drawParachute(layers, chute), landing, elapsed);
+    else if (landing) layers.moving.push({ since: view.dropShow.since, ms: landing.landAt, put: (gone) => { silk.visible = gone >= landing.landAt; } });
+  }
   const knife = view.strikeShow?.kind === 'knife' ? view.strikeShow : null;
   for (const body of state.bodies) {
     if (body.knifed && knife?.at.q === body.q && knife.at.r === body.r) drawBloodSpreading(layers, body, now - knife.since);
     else if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
     drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, -1, MARKER.bodySize, MARKER.bodyOffset);
   }
-  for (const charge of state.droppedCharges) drawOnGround(layers, 'marker-charge', charge, 1, undefined, undefined, layers.lit ? { style: `filter:${LYING}` } : {});
+  for (const charge of state.droppedCharges) {
+    // Its marker stands over the satchel itself, where there is one.
+    const satchel = layDown(layers, 'charge', charge, SATCHEL.x, SATCHEL.z, 0.35, SATCHEL.size);
+    drawOnGround(layers, 'marker-charge', charge, 1, undefined, satchel ? { x: MARKER.groundOffset.x, y: MARKER.groundOffset.y - SATCHEL.lift } : undefined, layers.lit ? { style: `filter:${LYING}` } : {});
+  }
+  for (const charge of state.charges) {
+    const target = state.objectives.find((o) => o.id === charge.objectiveId);
+    if (!target) continue;
+    // Laid toward what it is to blow up.
+    const g = layers.board.ground(charge.q, charge.r), near = target.hexes.map((h) => layers.board.ground(h.q, h.r)).reduce((a, b) => (Math.hypot(b.x - g.x, b.z - g.z) < Math.hypot(a.x - g.x, a.z - g.z) ? b : a));
+    const far = Math.hypot(near.x - g.x, near.z - g.z) || 1;
+    layDown(layers, 'charge', charge, ((near.x - g.x) / far) * SATCHEL.set, ((near.z - g.z) / far) * SATCHEL.set, 0.35, SATCHEL.size);
+  }
   for (const enemy of state.enemies) if (enemy.watching) drawWatch(layers, enemy);
   if (state.selectedHex) {
     const { q, r } = state.selectedHex;
@@ -413,6 +433,17 @@ export function renderPieces(layers, state, view) {
   if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
 
   step(layers);
+}
+
+const SILK = { out: 2.05, size: 0.9 }; // metres toward its corner of the hex, clear of most of a man's base
+const SATCHEL = { x: 1.6, z: 1.55, set: 1.5, size: 1.35, lift: 17 }; // where one lies from its hex's middle; how far its marker is raised, on the sheet
+
+/** Something lying in a hex, (x, z) metres from its middle, on the ground there; null where it has no model. */
+function layDown(layers, id, hex, x, z, turn, size) {
+  const g = layers.board.ground(hex.q, hex.r);
+  const model = lying(id, { x: g.x + x, y: layers.board.lie(g, x, z), z: g.z + z }, turn, size);
+  if (model) layers.pieces.add(model);
+  return model;
 }
 
 /** Trees and houses thin out where they stand before the hex under the mouse, the path planned, or the man picked. */
@@ -606,8 +637,10 @@ function base(rim) {
 const RAILHEAD = 0.36; // metres, the top of the rails
 const stock = new Map();
 
-/** An engine or a wagon, baked once: every car is a copy of it. */
+/** An engine or a wagon: the painted one, or the plain one baked once and copied. */
 function car(id) {
+  const model = painted(id, { x: 0, y: 0, z: 0 });
+  if (model) return lampsOf(model);
   if (!stock.has(id)) {
     const baker = new Baker();
     baker.model(id, { x: 0, y: 0, z: 0 });
@@ -649,6 +682,7 @@ function drawTrain(layers, train, now) {
         model.rotation.y += (TRAIN.wreckAngles[k % TRAIN.wreckAngles.length] * Math.PI) / 180;
         model.rotation.x = k % 2 ? 0.5 : -0.4;
         model.position.y = sunk ? -1.5 : 0.1;
+        model.lamps?.(false);
       }
     };
     put(running ? 0 : 1);

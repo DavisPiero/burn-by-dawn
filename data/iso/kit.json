@@ -2,6 +2,20 @@
   "_comment": "The isometric board's models, written by tools/iso/export.py from each theatre's master .blend: never by hand. from, to: the model's box in metres, x along it, y up, z towards the player.",
   "theatres": {
     "france": {
+      "barn": {
+        "file": "assets/iso/france/barn.glb",
+        "from": [
+          -2.56,
+          -0.5,
+          -2.0
+        ],
+        "to": [
+          2.42,
+          3.71,
+          2.55
+        ],
+        "triangles": 6460
+      },
       "bridge": {
         "file": "assets/iso/france/bridge.glb",
         "from": [
@@ -16,6 +30,20 @@
         ],
         "triangles": 25496
       },
+      "bridge-damaged": {
+        "file": "assets/iso/france/bridge-damaged.glb",
+        "from": [
+          -8.45,
+          -1.8,
+          -3.17
+        ],
+        "to": [
+          8.45,
+          2.15,
+          3.44
+        ],
+        "triangles": 34860
+      },
       "bridge-wreck": {
         "file": "assets/iso/france/bridge-wreck.glb",
         "from": [
@@ -29,6 +57,272 @@
           2.89
         ],
         "triangles": 34640
+      },
+      "canopy": {
+        "file": "assets/iso/france/canopy.glb",
+        "from": [
+          -1.81,
+          -2.56,
+          -1.81
+        ],
+        "to": [
+          1.81,
+          1.37,
+          1.81
+        ],
+        "triangles": 960
+      },
+      "charge": {
+        "file": "assets/iso/france/charge.glb",
+        "from": [
+          -0.46,
+          -0.04,
+          -0.5
+        ],
+        "to": [
+          0.46,
+          0.61,
+          0.36
+        ],
+        "triangles": 828
+      },
+      "cottage": {
+        "file": "assets/iso/france/cottage.glb",
+        "from": [
+          -1.8,
+          -0.5,
+          -1.72
+        ],
+        "to": [
+          1.94,
+          3.8,
+          2.17
+        ],
+        "triangles": 5376
+      },
+      "dakota": {
+        "file": "assets/iso/france/dakota.glb",
+        "from": [
+          -4.66,
+          -1.04,
+          -6.25
+        ],
+        "to": [
+          4.37,
+          2.11,
+          6.25
+        ],
+        "triangles": 4690
+      },
+      "drums": {
+        "file": "assets/iso/france/drums.glb",
+        "from": [
+          -1.8,
+          -0.12,
+          -1.31
+        ],
+        "to": [
+          2.1,
+          2.08,
+          1.32
+        ],
+        "triangles": 6796
+      },
+      "drums-wreck": {
+        "file": "assets/iso/france/drums-wreck.glb",
+        "from": [
+          -2.35,
+          -0.16,
+          -2.25
+        ],
+        "to": [
+          2.4,
+          1.07,
+          2.43
+        ],
+        "triangles": 4080
+      },
+      "emplacement": {
+        "file": "assets/iso/france/emplacement.glb",
+        "from": [
+          -2.13,
+          -0.05,
+          -2.17
+        ],
+        "to": [
+          2.34,
+          1.25,
+          2.06
+        ],
+        "triangles": 4348
+      },
+      "engine": {
+        "file": "assets/iso/france/engine.glb",
+        "from": [
+          -2.39,
+          -0.08,
+          -1.02
+        ],
+        "to": [
+          2.39,
+          2.86,
+          1.02
+        ],
+        "triangles": 7440
+      },
+      "exchange": {
+        "file": "assets/iso/france/exchange.glb",
+        "from": [
+          -5.89,
+          -0.5,
+          -2.54
+        ],
+        "to": [
+          4.95,
+          7.75,
+          1.65
+        ],
+        "triangles": 17428
+      },
+      "exchange-wreck": {
+        "file": "assets/iso/france/exchange-wreck.glb",
+        "from": [
+          -5.93,
+          -0.5,
+          -2.1
+        ],
+        "to": [
+          5.26,
+          5.95,
+          3.48
+        ],
+        "triangles": 13664
+      },
+      "farmhouse": {
+        "file": "assets/iso/france/farmhouse.glb",
+        "from": [
+          -2.62,
+          -0.5,
+          -2.01
+        ],
+        "to": [
+          2.86,
+          4.35,
+          2.52
+        ],
+        "triangles": 9334
+      },
+      "fueltank": {
+        "file": "assets/iso/france/fueltank.glb",
+        "from": [
+          -2.25,
+          -0.4,
+          -1.02
+        ],
+        "to": [
+          2.25,
+          2.62,
+          1.37
+        ],
+        "triangles": 3244
+      },
+      "fueltank-wreck": {
+        "file": "assets/iso/france/fueltank-wreck.glb",
+        "from": [
+          -2.57,
+          -0.4,
+          -2.33
+        ],
+        "to": [
+          2.66,
+          2.54,
+          2.16
+        ],
+        "triangles": 2612
+      },
+      "lock": {
+        "file": "assets/iso/france/lock.glb",
+        "from": [
+          -3.15,
+          -2.2,
+          -1.0
+        ],
+        "to": [
+          3.15,
+          0.96,
+          1.0
+        ],
+        "triangles": 1928
+      },
+      "parachute": {
+        "file": "assets/iso/france/parachute.glb",
+        "from": [
+          -1.94,
+          -0.05,
+          -1.19
+        ],
+        "to": [
+          2.82,
+          0.54,
+          1.11
+        ],
+        "triangles": 1436
+      },
+      "pole": {
+        "file": "assets/iso/france/pole.glb",
+        "from": [
+          -0.1,
+          -0.5,
+          -0.7
+        ],
+        "to": [
+          0.13,
+          4.22,
+          0.7
+        ],
+        "triangles": 600
+      },
+      "tarpaulin": {
+        "file": "assets/iso/france/tarpaulin.glb",
+        "from": [
+          -1.97,
+          -0.1,
+          -1.51
+        ],
+        "to": [
+          2.17,
+          1.37,
+          1.72
+        ],
+        "triangles": 2140
+      },
+      "tarpaulin-wreck": {
+        "file": "assets/iso/france/tarpaulin-wreck.glb",
+        "from": [
+          -2.34,
+          -0.12,
+          -2.45
+        ],
+        "to": [
+          2.46,
+          0.73,
+          2.23
+        ],
+        "triangles": 3688
+      },
+      "wagon": {
+        "file": "assets/iso/france/wagon.glb",
+        "from": [
+          -2.41,
+          -0.08,
+          -1.03
+        ],
+        "to": [
+          2.41,
+          2.78,
+          1.03
+        ],
+        "triangles": 7890
       }
     }
   }
