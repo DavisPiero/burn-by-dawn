@@ -94,4 +94,15 @@ export default [
       if (Math.abs(from[0] + to[0]) > 0.3) throw new Error(`${id} does not stand in the middle of its place`);
     }
   }],
+
+  ['every man has a figure in every way he can stand, and none is heavy', async () => {
+    const [{ art }, kit, roster, enemies] = await Promise.all([loadAll(), ...['data/iso/kit.json', 'data/roster.json', 'data/enemies.json'].map((url) => loadJson(url))]);
+    const { men } = kit.theatres, { of } = art.figures, units = Object.values(roster).find(Array.isArray);
+    none(Object.keys(of).filter((id) => !units.some((u) => u.id === id)), 'terrain-art.json gives a figure to someone not in the roster');
+    const ours = units.map((u) => of[u.id] ?? (u.leader ? 'leader' : u.role));
+    const theirs = ['sentry', 'patrol', 'reserve'].filter((id) => id in enemies.types);
+    const wanted = [...ours.flatMap((id) => [id, `${id}-hidden`, `${id}-wounded`]), ...theirs.flatMap((id) => [id, `${id}-pinned`]), 'fallen', 'fallen-enemy', 'jumper'];
+    none(wanted.filter((id) => !(id in men)), 'not in data/iso/kit.json (make it with tools/iso/build_men.py, then tools/iso/export.py)');
+    none(Object.entries(men).filter(([, m]) => m.triangles > 40000).map(([id]) => id), 'over 40,000 triangles');
+  }],
 ];

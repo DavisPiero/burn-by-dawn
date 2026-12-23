@@ -22,6 +22,7 @@ const MADE = 3; // of each kind
 const RINGS = { north: 9, round: 5, fine: 1 }; // hexes past the edge that trees stand on, and how far they are drawn finely
 const FAR = { share: 0.36, size: 1.55 }; // fewer, larger leaves out there
 const HEART = '#1E2A18'; // the shade inside a crown
+export const AFTER_MEN = 3; // what is drawn after the men: see men.js, how a man shows through cover
 export const GRASS_LAYER = 1; // not in the water's mirror, where a blade is less than a pixel
 
 const share = { value: 1 }; // of the leaves drawn: less on a slow machine
@@ -274,7 +275,9 @@ export function growLand(map, shape, look, baker) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
-  group.add(hedges.mesh(), small.mesh({ shadows: false }), grass.mesh({ shadows: false, layer: GRASS_LAYER }));
+  const low = [small.mesh({ shadows: false }), grass.mesh({ shadows: false, layer: GRASS_LAYER })];
+  for (const mesh of low) mesh.renderOrder = AFTER_MEN; // a blade before a man does not hide him, so he does not show through it
+  group.add(hedges.mesh(), ...low);
 
   return {
     group,

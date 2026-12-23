@@ -33,7 +33,7 @@ import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, lampsOf, lying, mater
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
-import { bigFace, enemyPlate, figure, manPlate, turnOf, turnOfWalk } from './men.js';
+import { FORWARD, TOUCH, enemyPlate, faint, fallen, figure, hangMarks, manPlate, spreadAt, turnAlong, turnOf } from './men.js';
 import { buildMarks } from './marks.js';
 import { buildWater } from './water.js';
 
@@ -78,7 +78,8 @@ export function createBoard(container, map, handlers) {
   scene.add(land, pieces, cars, sky);
   // In the lit look the colour laid on the ground is drawn after the film finish, which must not change it.
   const overlay = PLAIN ? scene : new THREE.Scene();
-  overlay.add(decals.group);
+  const rings = new THREE.Group(); // round the men's bases
+  overlay.add(decals.group, rings);
   for (const t of tall) {
     t.before = view.hiddenBy(t.q, t.r, t.high);
     scene.add(t.mesh);
@@ -96,7 +97,7 @@ export function createBoard(container, map, handlers) {
 
   const corners = hexCorners(HEX);
   const layers = {
-    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, marks, decals, svg, stage, board: view,
+    map, handlers, sheet, clearLand, scene, overlay, night, water, pieces, cars, sky, tall, targets, marks, decals, rings, svg, stage, board: view,
     // What the paper board's functions ask for.
     corners: hexCorners(map.hexSize),
     at: (q, r) => view.onSheet(q, r),
@@ -105,10 +106,10 @@ export function createBoard(container, map, handlers) {
     fill: (area, opacity, colour) => decals.fill(area.values(), colour, opacity * FILL),
     // A ring on the ground, seen from this height: its height over its width.
     flat: Math.sin((cameraSetting.elevation * Math.PI) / 180),
-    /** The middle of the counter that stands in a hex. */
+    /** The middle of the man, or of the counter, that stands in a hex. */
     standing: (h) => {
       const { foot, scale } = placeOf(layers, h);
-      return { x: foot.x, y: foot.y - (COUNTER.drawn / 2) * scale };
+      return { x: foot.x, y: foot.y - (PLAIN ? COUNTER.drawn / 2 : MIDDLE) * scale };
     },
     stampShift: (id) => stampAt(map, id),
     // The paper board's flash and smoke are light and fire here, and its shots are drawn larger.
@@ -318,6 +319,7 @@ export function renderPieces(layers, state, view) {
   for (const name of SHEET) if (name !== 'places') layers[name].replaceChildren();
   layers.decals.clear();
   layers.pieces.clear();
+  layers.rings.clear();
   layers.cars.clear();
   for (const plane of layers.sky.children) plane.discard?.();
   layers.sky.clear();
@@ -374,6 +376,7 @@ export function renderPieces(layers, state, view) {
   }
   const knife = view.strikeShow?.kind === 'knife' ? view.strikeShow : null;
   for (const body of state.bodies) {
+    if (drawFallen(layers, body, body.knifed && knife?.at.q === body.q && knife.at.r === body.r ? knife.since : null)) continue;
     if (body.knifed && knife?.at.q === body.q && knife.at.r === body.r) drawBloodSpreading(layers, body, now - knife.since);
     else if (body.knifed) drawOnGround(layers, 'effect-blood-splat', body, -1, KNIFE_SPLAT.stainSize, KNIFE_SPLAT.stainOffset, { opacity: KNIFE_SPLAT.stainOpacity });
     drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, -1, MARKER.bodySize, MARKER.bodyOffset);
@@ -418,7 +421,7 @@ export function renderPieces(layers, state, view) {
   else layers.runRingsSince = null;
   if (view.chargeCue) drawChargeCue(layers, view.chargeCue, now);
   drawHintRings(layers, view.hintRings ?? [], now);
-  if (view.ghost) drawGhost(layers, view.ghost, now);
+  if (view.ghost) (walkFaint(layers, view.ghost, now) || drawGhost(layers, view.ghost, now));
   else if (layers.cueSince) layers.cueSince.ghostFor = null;
   if (view.getClear) drawGetClear(layers, view.getClear);
   // Placed from the ground at his feet, as the risk's note is: from his counter the two printed over each other.
@@ -437,6 +440,43 @@ export function renderPieces(layers, state, view) {
   if (view.chargeNote) drawChargeNote(layers, view.chargeNote);
 
   step(layers);
+}
+
+/** The fallen, where there are figures: laid on the ground, a small marker by them to point at. False where there are none. */
+function drawFallen(layers, body, knifedAt) {
+  // A patrol is two men (data/map.json).
+  const many = layers.map.enemies.find((e) => e.id === body.enemyId)?.type === 'patrol' ? 2 : 1;
+  const lying = fallen(layers.board, body, many);
+  if (!lying) return false;
+  layers.pieces.add(lying.group);
+  if (lying.stain && knifedAt !== null) layers.moving.push({ since: knifedAt, ms: KNIFE_SPLAT.ms, put: (gone) => { const k = spreadAt(gone); lying.stain.scale.set(k, 1, k); } });
+  drawOnGround(layers, body.enemyId ? 'marker-body-enemy' : 'marker-body', body, 1, FALLEN_MARK.size, FALLEN_MARK.offset);
+  return true;
+}
+
+const FALLEN_MARK = { size: 21, offset: { x: 25, y: -12 } }; // clear of the figure, at the hex's upper right
+
+/** The first move, shown to a new player: a pale figure on each hex of it in turn, as the paper board's faint counter. False with no figures. */
+function walkFaint(layers, { unit, path }, now) {
+  const man = faint(unit);
+  if (!man) return false;
+  const { stepMs, restMs } = CUE.ghost, whole = path.length * stepMs + restMs;
+  layers.cueSince ??= {};
+  if (layers.cueSince.ghostFor !== unit.id) layers.cueSince = { ...layers.cueSince, ghostFor: unit.id, ghost: now };
+  layers.rings.add(man.body); // over the colour on the ground he could reach
+  layers.moving.push({
+    since: layers.cueSince.ghost, ms: Infinity,
+    put: (gone) => {
+      // Nothing for half a step, then a hex at a time, the last through the rest.
+      const i = Math.min(path.length - 1, Math.floor((gone % whole) / stepMs - 0.5));
+      man.body.visible = i >= 0;
+      if (i < 0) return;
+      const g = layers.board.ground(path[i].q, path[i].r), from = i ? path[i - 1] : unit;
+      man.body.position.set(g.x, g.y, g.z + FORWARD);
+      man.turn(turnAlong(from, path[i]));
+    },
+  });
+  return true;
 }
 
 const SILK = { out: 2.05, size: 0.9 }; // metres toward its corner of the hex, clear of most of a man's base
@@ -523,6 +563,7 @@ const RANGE = { move: 0.55, danger: 0.46, clear: 0.55 };
 // --- men and enemies --------------------------------------------------------------
 
 function drawStanding(layers, state, view, now, drop) {
+  const heads = [];
   const standing = state.enemies.map((enemy) => ({ piece: enemy, enemy }));
   state.units.forEach((unit, i) => {
     const key = `unit:${unit.id}`;
@@ -532,7 +573,8 @@ function drawStanding(layers, state, view, now, drop) {
     }
     // Drawn alive last time and dead now: he has just been killed.
     if (unit.dead && layers.motion.has(key)) layers.deaths.set(unit.id, { since: now, q: unit.q, r: unit.r });
-    if (unit.dead) drawDeath(layers, unit, i + 1, now);
+    // Where there are figures he lies where he fell.
+    if (unit.dead && PLAIN) drawDeath(layers, unit, i + 1, now);
     layers.motion.delete(key);
   });
   // From the back row to the front, so a nearer man stands before a farther
@@ -543,50 +585,92 @@ function drawStanding(layers, state, view, now, drop) {
 
   layers.counterBoxes = [];
   for (const { piece, enemy, unit, number } of standing) {
-    // The counter stands upright on its base, facing the player. His facing is
-    // the paper counter's wedge, beside the counter: on the ground it was
-    // hidden behind him when he looked north.
-    const center = { x: 0, y: -COUNTER.drawn / 2 };
     const picked = Boolean(unit) && unit.id === state.selectedUnitId;
-    const next = enemy && view.nextFacing?.get(enemy.id);
-    const model = enemy ? figure(enemy, turnOf(enemy.facing), { nextTurn: next == null ? null : turnOf(next) }) : figure(unit, turnOfWalk(unit.trail), { picked });
-    const counter = model ? el('g', { transform: counterPlace(center) }) : enemy
-      ? drawEnemy(enemy, layers.map, enemy.id === view.hoverEnemy?.id, view.hearsIds?.has(enemy.id), view.nextFacing?.get(enemy.id), { center })
-      : drawCounter(unit, number, layers.map, unit.id === state.selectedUnitId, center);
+    const hovered = enemy ? enemy.id === view.hoverEnemy?.id : unit.id === view.hoverManId && !picked;
+    const man = figure(piece, {
+      rings: [picked && 'picked', hovered && 'hover', unit && view.aidTargetIds?.has(unit.id) && 'aid', enemy && view.hearsIds?.has(enemy.id) && 'hears'].filter(Boolean),
+      next: enemy ? view.nextFacing?.get(enemy.id) ?? null : null,
+    });
+    // Without a figure his counter stands upright on its base, facing the player. His
+    // facing is the paper counter's wedge, beside the counter: on the ground it was
+    // hidden behind him when he looked north.
+    const counter = man ? el('g', { transform: counterPlace({ x: 0, y: enemy ? MARKS_AT.enemy : MARKS_AT.man }) }) : enemy
+      ? drawEnemy(enemy, layers.map, hovered, view.hearsIds?.has(enemy.id), view.nextFacing?.get(enemy.id), { center: UPRIGHT })
+      : drawCounter(unit, number, layers.map, picked, UPRIGHT);
     if (enemy) markEnemy(layers, counter, enemy, view, now);
-    else markMan(layers, counter, unit, state, model ? { ...view, hoverManId: null } : view);
-    const mover = el('g', {});
-    if (model) mover.appendChild(enemy ? enemyPlate(enemy) : manPlate(unit, number, picked));
-    const portrait = model && unit && (picked || unit.id === view.hoverManId) ? bigFace(unit, picked) : null;
-    if (portrait) mover.appendChild(portrait);
-    mover.appendChild(counter);
+    else markMan(layers, counter, unit, state, man ? { ...view, hoverManId: null, aidTargetIds: null } : view);
+    if (man && unit) hangMarks(counter);
+    const mover = el('g', {}), shown = el('g', {}, [...(man ? [enemy ? enemyPlate(enemy) : manPlate(unit, number, picked)] : []), counter]);
+    mover.appendChild(shown);
     layers.counters.appendChild(mover);
-    const disc = model ?? base(enemy ? 'rimred' : unit.role === 'leader' ? 'rimblue' : 'rimgreen');
+    const disc = man?.body ?? base(enemy ? 'rimred' : unit.role === 'leader' ? 'rimblue' : 'rimgreen');
     layers.pieces.add(disc);
+    if (man) layers.rings.add(man.flat);
     // Still in the air: neither he nor his base is there until his canopy is down.
     const landing = drop && unit && drop.byUnit.get(unit.id);
     if (landing) {
-      appear(counter, landing, now - drop.since);
-      layers.moving.push({ since: drop.since, ms: landing.landAt, put: (gone) => { disc.visible = gone >= landing.landAt; } });
+      appear(shown, landing, now - drop.since);
+      layers.moving.push({ since: drop.since, ms: landing.landAt, put: (gone) => { disc.visible = gone >= landing.landAt; if (man) man.flat.visible = disc.visible; } });
     }
     const { foot, scale } = placeOf(layers, piece);
-    const size = COUNTER.drawn * scale;
-    layers.counterBoxes.unshift({ q: piece.q, r: piece.r, x: foot.x - size / 2, y: foot.y - size, size });
+    const touch = man ? (enemy ? TOUCH.enemy : TOUCH.man) : [[-COUNTER.drawn / 2, -COUNTER.drawn, COUNTER.drawn, COUNTER.drawn]];
+    layers.counterBoxes.unshift(...touch.map(([x, y, w, h]) => ({ q: piece.q, r: piece.r, x: foot.x + x * scale, y: foot.y + y * scale, w: w * scale, h: h * scale })));
 
     const put = (g) => {
       const at = placeAt(layers, g);
       mover.setAttribute('transform', `translate(${at.foot.x.toFixed(2)}, ${at.foot.y.toFixed(2)}) scale(${at.scale.toFixed(4)})`);
-      disc.position.set(g.x, model ? g.y : g.y + BASE.high / 2, g.z);
+      disc.position.set(g.x, man ? g.y : g.y + BASE.high / 2, g.z + (man ? FORWARD : 0));
+      man?.flat.position.copy(disc.position);
     };
     put(layers.board.ground(piece.q, piece.r));
     const journey = enemy
       ? recallTravel(layers, enemy, now, `enemy:${enemy.id}`, enemy.walked, view.garrisonShow?.msPerHex ?? GARRISON_SHOW.msPerHex.calm)
       : recallTravel(layers, unit, now, `unit:${unit.id}`, unit.trail, MOTION.travelMsPerHex);
+    const rest = enemy ? turnOf(enemy.facing) : restTurn(layers, unit, journey);
+    man?.turn(rest);
+    if (man && !piece.hidden) {
+      const g = layers.board.ground(piece.q, piece.r), [out, up] = enemy ? HEAD.enemy : HEAD.man;
+      heads.push({ ...layers.board.toSheet(g.x + out * Math.cos(rest), g.y + up, g.z + FORWARD - out * Math.sin(rest)), r: HEAD.clear * scale });
+    }
     if (journey) {
       const path = journey.path.map((h) => layers.board.ground(h.q, h.r));
-      layers.moving.push({ since: now - journey.elapsed, ms: journey.duration, put: (gone) => put(along(path, gone / journey.duration)) });
+      layers.moving.push({
+        since: now - journey.elapsed, ms: journey.duration,
+        put: (gone) => {
+          const k = gone / journey.duration, i = Math.min(path.length - 2, Math.floor(k * (path.length - 1)));
+          put(along(path, k));
+          // He looks where he is going, and at the end where the rules have him look.
+          man?.turn(k >= 1 ? rest : turnAlong(journey.path[i], journey.path[i + 1]));
+        },
+      });
     }
   }
+  clearHeads(layers, heads);
+}
+
+/** The edge of the ground he can reach is the sheet's, over everything: it fades where it would cross a man's head. */
+function clearHeads(layers, heads) {
+  if (!heads.length) return layers.reachable.removeAttribute('mask');
+  const w = layers.board.window, all = { x: w.x, y: w.y, width: w.width, height: w.height };
+  layers.reachable.append(el('mask', { id: 'nd-heads', maskUnits: 'userSpaceOnUse', ...all }, [
+    el('radialGradient', { id: 'nd-head' }, [el('stop', { offset: 0.62, 'stop-color': '#000' }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 })]),
+    el('rect', { ...all, fill: '#fff' }),
+    ...heads.map(({ x, y, r }) => el('circle', { cx: x, cy: y, r, fill: 'url(#nd-head)' })),
+  ]));
+  layers.reachable.setAttribute('mask', 'url(#nd-heads)');
+}
+const HEAD = { man: [0.7, 2.5], enemy: [0.1, 3.1], clear: 12 }; // metres before him and up; and how far round it, in a counter's units
+
+const UPRIGHT = { x: 0, y: -COUNTER.drawn / 2 }; // a counter's middle, over its foot
+const MIDDLE = 13; // ... and a figure's, in the same units
+const MARKS_AT = { man: 9, enemy: 2 }; // the middle of the counter whose corners his marks hang from: the upper ones by his head
+
+/** The way one of ours looks when still: the way he last walked, kept over the turns; before he has, toward the bridge's side. */
+function restTurn(layers, unit, journey) {
+  layers.turns ??= new Map();
+  const trail = journey?.path ?? unit.trail ?? [];
+  if (trail.length > 1) layers.turns.set(unit.id, turnAlong(...trail.slice(-2)));
+  return layers.turns.get(unit.id) ?? turnOf(3);
 }
 
 /** The point `share` (0 to 1) of the way along a path of evenly timed steps. */
@@ -748,6 +832,6 @@ export function hexAtEvent(layers, event) {
   const marked = event.target.closest?.('[data-q][data-r]');
   if (marked) return { q: Number(marked.dataset.q), r: Number(marked.dataset.r) };
   const { x, y } = sheetPoint(layers, event);
-  const piece = layers.counterBoxes.find((c) => x >= c.x && x <= c.x + c.size && y >= c.y && y <= c.y + c.size);
+  const piece = layers.counterBoxes.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
   return piece ? { q: piece.q, r: piece.r } : layers.board.hexAt(x, y);
 }

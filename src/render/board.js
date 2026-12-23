@@ -1809,6 +1809,7 @@ export function drawShot(layers, shot, now) {
       { strokeDashoffset: -(len - SHOT.dash), opacity: burst ? 1 : 0.6 },
       { strokeDashoffset: -(len - SHOT.dash), opacity: 0 },
     ], { delay, duration: SHOT.travelMs }, elapsed);
+    if (layers.lit) continue; // the light and the flame are the isometric board's own
     const flash = el('use', {
       href: '#marker-blast', x: muzzle.x - flashSize / 2, y: muzzle.y - flashSize / 2,
       width: flashSize, height: flashSize, opacity: 0,

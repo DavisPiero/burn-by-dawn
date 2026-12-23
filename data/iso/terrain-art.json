@@ -83,6 +83,8 @@
     "hedge":     { "height": 1.35, "crown": 0.75, "leaves": 0,  "leaf": 0.17, "a": "#3D4B2E", "b": "#69764A" }
   },
 
+  "_figures": "The men (men.js). of: whose figure a man of ours is, by his id, where it is not simply his role's; size: how many times life they stand, as model soldiers do (tests/iso-art.test.js looks for every figure named here, in every pose); stain: a knife's, metres across its middle.",
+  "figures": { "of": { "barrow": "scout-slight", "nunn": "gunner-heavy" }, "size": 1.75, "stain": 1.2 },
   "_materials": "c, d: two colours worn into each other. rough, metal: 0 to 1. grain: how many to the metre. bump: how deep. glow: a light of its own.",
   "materials": {
     "leafheart":{ "c": "#1E2A15", "d": "#2A381C", "rough": 1.0 },
@@ -115,6 +117,7 @@
     "rooftile": { "c": "#6F4232", "d": "#4E3A30", "rough": 0.85, "grain": 2, "bump": 0.3 },
     "oldbrick": { "c": "#6E4A3B", "d": "#54402F", "rough": 0.9, "grain": 2.5, "bump": 0.3 },
     "trousers": { "c": "#6F6444", "d": "#5D5339", "rough": 0.95, "grain": 3, "bump": 0.15 },
+    "scarf": { "c": "#6F83A0", "d": "#566A88", "rough": 0.95 },
     "leaf": { "c": "#7E9148", "d": "#66783A", "rough": 1.0 },
     "boot": { "c": "#2B241E", "d": "#3A3028", "rough": 0.7, "grain": 2, "bump": 0.1 },
     "satchel":  { "c": "#7D6846", "d": "#625136", "rough": 0.9, "grain": 4, "bump": 0.2 },

@@ -3,35 +3,31 @@
 // feet a plate with what his paper counter says. Reads state, decides nothing
 // (CLAUDE.md rule 7). The plain look and any map without figures keep counters.
 //
-// Which figure a man is comes from his role and rank, never his name (rule 6);
-// it is his plate and his portrait that say who he is.
+// Which figure a man is comes from his role and rank, or a build given him in
+// data/iso/terrain-art.json (rule 6); his plate and portrait say who he is.
+//
+// How a man shows through cover: the world is drawn first, then his flat shape
+// wherever something already stands before him, then the man himself over it,
+// and last the grass, which hides nobody.
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { NEIGHBOR_DIRS, axialToPixel } from '../hex.js';
 import { el, text } from '../render/counters.js';
-import { COUNTER, ENEMY, PALETTE, portraitId } from '../render/theme.js';
-import { UNIFORM, materialColour, painted } from './kit.js';
+import { COUNTER, ENEMY, KNIFE_SPLAT, PALETTE, SUPPRESSED, TARGET, portraitId } from '../render/theme.js';
+import { FAINT, FIGURES, UNIFORM, figureOf, materialColour, painted, silhouette } from './kit.js';
+import { GRASS_LAYER } from './leaves.js';
+import { nightly } from './shade.js';
 
-/**
- * TRIAL, for the operator's choice, and to go once it is made. `?plate=`:
- * a, name and points; b, his face beside them; c, as a, and a large face over
- * the man picked or under the mouse; d, b and c together. `?men=` is their size.
- */
-const asked = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
-const TRIAL = asked.get('plate') ?? 'd';
-const SMALL_FACE = TRIAL === 'b' || TRIAL === 'd', BIG_FACE = TRIAL === 'c' || TRIAL === 'd';
-
-const SIZE = Number(asked.get('men')) || 1.9; // times life
-const BASE = { radius: 1.6, face: 1.3, high: 0.2 };
+const SIZE = FIGURES.size;
+const BASE = { radius: 1.5, face: 1.22, high: 0.2 };
+export const FORWARD = 0.35; // metres toward the player from his hex's middle, so that the plate of a man behind clears his head
+const DRAWN = { shape: 1, man: 2 }; // after the world, before the grass (leaves.js, AFTER_MEN)
 
 const RIM = new THREE.CylinderGeometry(BASE.radius, BASE.radius + 0.08, BASE.high, 36);
 const FACE = new THREE.CylinderGeometry(BASE.face, BASE.face, 0.04, 36);
-const PICKED = new THREE.RingGeometry(BASE.radius + 0.14, BASE.radius + 0.42, 44).rotateX(-Math.PI / 2);
-const WEDGE = new THREE.Shape([[0, 0.75], [0.85, 0], [0, -0.75]].map(([x, y]) => new THREE.Vector2(x, y)));
-const POINTER = new THREE.ShapeGeometry(WEDGE).rotateX(-Math.PI / 2);
-const paints = new Map();
+const paints = new Map(), flats = new Map(), shapes = new Map();
 
-function paint(id, glow = 0.25) {
+function paint(id, glow) {
   if (!paints.has(id)) {
     const color = materialColour(id);
     paints.set(id, new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: glow }));
@@ -41,51 +37,171 @@ function paint(id, glow = 0.25) {
 
 /** Radians anticlockwise from east, as painted() turns, for one of the six ways to face. */
 export function turnOf(facing) {
-  const { x, y } = axialToPixel(NEIGHBOR_DIRS[facing].q, NEIGHBOR_DIRS[facing].r, 1);
-  return Math.atan2(-y, x);
+  return turnAlong({ q: 0, r: 0 }, NEIGHBOR_DIRS[facing]);
 }
 
-/** The way he last walked; before he has, toward the player's right, where the bridge is. */
-export function turnOfWalk(trail) {
-  if (!trail || trail.length < 2) return turnOf(3);
-  const [a, b] = trail.slice(-2).map((h) => axialToPixel(h.q, h.r, 1));
-  return Math.atan2(-(b.y - a.y), b.x - a.x);
+/** ... and for going from one hex to another. */
+export function turnAlong(a, b) {
+  const from = axialToPixel(a.q, a.r, 1), to = axialToPixel(b.q, b.r, 1);
+  return Math.atan2(from.y - to.y, to.x - from.x);
 }
 
-const figureOf = (piece) => piece.role ? (piece.leader ? 'leader' : piece.role) : piece.type;
+/** How he stands, by what has befallen him. */
+export function poseOf(piece) {
+  if (!piece.role) return piece.suppressed ? '-pinned' : '';
+  if (piece.hidden) return '-hidden';
+  return piece.hits > 0 && !piece.stabilised ? '-wounded' : '';
+}
 
-/** The figure on his base, at the origin; null where he has no model. */
-export function figure(piece, turn, { picked = false, nextTurn = null } = {}) {
-  const model = painted(figureOf(piece), { x: 0, y: 0, z: 0 }, 0, UNIFORM);
+/** A model of a man, larger than life, his feet at the origin; null where there is none. */
+function modelOf(id, skin = UNIFORM) {
+  const model = painted(id, { x: 0, y: 0, z: 0 }, 0, skin);
+  model?.scale.setScalar(SIZE);
+  return model;
+}
+
+/**
+ * The figure on his base: { body, flat, turn(radians) }, both at the origin, or null
+ * where he has no model. `flat` is what lies on the ground round him, for the
+ * overlay: the rings asked for by name, and for an enemy which way he looks.
+ */
+export function figure(piece, { rings = [], next = null } = {}) {
+  const model = modelOf(figureOf(piece) + poseOf(piece));
   if (!model) return null;
-  model.scale.setScalar(SIZE);
-  model.position.y = BASE.high;
-  model.rotation.y = turn;
-  const man = new THREE.Group();
-  const rim = new THREE.Mesh(RIM, paint(!piece.role ? 'rimred' : piece.leader ? 'rimblue' : 'rimgreen'));
-  const face = new THREE.Mesh(FACE, paint('chitpaper', 0.1));
+  const rimmed = !piece.role ? 'rimred' : piece.leader ? 'rimblue' : 'rimgreen';
+  const body = new THREE.Group(), flat = new THREE.Group();
+  const rim = new THREE.Mesh(RIM, paint(rimmed, 0.25)), face = new THREE.Mesh(FACE, paint('chitpaper', 0.1));
   rim.position.y = BASE.high / 2;
-  face.position.y = BASE.high;
+  face.position.y = model.position.y = BASE.high;
   rim.castShadow = rim.receiveShadow = face.receiveShadow = true;
-  man.add(rim, face, model);
-  if (picked) {
-    const ring = new THREE.Mesh(PICKED, paint('rimpaper', 0.9));
-    ring.position.y = BASE.high;
-    man.add(ring);
+  for (const mesh of [rim, face, ...model.children]) mesh.renderOrder = DRAWN.man;
+  for (const mesh of [...model.children]) {
+    const shape = new THREE.Mesh(mesh.geometry, silhouette(rimmed));
+    shape.renderOrder = DRAWN.shape;
+    shape.layers.set(GRASS_LAYER); // nor is it in the water's mirror
+    model.add(shape);
   }
-  if (!piece.role) {
-    man.add(pointer(turn, 'rimred', 0.6));
-    if (nextTurn !== null && nextTurn !== turn) man.add(pointer(nextTurn, 'rimpaper', 0.3));
+  body.add(rim, face, model);
+  for (const name of rings) flat.add(...ringOf(name));
+  const looks = piece.role ? null : pointer(false);
+  if (looks) {
+    flat.add(looks);
+    if (next !== null && next !== piece.facing) {
+      const then = pointer(true);
+      then.rotation.y = turnOf(next);
+      flat.add(then);
+    }
   }
-  return man;
+  return { body, flat, turn(radians) { model.rotation.y = radians; if (looks) looks.rotation.y = radians; } };
 }
 
-/** Which way an enemy looks, lying on the ground past his base. */
-function pointer(turn, id, glow) {
-  const mesh = new THREE.Mesh(POINTER, paint(id === 'rimred' ? 'rimred' : id, glow));
-  mesh.position.set(Math.cos(turn) * (BASE.radius + 0.12), BASE.high, -Math.sin(turn) * (BASE.radius + 0.12));
-  mesh.rotation.y = turn;
+// --- what lies round him, in the print's own flat colours ----------------------------------------
+
+function flatPaint(colour) {
+  if (!flats.has(colour)) flats.set(colour, new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -30 }));
+  return flats.get(colour);
+}
+
+function flatMesh(key, make, colour, order) {
+  if (!shapes.has(key)) shapes.set(key, make().rotateX(-Math.PI / 2));
+  const mesh = new THREE.Mesh(shapes.get(key), flatPaint(colour));
+  mesh.position.y = BASE.high + 0.03;
+  mesh.renderOrder = 500 + order;
   return mesh;
+}
+
+// from, wide: metres out from his base's edge. dashes: how many, or whole. As the frames and rings round the paper counters.
+const RINGS = {
+  picked: { from: 0.1, wide: 0.34, colour: PALETTE.paper, casing: PALETTE.red },
+  hover: { from: 0.1, wide: 0.26, colour: ENEMY.hoverStroke, casing: ENEMY.hoverCasing, dashes: 14 },
+  aid: { from: 0.12, wide: 0.32, colour: TARGET.stroke, casing: TARGET.casing },
+  hears: { from: 0.56, wide: 0.22, colour: TARGET.hearsStroke, casing: PALETTE.paper, dashes: 22 },
+};
+
+function ringOf(name) {
+  const { from, wide, colour, casing, dashes } = RINGS[name], inner = BASE.radius + from;
+  const band = (a, b) => () => new THREE.RingGeometry(a, b, 56);
+  const dashed = () => {
+    const at = [], step = (2 * Math.PI) / dashes, n = 4;
+    for (let i = 0; i < dashes; i++) {
+      for (let k = 0; k < n; k++) {
+        const [a, b] = [k, k + 1].map((x) => (i + (0.62 * x) / n) * step), p = (r, t) => [r * Math.cos(t), r * Math.sin(t), 0];
+        at.push(...p(inner, a), ...p(inner + wide, a), ...p(inner + wide, b), ...p(inner, a), ...p(inner + wide, b), ...p(inner, b));
+      }
+    }
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  };
+  return [flatMesh(`${name}/casing`, band(inner - 0.09, inner + wide + 0.09), casing, 0), flatMesh(name, dashes ? dashed : band(inner, inner + wide), colour, 1)];
+}
+
+/** Which way an enemy looks: a red arrowhead past his base; which way he will next turn, a pale one edged in red. */
+function pointer(next) {
+  const head = (grow) => () => {
+    const x = BASE.radius + 0.1, w = 0.72;
+    return new THREE.ShapeGeometry(new THREE.Shape([[x - grow, w + grow * 1.7], [x + 0.95 + grow * 1.6, 0], [x - grow, -w - grow * 1.7]].map(([a, b]) => new THREE.Vector2(a, b))));
+  };
+  const group = new THREE.Group();
+  group.add(flatMesh('looks/edge', head(0.13), next ? ENEMY.facingFill : PALETTE.paper, next ? 2 : 4), flatMesh('looks', head(0), next ? PALETTE.paper : ENEMY.facingFill, next ? 3 : 5));
+  return group;
+}
+
+// --- the fallen, and a figure that is only an idea --------------------------------------------------
+
+const FALLEN = { x: 0.2, z: 0.95 }; // metres from the hex's middle, so that a man standing there is seen
+
+/** Those who fell in a hex, laid on its ground: { group, stain }, `stain` only where a knife did it; null with no model. */
+export function fallen(board, body, many = 1) {
+  const g = board.ground(body.q, body.r), group = new THREE.Group();
+  for (let i = 0; i < many; i++) {
+    const model = modelOf(body.enemyId ? 'fallen-enemy' : 'fallen');
+    if (!model) return null;
+    const x = FALLEN.x + i * 0.5, z = FALLEN.z - i * 1.9;
+    model.position.set(g.x + x, board.lie(g, x, z), g.z + z);
+    // Each lies his own way, the same every time.
+    model.rotation.y = ((body.q * 7 + body.r * 13 + i * 5) % 12) * 0.12 - 0.7 + i * 2.6;
+    for (const mesh of model.children) mesh.renderOrder = DRAWN.man;
+    group.add(model);
+  }
+  let stain = null;
+  if (body.knifed) {
+    stain = new THREE.Mesh(STAIN(), BLOOD());
+    stain.position.set(g.x + FALLEN.x + 0.5, board.lie(g, FALLEN.x + 0.5, FALLEN.z) + 0.05, g.z + FALLEN.z);
+    stain.receiveShadow = true;
+    group.add(stain);
+  }
+  return { group, stain };
+}
+
+/** How far a stain has spread, 0 to 1, so many milliseconds after the knife. */
+export function spreadAt(elapsed) {
+  const k = Math.min(1, elapsed / (KNIFE_SPLAT.ms * KNIFE_SPLAT.spreadShare));
+  return KNIFE_SPLAT.fromScale + (1 - KNIFE_SPLAT.fromScale) * (1 - (1 - k) ** 3);
+}
+
+function STAIN() {
+  if (!shapes.has('stain')) {
+    const n = 40, edge = Array.from({ length: n }, (_, i) => {
+      const a = (2 * Math.PI * i) / n, r = FIGURES.stain * (1 + 0.16 * Math.sin(3 * a + 1) + 0.1 * Math.sin(7 * a) + 0.06 * Math.sin(13 * a + 2));
+      return new THREE.Vector2(r * Math.cos(a), 0.8 * r * Math.sin(a));
+    });
+    shapes.set('stain', new THREE.ShapeGeometry(new THREE.Shape(edge)).rotateX(-Math.PI / 2));
+  }
+  return shapes.get('stain');
+}
+
+function BLOOD() {
+  if (!paints.has('blood')) paints.set('blood', nightly(new THREE.MeshLambertMaterial({ color: materialColour('blood'), transparent: true, opacity: 0.86, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -20 })));
+  return paints.get('blood');
+}
+
+/** A man as a faint figure, with no base: { body, turn }, or null. */
+export function faint(unit) {
+  const model = modelOf(figureOf(unit), FAINT);
+  if (!model) return null;
+  const body = new THREE.Group();
+  for (const mesh of model.children) { mesh.castShadow = false; mesh.renderOrder = 900; }
+  body.add(model);
+  return { body, turn(radians) { model.rotation.y = radians; } };
 }
 
 // --- plates, in the counters' own units: COUNTER.drawn is four fifths of a hex ---------------
@@ -95,10 +211,10 @@ const PLATE = { wide: 72, name: 14.5, points: 8.5, top: 3.5, letter: 12.5, face:
 const dot = (cx, cy, r, attrs) => el('circle', { cx, cy, r, ...attrs });
 const box = (x, y, width, height, attrs) => el('rect', { x, y, width, height, ...attrs });
 
-/** One of ours: his number, his name, his points and charges; (0, 0) is the middle of his base. */
+/** One of ours: his face, his number, his name, his points and charges; (0, 0) is the middle of his base. */
 export function manPlate(unit, number, picked) {
   const { wide, name, points, top, face } = PLATE, right = wide / 2, high = name + points;
-  const left = SMALL_FACE ? -wide / 2 + face : -wide / 2;
+  const left = -wide / 2 + face;
   const edge = picked ? COUNTER.selectedStroke : unit.ap === 0 ? COUNTER.spentEdge : PALETTE.ink, line = picked ? 3 : 1.6;
   const g = el('g', {}, [
     box(left, top, right - left, high, { fill: PALETTE.ink }),
@@ -117,32 +233,42 @@ export function manPlate(unit, number, picked) {
   }
   for (let i = 0; i < unit.charges; i++) g.append(dot(right - 5 - i * 7.4, y, 3, { fill: COUNTER.chargeDots.fill, stroke: PALETTE.paper, 'stroke-width': 0.9 }));
   g.append(box(left, top, right - left, high, { rx: 1, fill: 'none', stroke: edge, 'stroke-width': line }));
-  if (SMALL_FACE) {
-    const at = [-wide / 2, top + high - face, face, face];
-    g.append(box(...at, { fill: PALETTE.leader }), el('use', { href: `#${portraitId(unit.id, 'chip')}`, x: at[0], y: at[1], width: face, height: face }),
-      box(...at, { rx: 1, fill: 'none', stroke: edge, 'stroke-width': line }));
-  }
+  const at = [-wide / 2, top + high - face, face, face];
+  g.append(box(...at, { fill: PALETTE.leader }), el('use', { href: `#${portraitId(unit.id, 'chip')}`, x: at[0], y: at[1], width: face, height: face }),
+    box(...at, { rx: 1, fill: 'none', stroke: edge, 'stroke-width': line }));
   return g;
 }
 
-/** An enemy: what he is. */
+/** An enemy: what he is, and whether he is pinned. */
 export function enemyPlate(enemy) {
   const label = (enemy.counterLabel ?? enemy.typeLabel).toUpperCase(), wide = 46, high = 12.5;
+  const top = PLATE.top + 6, line = (y, w, h, fill, edge, words, most) => [
+    box(-w / 2, y, w, h, { rx: 1, fill, stroke: edge, 'stroke-width': 1.8 }),
+    text(words, { x: 0, y: y + h / 2 + 0.7, 'font-size': Math.min(most, (w - 4) / (words.length * COUNTER.nameAspect)).toFixed(2), 'font-weight': 'bold', fill: PALETTE.paper }),
+  ];
   return el('g', {}, [
-    box(-wide / 2, PLATE.top + 6, wide, high, { rx: 1, fill: PALETTE.ink, stroke: ENEMY.facingFill, 'stroke-width': 1.8 }),
-    text(label, { x: 0, y: PLATE.top + 6 + high / 2 + 0.7, 'font-size': Math.min(10.5, (wide - 4) / (label.length * COUNTER.nameAspect)).toFixed(2), 'font-weight': 'bold', fill: PALETTE.paper }),
+    ...line(top, wide, high, PALETTE.ink, ENEMY.facingFill, label, 10.5),
+    ...(enemy.suppressed ? line(top + high, 66, 11.5, SUPPRESSED.band, SUPPRESSED.bandStroke, 'SUPPRESSED', 9.5) : []),
   ]);
 }
 
-/** His face, large, over his head: the man picked, or the one under the mouse. */
-export function bigFace(unit, picked) {
-  if (!BIG_FACE) return null;
-  const wide = 50, y = -108, edge = picked ? COUNTER.selectedStroke : PALETTE.ink;
-  const at = { x: -wide / 2, y, width: wide, height: wide };
-  return el('g', {}, [
-    el('path', { d: `M-6 ${y + wide} L0 ${y + wide + 8} L6 ${y + wide} Z`, fill: edge }),
-    el('rect', { ...at, rx: 3, fill: PALETTE.leader }), el('use', { href: `#${portraitId(unit.id, 'chip')}`, ...at }),
-    el('rect', { ...at, rx: 3, fill: 'none', stroke: PALETTE.paper, 'stroke-width': 5 }),
-    el('rect', { x: at.x - 2, y: y - 2, width: wide + 4, height: wide + 4, rx: 4, fill: 'none', stroke: edge, 'stroke-width': 2.4 }),
-  ]);
+/**
+ * The marks markMan() has put on a man, for a counter's corners, moved to hang by a
+ * figure: what was at the head comes down beside it, clear of the plate behind him; what
+ * was at the foot comes up clear of his own; and the sights go to his chest.
+ */
+export function hangMarks(marks) {
+  for (const node of marks.children) {
+    if (node.tagName === 'g') node.setAttribute('transform', 'translate(0 -19)');
+    else {
+      const y = Number(node.getAttribute('y'));
+      node.setAttribute('y', y > 20 ? y - 31 : y < 0 ? y + 15 : y);
+    }
+  }
 }
+
+/** What of him the mouse can be on, about his base's middle: [x, y, wide, high], the plate first. */
+export const TOUCH = {
+  man: [[-PLATE.wide / 2, PLATE.top - 4, PLATE.wide, 27], [-20, -32, 40, 40]],
+  enemy: [[-24, PLATE.top + 5, 48, 14], [-20, -38, 40, 48]],
+};

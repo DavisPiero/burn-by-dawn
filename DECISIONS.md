@@ -191,3 +191,8 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | Our men are hunched, as they sneak; sentries and patrols stand upright: the operator's
 2026-12-23 | i5 | The men have a master of their own, men.blend, not France's, so that later missions can use them
 2026-12-23 | i5 | Uniforms are lit about twice as bright as the land's pieces, over a pale disc: at the pieces' own light the men were black shapes
+2026-12-23 | i5 | Plate B, his face always beside his name: the operator's pick of four; the large face over a man is gone, as it hid hexes and men
+2026-12-23 | i5 | Nunn is bigger and heavier than the rest, Barrow smaller and skinnier: the operator's. Which man has which build is data, by id
+2026-12-23 | i5 | Men 1.75 times life size, not the stills' 1.9, and set toward the player in their hex, so that plates clear the heads in front of them
+2026-12-23 | i5 | The move outline fades round a man's head: drawn over the figures, it cut heads off
+2026-12-23 | i5 | A shot's light is a third as strong: over a man's pale disc the old one was a white blank

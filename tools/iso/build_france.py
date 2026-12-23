@@ -1559,7 +1559,7 @@ def main():
     made = []
     for name, make in PIECES.items():
         old = bpy.data.collections.get(name)
-        if old and name not in remake:
+        if old and name not in remake and remake != ["all"]:
             continue
         if old:
             for ob in list(old.objects):

@@ -391,7 +391,7 @@ comes after the current milestone is in `ROADMAP.md`.
 
 ### Current
 
-**I5, the France kit**; part 1 of 3, the land, signed off 22 Dec 2026; part 2, what stands on it, signed off 23 Dec 2026; part 3, the men, is next (I4, the iso board's light, signed off 22 Dec 2026):
+**I5, the France kit**; part 1 of 3, the land, signed off 22 Dec 2026; part 2, what stands on it, signed off 23 Dec 2026; part 3, the men, is built and waits for sign-off (I4, the iso board's light, signed off 22 Dec 2026):
 the isometric view's next phase (`ART-ISO.md`; phases I0 to I7 in `ROADMAP.md`, each signed off before the next). The milestones before are in `MILESTONES.md`. v1.0 is tagged.
 
 ### Done

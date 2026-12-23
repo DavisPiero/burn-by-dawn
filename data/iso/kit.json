@@ -326,89 +326,383 @@
       }
     },
     "men": {
+      "fallen": {
+        "file": "assets/iso/men/fallen.glb",
+        "from": [
+          -1.18,
+          -0.07,
+          -0.88
+        ],
+        "to": [
+          0.77,
+          0.41,
+          0.74
+        ],
+        "triangles": 3150
+      },
+      "fallen-enemy": {
+        "file": "assets/iso/men/fallen-enemy.glb",
+        "from": [
+          -1.18,
+          -0.12,
+          -0.88
+        ],
+        "to": [
+          0.77,
+          0.52,
+          0.74
+        ],
+        "triangles": 2570
+      },
       "gunner": {
         "file": "assets/iso/men/gunner.glb",
         "from": [
-          -0.52,
-          -0.01,
-          -0.36
+          -0.44,
+          -0.0,
+          -0.43
         ],
         "to": [
-          1.16,
-          1.62,
-          0.42
+          1.05,
+          1.59,
+          0.48
         ],
-        "triangles": 1968
+        "triangles": 3590
+      },
+      "gunner-heavy": {
+        "file": "assets/iso/men/gunner-heavy.glb",
+        "from": [
+          -0.51,
+          -0.0,
+          -0.49
+        ],
+        "to": [
+          1.14,
+          1.72,
+          0.54
+        ],
+        "triangles": 3470
+      },
+      "gunner-heavy-hidden": {
+        "file": "assets/iso/men/gunner-heavy-hidden.glb",
+        "from": [
+          -1.4,
+          -0.18,
+          -0.62
+        ],
+        "to": [
+          1.44,
+          0.77,
+          0.54
+        ],
+        "triangles": 3470
+      },
+      "gunner-heavy-wounded": {
+        "file": "assets/iso/men/gunner-heavy-wounded.glb",
+        "from": [
+          -0.59,
+          -0.07,
+          -0.52
+        ],
+        "to": [
+          1.01,
+          1.32,
+          0.59
+        ],
+        "triangles": 3510
+      },
+      "gunner-hidden": {
+        "file": "assets/iso/men/gunner-hidden.glb",
+        "from": [
+          -1.3,
+          -0.12,
+          -0.54
+        ],
+        "to": [
+          1.33,
+          0.57,
+          0.48
+        ],
+        "triangles": 3590
+      },
+      "gunner-wounded": {
+        "file": "assets/iso/men/gunner-wounded.glb",
+        "from": [
+          -0.5,
+          -0.06,
+          -0.46
+        ],
+        "to": [
+          0.94,
+          1.23,
+          0.55
+        ],
+        "triangles": 3630
+      },
+      "jumper": {
+        "file": "assets/iso/men/jumper.glb",
+        "from": [
+          -0.34,
+          -0.02,
+          -0.49
+        ],
+        "to": [
+          0.25,
+          1.86,
+          0.49
+        ],
+        "triangles": 3086
       },
       "leader": {
         "file": "assets/iso/men/leader.glb",
         "from": [
-          -0.52,
-          -0.01,
-          -0.34
+          -0.44,
+          -0.0,
+          -0.43
         ],
         "to": [
-          0.82,
-          1.62,
-          0.4
+          0.7,
+          1.59,
+          0.48
         ],
-        "triangles": 2300
+        "triangles": 3826
+      },
+      "leader-hidden": {
+        "file": "assets/iso/men/leader-hidden.glb",
+        "from": [
+          -1.3,
+          -0.11,
+          -0.54
+        ],
+        "to": [
+          0.96,
+          0.54,
+          0.48
+        ],
+        "triangles": 3826
+      },
+      "leader-wounded": {
+        "file": "assets/iso/men/leader-wounded.glb",
+        "from": [
+          -0.5,
+          -0.08,
+          -0.46
+        ],
+        "to": [
+          0.56,
+          1.23,
+          0.54
+        ],
+        "triangles": 3866
       },
       "patrol": {
         "file": "assets/iso/men/patrol.glb",
         "from": [
-          -0.43,
+          -0.44,
           -0.01,
-          -0.72
+          -0.79
         ],
         "to": [
-          0.75,
+          0.76,
           1.94,
-          0.75
+          0.82
         ],
-        "triangles": 2392
+        "triangles": 3724
+      },
+      "patrol-pinned": {
+        "file": "assets/iso/men/patrol-pinned.glb",
+        "from": [
+          -0.7,
+          -0.1,
+          -0.81
+        ],
+        "to": [
+          1.07,
+          1.09,
+          0.87
+        ],
+        "triangles": 5140
+      },
+      "reserve": {
+        "file": "assets/iso/men/reserve.glb",
+        "from": [
+          -0.52,
+          -0.01,
+          -0.96
+        ],
+        "to": [
+          0.96,
+          1.94,
+          0.93
+        ],
+        "triangles": 5546
+      },
+      "reserve-pinned": {
+        "file": "assets/iso/men/reserve-pinned.glb",
+        "from": [
+          -0.78,
+          -0.1,
+          -1.01
+        ],
+        "to": [
+          1.27,
+          1.09,
+          0.98
+        ],
+        "triangles": 7710
       },
       "sapper": {
         "file": "assets/iso/men/sapper.glb",
         "from": [
-          -0.52,
-          -0.01,
-          -0.34
+          -0.48,
+          -0.0,
+          -0.42
         ],
         "to": [
-          0.82,
-          1.62,
-          0.4
+          0.69,
+          1.58,
+          0.47
         ],
-        "triangles": 2088
+        "triangles": 3590
+      },
+      "sapper-hidden": {
+        "file": "assets/iso/men/sapper-hidden.glb",
+        "from": [
+          -1.29,
+          -0.1,
+          -0.53
+        ],
+        "to": [
+          0.95,
+          0.72,
+          0.47
+        ],
+        "triangles": 3590
+      },
+      "sapper-wounded": {
+        "file": "assets/iso/men/sapper-wounded.glb",
+        "from": [
+          -0.56,
+          -0.08,
+          -0.45
+        ],
+        "to": [
+          0.55,
+          1.21,
+          0.53
+        ],
+        "triangles": 3630
       },
       "scout": {
         "file": "assets/iso/men/scout.glb",
         "from": [
-          -0.52,
-          -0.01,
-          -0.34
+          -0.44,
+          -0.0,
+          -0.42
         ],
         "to": [
-          1.09,
-          1.69,
-          0.39
+          1.0,
+          1.61,
+          0.47
         ],
-        "triangles": 2112
+        "triangles": 3258
+      },
+      "scout-hidden": {
+        "file": "assets/iso/men/scout-hidden.glb",
+        "from": [
+          -1.31,
+          -0.1,
+          -0.54
+        ],
+        "to": [
+          1.28,
+          0.55,
+          0.47
+        ],
+        "triangles": 3258
+      },
+      "scout-slight": {
+        "file": "assets/iso/men/scout-slight.glb",
+        "from": [
+          -0.4,
+          -0.0,
+          -0.37
+        ],
+        "to": [
+          0.91,
+          1.69,
+          0.42
+        ],
+        "triangles": 3582
+      },
+      "scout-slight-hidden": {
+        "file": "assets/iso/men/scout-slight-hidden.glb",
+        "from": [
+          -1.2,
+          -0.06,
+          -0.49
+        ],
+        "to": [
+          1.17,
+          0.71,
+          0.42
+        ],
+        "triangles": 3582
+      },
+      "scout-slight-wounded": {
+        "file": "assets/iso/men/scout-slight-wounded.glb",
+        "from": [
+          -0.46,
+          -0.02,
+          -0.4
+        ],
+        "to": [
+          0.81,
+          1.35,
+          0.5
+        ],
+        "triangles": 3622
+      },
+      "scout-wounded": {
+        "file": "assets/iso/men/scout-wounded.glb",
+        "from": [
+          -0.5,
+          -0.02,
+          -0.45
+        ],
+        "to": [
+          0.89,
+          1.24,
+          0.55
+        ],
+        "triangles": 3298
       },
       "sentry": {
         "file": "assets/iso/men/sentry.glb",
         "from": [
-          -0.27,
+          -0.28,
           -0.01,
-          -0.39
+          -0.45
         ],
         "to": [
-          0.61,
+          0.62,
           1.94,
-          0.38
+          0.45
         ],
-        "triangles": 1232
+        "triangles": 1902
+      },
+      "sentry-pinned": {
+        "file": "assets/iso/men/sentry-pinned.glb",
+        "from": [
+          -0.52,
+          -0.1,
+          -0.47
+        ],
+        "to": [
+          0.93,
+          1.09,
+          0.49
+        ],
+        "triangles": 2570
       }
     }
   }

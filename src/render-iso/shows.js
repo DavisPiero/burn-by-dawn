@@ -59,8 +59,9 @@ export function flyDrop(layers, show, timeline) {
         const down = Math.max(0, (elapsed - t.landAt) / DROP_SHOW.collapseMs);
         chute.visible = open > 0 && down < 1;
         chute.position.set(from.x + (to.x - from.x) * fall, HIGH - 1 + (to.y - HIGH + 1) * fall, from.z + (to.z - from.z) * fall);
-        chute.dome.scale.set(0.3 + 0.7 * open, Math.max(0.05, (0.3 + 0.7 * open) * (1 - down)), 0.3 + 0.7 * open);
-        chute.dome.position.y = 4.2 * (1 - down) + 0.1;
+        const wide = chute.size * (0.3 + 0.7 * open);
+        chute.dome.scale.set(wide, Math.max(0.05, wide * (1 - down)), wide);
+        chute.dome.position.y = chute.high * (1 - down) + 0.1;
         chute.man.visible = down === 0;
       },
     });

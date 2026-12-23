@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3's stills wait for the operator's pick.
+Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3, the men, is built and waits for sign-off.
 
 ## Where we are
 
@@ -30,18 +30,17 @@ Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3's stills w
 
 ## Next
 
-1. **I5 part 3, the men and the bodies** (`ART-ISO.md`, The France kit), on `i5-france-men`, plan agreed. **Step 1 is done and waits for the
-   operator's pick**: rough figures on the real board, and four plates (`?plate=a` to `d` with `?skin=iso`; stills in `Claude outputs/i5_men/`).
-   Then: finish the figures and poses; then rings, wedges, silhouettes, bodies, clicks. The trial switch in `src/render-iso/men.js` goes once it is picked.
-   When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
-2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
+1. **I5 part 3, the men and the bodies**, on `i5-france-men`, is built and **waits for the operator's sign-off**. Not merged, not pushed.
+   Stills: `Claude outputs/i5_men/final_*.jpg`. Then I6, animation. When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
+2. A man against bare ground is low in contrast (1.3 to 2.2:1); against the pale disc he stands on, 2.7 to 4.5:1.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
 
 ## Open with the operator
 
-0. **Guesses in I5 part 3, step 1:** men 1.9 times life size; our men's uniforms lit brighter than the land; a pale disc under each; a white
-   ring round the man picked; a hollow pale wedge for an enemy's next facing; his role is told by his figure, not his plate.
+0. **Guesses in I5 part 3:** men 1.75 times life size, uniforms brighter than the land, a pale disc under each; a man still looks where he last
+   walked; hidden shows before wounded; the move outline fades round heads; a patrol's body is two men; the first move's hint a flat pale figure;
+   gunfire's light a third as strong; his role told by his figure, not his plate. **Not seen in it:** a night played to its end, a slower machine.
 0. **Guesses in I5 part 2, its finish**, kept unless changed: where the three cards stand and their size (7 m by 2.15); sparks finer and more orange than
    first drawn; all three of the exchange's lines part at one cut, as on paper; the score reads "Telephone Exchange: line cut".
 0. **Guesses in I5 part 2:** the west pier is the one that breaks; a set charge shows a satchel; the board no wider than 1.92 to 1;
