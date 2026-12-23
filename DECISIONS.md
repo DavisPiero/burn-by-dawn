@@ -196,3 +196,4 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | Men 1.75 times life size, not the stills' 1.9, and set toward the player in their hex, so that plates clear the heads in front of them
 2026-12-23 | i5 | The move outline fades round a man's head: drawn over the figures, it cut heads off
 2026-12-23 | i5 | A shot's light is a third as strong: over a man's pale disc the old one was a white blank
+2026-12-23 | i5 | I5 part 3, the men, signed off by the operator, and I5 with it; its guesses stay listed in STATE.md until confirmed

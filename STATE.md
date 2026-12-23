@@ -4,11 +4,11 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3, the men, is built and waits for sign-off.
+Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3, the men, too. I5 is done; I6 is next.
 
 ## Where we are
 
-- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3, I4 and I5 parts 1 and 2.** On paper the game looks and plays as M62; the finished iso look
+- **`main` is M62 plus I0, I0b, I3b, I1, I2, I3, I4 and I5.** On paper the game looks and plays as M62; the finished iso look
   is still only stills (`tools/lookdev/`). **France at night** (`Claude outputs/i3b_maps/france_after.jpg`) is the frame I4 is
   judged against.
 - **I1** (merged): the game asks the board for everything through one list of calls (ART-ISO.md, The board contract).
@@ -25,13 +25,13 @@ Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3, the men, 
 - **I5 part 1, the land** (merged): France's ground rolls, with banks, worn roads, field patches, leafy
   trees, flowing hedges, grass and reeds, grown from the map.
   Paper (at the drop), `?light=plain` (after the landing) and the bot's numbers match main's. Before and after: `Claude outputs/i5_land/`.
-- **I5 part 2, what stands on it** (merged): every piece for France is a Blender model, with wrecks; only the men are still
-  counters. The iso board fills the window's width and is chosen from the cards; the train stops short of a damaged bridge.
+- **I5 part 2, what stands on it** (merged): every piece for France is a Blender model, with wrecks. The iso board fills the window's width and is chosen from the cards; the train stops short of a damaged bridge.
+- **I5 part 3, the men** (merged): figures with poses, plates with faces, rings and facing marks on the ground, shapes through cover,
+  bodies. Paper and the plain look draw as main's did. Stills: `Claude outputs/i5_men/final_*.jpg`.
 
 ## Next
 
-1. **I5 part 3, the men and the bodies**, on `i5-france-men`, is built and **waits for the operator's sign-off**. Not merged, not pushed.
-   Stills: `Claude outputs/i5_men/final_*.jpg`. Then I6, animation. When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
+1. **I6, animation** (`ROADMAP.md`): plan it and wait for the go-ahead. Men still slide from hex to hex, and a man killed is just found lying. When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. A man against bare ground is low in contrast (1.3 to 2.2:1); against the pale disc he stands on, 2.7 to 4.5:1.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
    end's rising ground is hard to see against the crags.
