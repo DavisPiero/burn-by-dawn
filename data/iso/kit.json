@@ -324,6 +324,92 @@
         ],
         "triangles": 7890
       }
+    },
+    "men": {
+      "gunner": {
+        "file": "assets/iso/men/gunner.glb",
+        "from": [
+          -0.52,
+          -0.01,
+          -0.36
+        ],
+        "to": [
+          1.16,
+          1.62,
+          0.42
+        ],
+        "triangles": 1968
+      },
+      "leader": {
+        "file": "assets/iso/men/leader.glb",
+        "from": [
+          -0.52,
+          -0.01,
+          -0.34
+        ],
+        "to": [
+          0.82,
+          1.62,
+          0.4
+        ],
+        "triangles": 2300
+      },
+      "patrol": {
+        "file": "assets/iso/men/patrol.glb",
+        "from": [
+          -0.43,
+          -0.01,
+          -0.72
+        ],
+        "to": [
+          0.75,
+          1.94,
+          0.75
+        ],
+        "triangles": 2392
+      },
+      "sapper": {
+        "file": "assets/iso/men/sapper.glb",
+        "from": [
+          -0.52,
+          -0.01,
+          -0.34
+        ],
+        "to": [
+          0.82,
+          1.62,
+          0.4
+        ],
+        "triangles": 2088
+      },
+      "scout": {
+        "file": "assets/iso/men/scout.glb",
+        "from": [
+          -0.52,
+          -0.01,
+          -0.34
+        ],
+        "to": [
+          1.09,
+          1.69,
+          0.39
+        ],
+        "triangles": 2112
+      },
+      "sentry": {
+        "file": "assets/iso/men/sentry.glb",
+        "from": [
+          -0.27,
+          -0.01,
+          -0.39
+        ],
+        "to": [
+          0.61,
+          1.94,
+          0.38
+        ],
+        "triangles": 1232
+      }
     }
   }
 }

@@ -1576,4 +1576,5 @@ def main():
     print("made", ", ".join(made) or "nothing: every piece is in the master already")
 
 
-main()
+if __name__ == "__main__":  # build_men.py borrows the tools above
+    main()

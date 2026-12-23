@@ -33,7 +33,7 @@ async function loadPainted() {
   const [{ theatres }, { GLTFLoader }] = await Promise.all([loadJson('data/iso/kit.json'), import('../../vendor/three-addons/GLTFLoader.js')]);
   const loader = new GLTFLoader();
   // France's alone until the other maps have theirs (I7).
-  const got = await Promise.all(Object.entries(theatres.france).map(async ([id, { file }]) => {
+  const got = await Promise.all(Object.entries({ ...theatres.france, ...theatres.men }).map(async ([id, { file }]) => {
     try {
       return [id, dress((await loader.loadAsync(file)).scene, ART.materials)];
     } catch (error) {
@@ -45,10 +45,10 @@ async function loadPainted() {
 }
 
 /** A painted model at (x, y, z), turned `turn` radians anticlockwise from facing east, or null where there is none. */
-export function painted(id, { x, y, z }, turn = 0) {
+export function painted(id, { x, y, z }, turn = 0, skin = SURFACE) {
   if (!PAINTED.has(id)) return null;
   const { body, lamps } = PAINTED.get(id), group = new THREE.Group();
-  const solid = new THREE.Mesh(body, SURFACE);
+  const solid = new THREE.Mesh(body, skin);
   solid.castShadow = solid.receiveShadow = true;
   group.add(solid);
   if (lamps) group.add(new THREE.Mesh(lamps, GLOW));
@@ -214,6 +214,8 @@ const inHour = (material) => (PLAIN ? material : nightly(material));
 const LIT = inHour(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const SURFACE = surface(LIGHT.kit);
+/** The men's: the same, with more light in it, as dark men on dark grass are lost (ART-ISO.md, the pieces' own soft light). */
+export const UNIFORM = PLAIN ? SURFACE : surface(LIGHT.men);
 
 /** How brightly windows and lamps burn, over the page's own white: past 1 they glow (finish.js). */
 export function lampStrength(k) {

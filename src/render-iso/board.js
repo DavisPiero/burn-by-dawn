@@ -23,7 +23,7 @@ import {
   drawRisk, drawRoute, drawScorches, drawSelectCue, drawShot, drawSites, drawSpeech, drawTargetRings, drawTargets, drawThrow, drawWatch, dropTimeline, markEnemy, markMan,
   recallTrain, recallTravel, trainJourney,
 } from '../render/board.js';
-import { drawCounter, drawEnemy, el } from '../render/counters.js';
+import { counterPlace, drawCounter, drawEnemy, el } from '../render/counters.js';
 import { COUNTER, CUE, GARRISON_SHOW, KNIFE_SPLAT, MARKER, MOTION, PALETTE, PATH, PLACE, SELECTION, SHOT, TRAIN, VISION } from '../render/theme.js';
 import { HEX, createView } from './camera.js';
 import { Decals } from './decals.js';
@@ -33,6 +33,7 @@ import { Baker, LIGHT, NIGHT, PLAIN, TORCH, cameraSetting, lampsOf, lying, mater
 import { createFinish } from './finish.js';
 import { createLight } from './light.js';
 import { flyDrop, flyGhosts, flyPast } from './shows.js';
+import { bigFace, enemyPlate, figure, manPlate, turnOf, turnOfWalk } from './men.js';
 import { buildMarks } from './marks.js';
 import { buildWater } from './water.js';
 
@@ -546,15 +547,21 @@ function drawStanding(layers, state, view, now, drop) {
     // the paper counter's wedge, beside the counter: on the ground it was
     // hidden behind him when he looked north.
     const center = { x: 0, y: -COUNTER.drawn / 2 };
-    const counter = enemy
+    const picked = Boolean(unit) && unit.id === state.selectedUnitId;
+    const next = enemy && view.nextFacing?.get(enemy.id);
+    const model = enemy ? figure(enemy, turnOf(enemy.facing), { nextTurn: next == null ? null : turnOf(next) }) : figure(unit, turnOfWalk(unit.trail), { picked });
+    const counter = model ? el('g', { transform: counterPlace(center) }) : enemy
       ? drawEnemy(enemy, layers.map, enemy.id === view.hoverEnemy?.id, view.hearsIds?.has(enemy.id), view.nextFacing?.get(enemy.id), { center })
       : drawCounter(unit, number, layers.map, unit.id === state.selectedUnitId, center);
     if (enemy) markEnemy(layers, counter, enemy, view, now);
-    else markMan(layers, counter, unit, state, view);
+    else markMan(layers, counter, unit, state, model ? { ...view, hoverManId: null } : view);
     const mover = el('g', {});
+    if (model) mover.appendChild(enemy ? enemyPlate(enemy) : manPlate(unit, number, picked));
+    const portrait = model && unit && (picked || unit.id === view.hoverManId) ? bigFace(unit, picked) : null;
+    if (portrait) mover.appendChild(portrait);
     mover.appendChild(counter);
     layers.counters.appendChild(mover);
-    const disc = base(enemy ? 'rimred' : unit.role === 'leader' ? 'rimblue' : 'rimgreen');
+    const disc = model ?? base(enemy ? 'rimred' : unit.role === 'leader' ? 'rimblue' : 'rimgreen');
     layers.pieces.add(disc);
     // Still in the air: neither he nor his base is there until his canopy is down.
     const landing = drop && unit && drop.byUnit.get(unit.id);
@@ -569,7 +576,7 @@ function drawStanding(layers, state, view, now, drop) {
     const put = (g) => {
       const at = placeAt(layers, g);
       mover.setAttribute('transform', `translate(${at.foot.x.toFixed(2)}, ${at.foot.y.toFixed(2)}) scale(${at.scale.toFixed(4)})`);
-      disc.position.set(g.x, g.y + BASE.high / 2, g.z);
+      disc.position.set(g.x, model ? g.y : g.y + BASE.high / 2, g.z);
     };
     put(layers.board.ground(piece.q, piece.r));
     const journey = enemy

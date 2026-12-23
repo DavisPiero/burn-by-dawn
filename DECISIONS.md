@@ -187,3 +187,7 @@ Format: `YYYY-MM-DD | M<n> | decision — reason`
 2026-12-23 | i5 | Sparks had never shown, as a card drawn along its flight turns its back; mended, then made finer, as at their written size they were white sticks
 2026-12-23 | i5 | The cards are painted from theme.js's colours and letter onto a canvas, not from the stamp's sprite: a sprite in an image cannot use the page's font
 2026-12-23 | i5 | I5 part 2, what stands on France's land, signed off by the operator; its guesses stay listed in STATE.md until confirmed
+2026-12-23 | i5 | Four figures for six men, by role and rank; who a man is comes from his face and name on the board, as clearly as his counter told it: the operator's
+2026-12-23 | i5 | Our men are hunched, as they sneak; sentries and patrols stand upright: the operator's
+2026-12-23 | i5 | The men have a master of their own, men.blend, not France's, so that later missions can use them
+2026-12-23 | i5 | Uniforms are lit about twice as bright as the land's pieces, over a pale disc: at the pieces' own light the men were black shapes

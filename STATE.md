@@ -4,7 +4,7 @@ The short version of where the project stands. Rewritten at the end of every ses
 keep it under a page. SPEC.md says how the game works, ROADMAP.md says what comes after
 and why, DECISIONS.md says why things are as they are. This file only says where we are.
 
-Last updated: 23 Dec 2026: I5 part 2 is signed off and merged.
+Last updated: 23 Dec 2026: I5 part 2 is signed off and merged; part 3's stills wait for the operator's pick.
 
 ## Where we are
 
@@ -30,8 +30,9 @@ Last updated: 23 Dec 2026: I5 part 2 is signed off and merged.
 
 ## Next
 
-1. **I5 part 3, the men and the bodies** (`ART-ISO.md`, The France kit), on a new branch. Plan it and wait for the go-ahead. It starts
-   with stills of two plate versions for the operator to choose from: the plate alone, and the plate with his small portrait.
+1. **I5 part 3, the men and the bodies** (`ART-ISO.md`, The France kit), on `i5-france-men`, plan agreed. **Step 1 is done and waits for the
+   operator's pick**: rough figures on the real board, and four plates (`?plate=a` to `d` with `?skin=iso`; stills in `Claude outputs/i5_men/`).
+   Then: finish the figures and poses; then rings, wedges, silhouettes, bodies, clicks. The trial switch in `src/render-iso/men.js` goes once it is picked.
    When a tester can be found, a stranger's playtest of France in iso: `?skin=iso&playtest`.
 2. France's figures against the ground stay low (1.4 to 2.0:1), which only the counters carry: for I4/I5.
 3. Known weak spots in the stills: the diagonal terrace walls' ends look like stairs; the aqueduct's west
@@ -39,6 +40,8 @@ Last updated: 23 Dec 2026: I5 part 2 is signed off and merged.
 
 ## Open with the operator
 
+0. **Guesses in I5 part 3, step 1:** men 1.9 times life size; our men's uniforms lit brighter than the land; a pale disc under each; a white
+   ring round the man picked; a hollow pale wedge for an enemy's next facing; his role is told by his figure, not his plate.
 0. **Guesses in I5 part 2, its finish**, kept unless changed: where the three cards stand and their size (7 m by 2.15); sparks finer and more orange than
    first drawn; all three of the exchange's lines part at one cut, as on paper; the score reads "Telephone Exchange: line cut".
 0. **Guesses in I5 part 2:** the west pier is the one that breaks; a set charge shows a satchel; the board no wider than 1.92 to 1;

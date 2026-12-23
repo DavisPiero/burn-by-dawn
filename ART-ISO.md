@@ -334,8 +334,8 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
    across hexes, and tiles would show seams. So a map can be edited, and I7 gets its ground cheaply.
 2. **What stands on it**, from Blender: the bridge whole and wrecked, the exchange, the dump, the farms,
    lock, sandbags, poles, train, Dakota, parachutes, charges, and wrecks of the exchange and the dump. Bodies are made with the men, in part 3. No canisters: France has none (I7).
-3. **The men**, from Blender: six told apart by role and kit, sentries, two-man patrols, on their
-   bases, facing as they look; still poses for standing, hidden, suppressed; a plate under each of
+3. **The men**, from Blender: four models, by role and rank, ours hunched as they sneak and the garrison upright, each of ours known by his face and name (the operator's, 23 Dec 2026); sentries, two-man patrols, on their
+   bases, facing as they look; still poses for sneaking, hidden, wounded, and for the garrison standing and suppressed; a plate under each of
    ours; silhouettes behind cover. **It starts with stills of two versions for the operator to choose
    from**: the plate alone, and the plate with his small portrait.
 
