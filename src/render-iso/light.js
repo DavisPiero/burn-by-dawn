@@ -225,8 +225,8 @@ export function createLight(view, scene, { water, spills }) {
       if (flashed?.since === since) return;
       const long = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / long, dz = (b.z - a.z) / long;
       flashed = { since, rounds, gapMs };
-      shot.position.set(a.x + dx * 2, a.y + LIGHT.shot.high, a.z + dz * 2);
-      const mesh = flashAt({ x: a.x, y: a.y + 1.3, z: a.z }, dx, dz, rounds, gapMs / 1000);
+      shot.position.set(a.x + dx * 3, a.y + LIGHT.shot.high, a.z + dz * 3);
+      const mesh = flashAt({ x: a.x, y: a.y + LIGHT.shot.high, z: a.z }, dx, dz, rounds, gapMs / 1000);
       group.add(mesh);
       going.push({ mesh, since });
     },

@@ -179,7 +179,7 @@ it as a **new view field** (`night`, below).
   sparks where the wires part, its windows stuttering and then dark. The flicker is a fixed list, `arc` in `light.json`.
 - **What is laid on the ground is drawn after the film finish** (`decals.js`, a scene of its own), so its colours never change
   with the hour or glow. The torches are light in the world, so they do.
-- **Until I5 the counters are on the sheet and catch no light**, and the torch's lamp lights no figure.
+- **The figures catch the light** (since I5 part 3); their plates and markers, on the sheet, do not.
 - **It always moves**, about 30 pictures a second, stopping while the window is hidden. A machine that cannot keep up loses the
   water's mirror first, then the finest detail (`slow` in `light.json`).
 - **The plain look is kept**: `?light=plain` is I2's board in its one even light, beside this one and never through it.
@@ -334,8 +334,8 @@ before the next, the game playable throughout, the plain look (`?light=plain`) u
    across hexes, and tiles would show seams. So a map can be edited, and I7 gets its ground cheaply.
 2. **What stands on it**, from Blender: the bridge whole and wrecked, the exchange, the dump, the farms,
    lock, sandbags, poles, train, Dakota, parachutes, charges, and wrecks of the exchange and the dump. Bodies are made with the men, in part 3. No canisters: France has none (I7).
-3. **The men**, from Blender: six told apart by role and kit, sentries, two-man patrols, on their
-   bases, facing as they look; still poses for standing, hidden, suppressed; a plate under each of
+3. **The men**, from Blender: four models, by role and rank, ours hunched as they sneak and the garrison upright, each of ours known by his face and name (the operator's, 23 Dec 2026); sentries, two-man patrols, on their
+   bases, facing as they look; still poses for sneaking, hidden, wounded, and for the garrison standing and suppressed; a plate under each of
    ours; silhouettes behind cover. **It starts with stills of two versions for the operator to choose
    from**: the plate alone, and the plate with his small portrait.
 
@@ -361,6 +361,18 @@ What there is besides the bridge, all of it on the lit look only:
 - **`farmhouse`, `barn`, `cottage`**, which thin out near the mouse (`fades`), and **`lock`, `emplacement`, `pole`**. The exchange's wires are the game's (`marks.js`), not the model's.
 - **`canopy`**, open, over the plain man; **`parachute`**, the silk lying toward the corner of the hex its printed marker had, in that marker's place;
   **`charge`**, on the ground under its marker, both one dropped and one set.
+
+**As built, part 3** (`men.js`; models in `assets/Source/iso/men.blend`, written by `tools/iso/build_men.py`), all of it on the lit look only:
+
+- **Whose figure**: by role and rank, or a build given to a man by his id in `terrain-art.json`, `figures`: Barrow is slight, Nunn heavy (the operator's).
+  A pose is a model of its own, `-hidden`, `-wounded` or `-pinned`; hidden wins over wounded. A test looks for every man in every pose.
+- **On his base**: a pale disc in his side's rim, without which he is lost on the ground. He stands a little toward the player from his hex's middle, so that the plate behind clears his head.
+  He looks where he last walked; an enemy where the rules have him look, with a red arrowhead on the ground, and a pale one for his next turn.
+- **On the sheet**: his plate at his feet, face, number, name, AP and charges; an enemy's says his type, and SUPPRESSED. The markers hang beside his head. The edge of the ground he can reach fades where it would cross a head.
+- **On the ground round him**: rings for the man picked, the one under the mouse, who can be aided, who would hear a stone.
+- **Behind cover** his flat shape shows in his rim's colour. The order it is drawn in is at the top of `men.js`. Grass hides nobody.
+- **The fallen** lie on the ground, a patrol as two, with a small marker to point at; a knife's stain spreads under him. The first move's hint is a pale figure.
+- **Still to move** (I6): men slide from hex to hex, and a man killed is simply found lying there.
 
 - **The models are scripted once, into `assets/Source/iso/france.blend`, which is then the master, and is kept in git.** The
   operator may change anything in it; the exporter only reads it.

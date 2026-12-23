@@ -33,7 +33,7 @@ async function loadPainted() {
   const [{ theatres }, { GLTFLoader }] = await Promise.all([loadJson('data/iso/kit.json'), import('../../vendor/three-addons/GLTFLoader.js')]);
   const loader = new GLTFLoader();
   // France's alone until the other maps have theirs (I7).
-  const got = await Promise.all(Object.entries(theatres.france).map(async ([id, { file }]) => {
+  const got = await Promise.all(Object.entries({ ...theatres.france, ...theatres.men }).map(async ([id, { file }]) => {
     try {
       return [id, dress((await loader.loadAsync(file)).scene, ART.materials)];
     } catch (error) {
@@ -45,10 +45,10 @@ async function loadPainted() {
 }
 
 /** A painted model at (x, y, z), turned `turn` radians anticlockwise from facing east, or null where there is none. */
-export function painted(id, { x, y, z }, turn = 0) {
+export function painted(id, { x, y, z }, turn = 0, skin = SURFACE) {
   if (!PAINTED.has(id)) return null;
   const { body, lamps } = PAINTED.get(id), group = new THREE.Group();
-  const solid = new THREE.Mesh(body, SURFACE);
+  const solid = new THREE.Mesh(body, skin);
   solid.castShadow = solid.receiveShadow = true;
   group.add(solid);
   if (lamps) group.add(new THREE.Mesh(lamps, GLOW));
@@ -89,6 +89,14 @@ export const TORCH = { colour: PLAIN ? '#FFD98A' : LIGHT.torch.edge, opacity: 0.
 /** What a map changes of the look, by the map's own name. An unlisted map changes nothing. */
 export function mapLook(map) {
   return Object.values(ART.maps).find((m) => m.name === map.name) ?? {};
+}
+
+/** How the men stand (men.js). */
+export const FIGURES = ART.figures;
+
+/** The figure a man or an enemy is: by his role and rank, unless the table gives him a build of his own. */
+export function figureOf(piece) {
+  return piece.role ? FIGURES.of[piece.id] ?? (piece.leader ? 'leader' : piece.role) : piece.type;
 }
 
 /** The wires, burnt ground and cards of marks.js. */
@@ -214,6 +222,17 @@ const inHour = (material) => (PLAIN ? material : nightly(material));
 const LIT = inHour(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const SURFACE = surface(LIGHT.kit);
+/** The men's: the same, with more light in it, as dark men on dark grass are lost (ART-ISO.md, the pieces' own soft light). */
+export const UNIFORM = PLAIN ? SURFACE : surface(LIGHT.men);
+/** A figure that is only an idea of one, the first move shown to a new player: a pale shape, flat as the sheet's own marks. */
+export const FAINT = new THREE.MeshBasicMaterial({ color: materialColour('chitpaper'), transparent: true, opacity: 0.72 });
+
+/** What shows of a man through what hides him: flat, and drawn only where something already stands before him. */
+const shapes = new Map();
+export function silhouette(rim) {
+  if (!shapes.has(rim)) shapes.set(rim, new THREE.MeshBasicMaterial({ color: materialColour(rim), depthFunc: THREE.GreaterDepth, depthWrite: false }));
+  return shapes.get(rim);
+}
 
 /** How brightly windows and lamps burn, over the page's own white: past 1 they glow (finish.js). */
 export function lampStrength(k) {
@@ -288,18 +307,22 @@ let hanging = null;
 /** An open canopy with a man under it, his feet at the origin. `dome` is the silk alone. */
 export function canopy() {
   silk ??= new THREE.MeshLambertMaterial({ color: materialColour('silk'), side: THREE.DoubleSide });
-  if (!hanging) {
+  const jumper = painted('jumper', { x: 0, y: 0, z: 0 }, 0, UNIFORM);
+  jumper?.scale.setScalar(FIGURES.size);
+  if (!jumper && !hanging) {
     const baker = new Baker();
     baker.model('paratrooper', { x: 0, y: 0, z: 0 });
     hanging = baker.mesh();
   }
   const group = new THREE.Group();
-  const man = hanging.clone();
+  const man = jumper ?? hanging.clone();
+  // The silk is as much larger as he is, and hangs as much higher.
+  const size = jumper ? 1.35 : 1, high = jumper ? 6 : 1.8 + CANOPY.lines;
   const dome = painted('canopy', { x: 0, y: 0, z: 0 }) ?? new THREE.Mesh(SILK_DOME, silk);
   dome.castShadow = true;
-  dome.position.y = 1.8 + CANOPY.lines;
+  dome.position.y = high;
   group.add(man, dome);
-  return Object.assign(group, { man, dome });
+  return Object.assign(group, { man, dome, size, high });
 }
 
 const degrees = (d) => ((d ?? 0) * Math.PI) / 180;

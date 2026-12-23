@@ -59,7 +59,7 @@ need only the hover and selection to work (I2).
 | `hearsIds` | who would hear the stone | those enemies marked | I3 | yes |
 | `train` | the goods train, car by car | a car to a hex, turned along the line, running between turns; wrecked cars thrown off it | I2 | yes |
 | `boat` | the boat coming in | the boat, rowed in from where it was | I7 | no |
-| `ghost` | the first move, shown | a faint copy of him walking a short path | I3 | yes |
+| `ghost` | the first move, shown | a pale figure of him walking a short path | I3 | yes |
 | `hoverObjective` | the target under the mouse | its outline strengthened | I2 | yes |
 | `chargedObjectiveIds` | every charge it needs is set | no empty charge points; ALL CHARGES SET on the sheet | I2 | yes |
 | `winTargetIds` | what the win needs | the star by its name | I2 | yes |

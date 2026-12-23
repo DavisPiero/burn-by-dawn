@@ -1559,7 +1559,7 @@ def main():
     made = []
     for name, make in PIECES.items():
         old = bpy.data.collections.get(name)
-        if old and name not in remake:
+        if old and name not in remake and remake != ["all"]:
             continue
         if old:
             for ob in list(old.objects):
@@ -1576,4 +1576,5 @@ def main():
     print("made", ", ".join(made) or "nothing: every piece is in the master already")
 
 
-main()
+if __name__ == "__main__":  # build_men.py borrows the tools above
+    main()
